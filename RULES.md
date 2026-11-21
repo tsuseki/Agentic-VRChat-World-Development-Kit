@@ -49,7 +49,9 @@ These stay in force for the whole session. Background and rationale live in `.om
    `ReflectionProbeStatic` — a different flag from `ContributeGI`.
 
 7. **These git repos are local-only backups. Never push.** Commit a checkpoint after a
-   significant chunk of work; `git add` can take minutes, so run it backgrounded.
+   significant chunk of work; `git add` can take minutes, so run it backgrounded. Images, video
+   and raw captures are not tracked (template `.gitignore`; exceptions `Design/picks/`,
+   `Design/lock/`, `Pictures/`, own product textures); history is pruned only when the user asks.
 
 8. **People are 1.4 m tall (eye 1.3 m) in all worlds; everything new is ×0.8 of real-world size.** Use a
    1.4 m person for every scale figure, camera and brief. Only collision minimums (2.3 m clear height,
