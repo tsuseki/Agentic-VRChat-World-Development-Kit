@@ -80,7 +80,11 @@ These stay in force for the whole session. Background and rationale live in `.om
        (`blender-optimizer` / `blender-modeler`); trees by the tree skill.
     A faceted lathe, tube or lattice built in Unity is a blocker in review (user, 2026-11-03:
     "never model complex objects in unity using primitives, NEVER", "don't we have asset finder and
-    blender modeler and tripo???").
+    blender modeler and tripo???"). **"Box" means the finished object IS one plain box** (a plinth,
+    a beam, a slab). An object assembled from several boxes (a switch post with plate, lever and
+    lamp; a sign; a lamp; furniture; a roofed post) is a complex object, never a "boxes only"
+    case: source it (owned packs first, e.g. QuickBrown LuraSwitch2 for in-world switches) or model
+    it (user, 2026-11-21: "rule allows boxes?!??? do any of this shit looks like a box to you??").
 
 11. **Test bakes are QUICK and never longer than 10 minutes.** Every test, iteration, fix-loop or
     review-round bake uses the QUICK preset (lowest samples, half texel density, bounces equal to
