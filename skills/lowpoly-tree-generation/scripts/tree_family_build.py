@@ -15,6 +15,12 @@
 #   buttress=dict(n, z=(lo,hi), reach=(lo,hi), r)   flaring roots from the lower trunk down to z=0
 #       opt-in tip=<k> (end radius as a share of r, default 0.25) and dive=<m> (the root ends sink m under z=0 by t^3): thick, ground-hugging roots whose ends
 #       leave the floor like a root, not a blade lying on it (L5 OldTree). Off = identical builds (the new code only runs when a key is set).
+#   knees=dict(n=(6, 14), r=(1.2, 4.0), h=(0.15, 0.6), r0=(0.06, 0.15), sides=4, lean=0.15)   (opt-in, K-K: swamp
+#       cypress knees) short tapered capped bark cones standing on the ground around the trunk: n knees at r m from the
+#       trunk axis (uniform in area), h m tall, base radius r0, leaning up to `lean`; each is a ground-rooted 3-ring
+#       depth-0 tube from 0.08 m below ground (no flare, no flute, `sides` sides; ~20 tris each), so it counts as rooted
+#       bark and carries no cards. Own random sequence (seed-based) appended last: every other branch and card is
+#       unchanged. Off = identical builds.
 #   flare=dict(r=1.3, h=0.35, skirt=0.05, steps=2)   root flare: ground-rooted stems widen to r x at z=0 over h m
 #                                    (<= 30 % of the stem; `steps` rings), plus a closed skirt ring `skirt` m below ground
 #       opt-in skirt_axis=s: the skirt runs on along the stem's first segment instead of straight down (no kink at
@@ -1466,6 +1472,16 @@ def build_skeleton(seed):
                 for i in range(1, 5):
                     t = i / 4; radii[i] = B["r"] * (1 - (1 - kt) * t); pts[i] = pts[i] - Vector((0, 0, B.get("dive", 0.0) * t ** 3))
             out.append(Br(pts, radii, 1))
+    K = CFG.get("knees")
+    if K:  # opt-in K-K cypress knees (header): own sequence, appended last so nothing else moves
+        kr = random.Random(seed * 131 + 17); c0 = trunk.pts[0]
+        for j in range(kr.randint(*K["n"])):
+            az = kr.uniform(0, 2 * math.pi); r1, r2 = K["r"]; R = math.sqrt(kr.uniform(r1 * r1, r2 * r2))
+            h = kr.uniform(*K["h"]); r0 = kr.uniform(*K["r0"]); ln = K.get("lean", 0.15)
+            d = Vector((kr.uniform(-ln, ln), kr.uniform(-ln, ln), 1.0)).normalized()
+            b0 = Vector((c0.x + math.cos(az) * R, c0.y + math.sin(az) * R, -0.08))
+            kb = Br([b0, b0 + d * (0.08 + h * 0.5), b0 + d * (0.08 + h)], [r0, r0 * 0.75, r0 * 0.4], 0)
+            kb.sides = K.get("sides", 4); kb.knee = True; out.append(kb)
     if CFG.get("yaw"):  # opt-in: the whole skeleton turned about z (deg; no draws): faces a placed tree's set camera
         Rz = __import__("mathutils").Matrix.Rotation(math.radians(CFG["yaw"]), 3, 'Z')
         for b in out: b.pts = [Rz @ q for q in b.pts]
@@ -1481,7 +1497,8 @@ def flare_axis(br):
     (j = 1..steps) unless a skeleton point sits within 2 cm; one closed skirt ring sits `skirt` m below z=0.
     Mesh only: the skeleton (cards, attach, merges) is unchanged. Returns (pts, radii, skirt depth or None, h)."""
     F = CFG.get("flare")
-    if not F or br.depth != 0 or br.pts[0].z > 0.05 or len(br.pts) < 2: return br.pts, br.radii, None, 0.0
+    if not F or br.depth != 0 or br.pts[0].z > 0.05 or len(br.pts) < 2 or getattr(br, "knee", False):
+        return br.pts, br.radii, None, 0.0
     fr, sk, n = F.get("r", 1.3), F.get("skirt", 0.05), F.get("steps", 2)
     h = min(F.get("h", 0.35), 0.3 * sum((br.pts[i + 1] - br.pts[i]).length for i in range(len(br.pts) - 1)))
     ease = lambda s: 1.0 + (fr - 1.0) * max(0.0, 1.0 - s / h) ** 2
@@ -1531,7 +1548,7 @@ def tube(bm, br, sides, lobe_amt, cap):
             lb *= fade
         else:
             ph = 1.7 * i
-        FL = CFG.get("flute") if br.depth == 0 else None
+        FL = CFG.get("flute") if br.depth == 0 and not getattr(br, "knee", False) else None
         if FL:  # opt-in: fluted stem of fused root strands: alternate ring vertices ridge / groove (sides = 2 x n
             # strands), each strand its own size, ridges deeper toward the base (buttresses), the ring turned by twist
             # rad/m with height so the strands spiral
