@@ -81,6 +81,7 @@ The reviewer may leave `__CapCam__` **and an active realtime directional `__CapL
 | Materials, textures, shaders | [`.omp/skills/materials-shaders/SKILL.md`](skills/materials-shaders/SKILL.md) |
 | Model a custom prop; avatar exports to Blender, avatar clothing | agent `blender-modeler` ("Avatar work"); [`.omp/skills/lowpoly-tree-generation/SKILL.md`](skills/lowpoly-tree-generation/SKILL.md) |
 | Make an existing rigid model cheaper (tris, materials) without a visible change or a re-bake | agent `blender-optimizer`; [`.omp/skills/vrchat-world-optimization/SKILL.md`](skills/vrchat-world-optimization/SKILL.md) |
+| Optional trial tools: Building Tools (shells), PyMeshLab / AutoRemesher (cleanup, retopo), xatlas (UV2), Material Maker (procedural textures) | [`.omp/docs/mesh-tools.md`](docs/mesh-tools.md) |
 | Image-to-3D props, GLB scale and placement | [`.omp/skills/image-to-3d-props/SKILL.md`](skills/image-to-3d-props/SKILL.md); the `image-to-3d` tool ([`.omp/docs/tools.md`](docs/tools.md)) |
 | Plush / fumo of a character or avatar: concept views, generation, prep, pickup, fire screams, placement | [`.omp/skills/fumo-plushie/SKILL.md`](skills/fumo-plushie/SKILL.md) |
 | Generate images (concepts, references, textures, outfits) | the `image-gen` / `image-edit` tools ([`.omp/docs/tools.md`](docs/tools.md)) |

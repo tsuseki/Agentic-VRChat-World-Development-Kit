@@ -108,6 +108,9 @@ a duplicate, not static lightmapping (`.omp/agents/blender-modeler.md` "Avatar w
    UV2: duplicate the mesh, run `UnityEditor.Unwrapping.GenerateSecondaryUVSet(mesh)`, save
    it as a `.asset`, and assign it to the MeshFilter. Verify a long unwrap actually
    completed before retrying.
+   Better option for organic or multi-part props: author UV2 with xatlas in Blender and import with
+   Generate Lightmap UVs off. Messy topology: PyMeshLab cleanup, or AutoRemesher plus a texture
+   re-bake (trial tools, `.omp/docs/mesh-tools.md`).
 3. Confirm materials match the project's render pipeline and installed shaders; PBR maps
    may need manual material setup. Magenta = shader/pipeline mismatch. A prop that won't be
    lightmapped (moving, a pickup, or small with a UV2 that fails the audit) gets an

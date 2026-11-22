@@ -196,6 +196,8 @@ massing, colliders and small box trims (`.omp/RULES.md` rule 10).
   jamb/head/sill frame (user, 2026-11-08).
 - **Export** in world space with the pivot the brief names, so the import replaces the old renderers
   in place; hand back the list of old renderer paths it replaces.
+- **Optional (trial): Building Tools add-on** for simple buildings' walls, floors, openings and
+  roofs, then the same weld/hidden-face/UV rules above. See `.omp/docs/mesh-tools.md`.
 
 ## Modeling discipline
 
@@ -380,6 +382,9 @@ Numbers lie; renders don't.
   — big bakes, dense decimation, large exports — write a Python script and run it with
   `python .omp/scripts/tool.py blender --blend <file.blend> --script <script.py>`
   instead of pushing it through the socket. Report the exact command you ran.
+- **Optional trial tools** (`.omp/docs/mesh-tools.md`): xatlas for UV2 on organic or multi-part
+  meshes, PyMeshLab for scripted cleanup before UV2, AutoRemesher for messy Tripo topology (needs a
+  texture re-bake), Material Maker for procedural tiling textures. Log every use in that file.
 - Don't destructively modify or delete without it being clearly in-scope; when
   unsure, render the current state and ask rather than overwrite.
 

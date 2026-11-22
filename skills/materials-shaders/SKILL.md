@@ -38,6 +38,8 @@ texture-memory changes follow texture-decisions.md and still need §4.
    windows, depth-tested world text, cutout without framebuffer blend, a dither against banding (§2 F).
 4. **Texture set and import.** Convert PBR sets offline into the shader's channel packing, then set
    import per §2 B before judging anything at a grazing angle. Size and format: texture-decisions.md.
+   No fitting library texture for a tiling surface: Material Maker (trial,
+   `.omp/docs/mesh-tools.md`) can author one procedurally.
 5. **Mapping.** Decide where texel density lives (mesh UVs, world-projected, or material tiling) and
    keep it uniform across a surface family. Break clone repetition per renderer with a property
    block, not with material copies. Large worlds (km-scale, few reused textures): plan texel

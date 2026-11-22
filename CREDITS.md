@@ -125,6 +125,15 @@ compiled and shared by **Just_Rocs** (2025-08-27). The prefab and tool picks mar
 
 ## Tools, prefabs & repos
 
+- **Trial mesh/texture tools** (pointers only, nothing bundled; `.omp/docs/mesh-tools.md`, hooks in
+  `blender-modeler`, `blender-optimizer`, `image-to-3d-props`, `lightmap-allocation`,
+  `materials-shaders`), first listed in a thread by **Kensei (@0xKense1)**, 2026-11-20:
+  ranjian0 — [Building Tools](https://github.com/ranjian0/building_tools), GPL-3.0;
+  cnr-isti-vclab — [PyMeshLab](https://github.com/cnr-isti-vclab/PyMeshLab), GPL-3.0;
+  huxingyi — [AutoRemesher](https://github.com/huxingyi/autoremesher), MIT;
+  Jonathan Young — [xatlas](https://github.com/jpcy/xatlas), MIT;
+  RodZill4 — [Material Maker](https://github.com/RodZill4/material-maker), MIT.
+
 - **Qdrant** — [FastEmbed](https://github.com/qdrant/fastembed), Apache-2.0, and **BAAI** —
   [bge-small-en-v1.5](https://huggingface.co/BAAI/bge-small-en-v1.5), MIT: optional local embeddings
   for the decision database's soft search (`.omp/scripts/steer_rank.py`). Not bundled; installed with

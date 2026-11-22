@@ -120,6 +120,8 @@ Maths, per-class table and VRAM: [references/reception-and-density.md](reference
 - **Blender-authored UV2** for hero furniture, trees, organic and multi-material pieces: few large
   flat charts, area shares set by allocation, not raw surface area. Import with *Generate Lightmap
   UVs* off and keep Bakery's UV processing from overriding it.
+  Tool option (trial): xatlas in Blender's Python, reference script and notes in
+  `.omp/docs/mesh-tools.md`.
 - **Per-material parity:** each submesh's UV2 share should be near its surface-area share.
 - UV2 inside 0–1, finite, non-overlapping. Charts ÷ triangles well below 1.0.
 - **Organic meshes:** flat-chart unwrap with few charts, or don't lightmap them.

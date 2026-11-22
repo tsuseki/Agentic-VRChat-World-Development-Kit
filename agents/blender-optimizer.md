@@ -71,6 +71,9 @@ and skip them.
      verts (UV delimit may only consider the active layer: run it with each UV layer active, or
      mark UV2 island borders as seams first). Coplanar triangle fans from CAD-style exports are the
      big, free win here.
+   - Optional (trial) for meshes **not yet lightmapped** only: PyMeshLab repair/decimation as a
+     headless pre-pass; it keeps one UV set at most, so never on the UV2-preserving drop-in path
+     (`.omp/docs/mesh-tools.md`).
 4. **Decimate, gated.** Collapse with the UV2 island borders, UV0 seams, sharp edges and material
    borders locked (mark them as seams/sharp and use the collapse options that respect them, or the
    kit's seam-aware simplifier if one exists). Then the **volume gate**: signed volume ≥ **0.9** of
