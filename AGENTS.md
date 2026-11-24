@@ -169,12 +169,14 @@ Ranking runs in one `steer.py serve` process per omp session (model loaded once;
 cached in `<project>/STEER.emb.npz`). `WORLD.md` keeps the pipeline state and the reasoning behind
 agent picks; the user's own words live in the database.
 
-**Scale: people are 1.4 m tall (eye 1.3 m) in all worlds; everything is ×0.8 of real-world size.** Use a
-1.4 m person for every scale figure, review camera, capture, fit test and brief. Shell, built-ins, loose
-furniture (seat ≈0.36 m, table ≈0.60 m), props, pickups and outdoor features are all ×0.8. Fix an import
-to real size first (asset-import skill), then apply ×0.8. Collision minimums (clear heights, doors, stairs,
-paths) never shrink. Details: spatial-design §5.9, §5.11. Existing worlds are not rescaled unless the user
-asks.
+**Scale: people are 1.4 m tall (eye 1.3 m) in all worlds; shells and outdoor features are ×0.8 of real-world
+size; furniture is real-world size.** Use a 1.4 m person for every scale figure, review camera, capture, fit
+test and brief. The shell (walls, floors, ceilings, doors' surrounds), decor props and outdoor features are
+×0.8. Furniture, built-in or loose (seats ≈0.45 m, tables ≈0.75 m, beds, sofas, counters, cabinets)
+and the spacing between furniture (stool pitch, diner clearance, seat-to-coffee-table) stay ×1.0 (user,
+2026-11-24: "in penthouse the scaled down furniture felt off"). Fix an import to real size first
+(asset-import skill). Collision minimums (clear heights, doors, stairs, paths) never shrink. Details:
+spatial-design §5.9, §5.11. Existing worlds are not rescaled unless the user asks.
 
 ## Collision, seats and pickups
 

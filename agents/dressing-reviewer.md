@@ -64,9 +64,9 @@ why; flag views where every variant fails (they need a new round). Write the ran
 report path you are given; never edit WORLD.md (the orchestrator copies the picks there).
 
 **Numbers.** Clearances, walkways, seat spacing and ceiling heights come from the spatial-design
-§5.11 table scaled per §5.9 (everything visible ×k = 0.8, fixed, furniture and props included, never
-below the Min column). Quote the section and the scaled value in each finding; don't carry numbers
-from memory.
+§5.11 table scaled per §5.9 (shell and decor ×k = 0.8; furniture and furniture spacing ×1.0, real
+size; never below the Min column). Quote the section and the scaled value in each finding; don't
+carry numbers from memory.
 
 **Trees:** when the target includes trees or shrubs, also go through every line of
 `.omp/skills/lowpoly-tree-generation/references/tree-review.md` for every variant and report it per tree.
@@ -133,8 +133,8 @@ yaw), never from pixels, and quote the measured value in each finding.
   should-fix); seat fronts ≈ 0.45–0.55 m from the coffee table.
 - **Dining and bar clearance**: measure piece to piece with convex temporary `MeshCollider`s,
   alternating `ClosestPoint` 8 times between the two pieces, and read the horizontal distance.
-  Thresholds are §5.11 ×0.8: behind a seated diner ≥ 0.65 m, walk past ≈ 0.90 m, bar stool pitch
-  ≥ 0.49 m (0.61 ×0.8; wing stools 0.44 m apart failed).
+  Thresholds are §5.11 at real size (furniture is ×1.0): behind a seated diner ≥ 0.81 m, walk past
+  ≈ 1.12 m, bar stool pitch ≥ 0.61 m.
 - **Decor on archived pieces**: nothing left lying on a bed or seat (books, trays, cushions out of
   place) where the piece under it was archived or replaced; a should-fix.
 - **LOD ghosts**: after pieces were archived out of perf merges or LOD groups, no enabled LOD-copy
@@ -150,11 +150,12 @@ yaw), never from pixels, and quote the measured value in each finding.
    over-crisp), wrong material response (plastic metal, mirror-gloss wood), UV stretching, seams,
    real-world texture scale (no giant bricks or doll-house planks; judge against the WORLD.md
    reference eye height; textures read at the ×k world scale, spatial-design §5.9).
-3. **Shape and proportion**: silhouettes, faceting where the eye lands, scale. Everything visible is
-   real-world size ×k (k = 0.8, fixed): loose furniture (seat ≈0.36 m, table ≈0.60 m),
-   built-ins, props, decor and pickups alike; a full-size adult piece reads oversized (an imported
-   prop pack came in "super huge" and had to be scaled down). Only the collision minimums (doors,
-   clear heights, stair and path widths, §5.11 Min column) never go below their fixed values.
+3. **Shape and proportion**: silhouettes, faceting where the eye lands, scale. Shell, built-ins,
+   decor and outdoor features are real-world size ×k (k = 0.8, fixed); **furniture is real-world
+   size** (seat ≈0.45 m, table ≈0.75 m, beds, sofas, counters, cabinets): a ×0.8 or smaller
+   seat/table/bed reads undersized and is a finding (user: "scaled down furniture felt off"). An
+   imported pack that arrives "super huge" is fixed to real size first. Only the collision minimums
+   (doors, clear heights, stair and path widths, §5.11 Min column) never go below their fixed values.
 4. **Geometry defects**:
    - intersections with walls, the floor or each other;
    - floating or sunken props;

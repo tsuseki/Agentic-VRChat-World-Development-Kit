@@ -65,8 +65,10 @@ full-size 1.6 m, lying ≈0.4 m. Dimension tables give real-world values for a 1
     ramp, never on the entrance → main-area path. No decorative half-steps. [user rule]
 11. **Voice carries 25 m through walls.** Separate retreats from loud rooms by distance or an audio zone.
 12. **Size for the measured reference eye height** of the group (default 1.3 m, avatar about 1.4 m):
-    everything (shell, built-ins, furniture, props, outdoor features) scales by a fixed ×0.8 from real-world
-    sizes, and nothing drops below the fixed collision minimums (§5.9). [user rule] [in-house]
+    shell, built-ins, decor props and outdoor features scale by a fixed ×0.8 from real-world sizes;
+    **furniture (seats, tables, beds, sofas, counters, cabinets) and furniture spacing stay real-world
+    size** (scaled-down furniture felt off); nothing drops below the fixed collision minimums (§5.9).
+    [user rule] [in-house]
 13. **Stay near the origin.** Cuddle zones < 256 m and any occupied space < 512 m from (0,0,0) on every
     axis, teleport islands included. Pick near and far clip and fog per clip-planes §2. [INFERENCE]
     [in-house, measured]
@@ -470,17 +472,19 @@ public ones.
 - **Reference eye height** (`eye_ref`, in WORLD.md): default **1.3 m** (avatar about 1.4 m), because the groups
   this kit builds for play small avatars: build for them, never for a full-size adult. Full-size groups use
   1.6 m. Always confirm at A.2 (intake.md checklist). [user rule]
-- **Scaling rule: everything ×k.** We build for adults who play small avatars, as if people were about
-  1.4 m tall. §5.11, the archetype tables, catalogue and vendor dimensions and real objects are full-size
-  values for a **1.6 m eye**. With **k = 0.8** (fixed) every built thing is ×k:
-  - **Shell:** room plan dimensions (areas ×k²), ceilings, storey heights, corridor widths, door widths
+- **Scaling rule: shell and environment ×k, furniture ×1.** We build for adults who play small avatars,
+  as if people were about 1.4 m tall. §5.11, the archetype tables, catalogue and vendor dimensions and
+  real objects are full-size values for a **1.6 m eye**. With **k = 0.8** (fixed):
+  - **Shell (×k):** room plan dimensions (areas ×k²), ceilings, storey heights, corridor widths, door widths
     and heights, stair widths, risers and goings, outdoor path widths.
-  - **Built-ins:** counters, millwork, built-in benches, window seats.
-  - **Loose furniture:** seats ≈0.36 m (0.42–0.46 real), tables ≈0.60 m (0.72–0.76 real), beds, sofas,
-    wardrobes, appliances.
-  - **Props, decor, pickups and handheld items.** Imported packs are usually modelled at adult (or
-    larger) size: an imported ASMR prop pack came in "super huge" in one room and had to be scaled down.
-    Fix the import scale to real size first (asset-import), then place ×k.
+  - **Furniture stays real-world size (×1), built-in or loose:** counters, built-in benches, window seats,
+    seats ≈0.45 m, tables ≈0.75 m, beds, sofas, wardrobes, appliances, and the spacing between furniture
+    (stool pitch, diner clearance, seat-to-coffee-table). Scaled-down furniture felt off in the penthouse
+    and in a second world, and both were scaled back up (user, 2026-11-24: "the scaled down furniture felt
+    off"). [user rule]
+  - **Decor props and pickups (×k).** Imported packs are usually modelled at adult (or larger) size: an
+    imported ASMR prop pack came in "super huge" in one room and had to be scaled down. Fix the import
+    scale to real size first (asset-import), then place decor ×k and furniture ×1.
   - **Outdoor features:** trees, shrubs, hedges, rocks, landmarks, terrain features (hills, cliffs,
     banks), bridges and outbuildings. A real-height tree or building next to a 1.4 m person reads as
     oversized. [user rule]
@@ -516,8 +520,8 @@ public ones.
 
 ### 5.11 Dimension table (metres)
 
-Values are real-world sizes for a **1.6 m eye**. Apply §5.9: **everything ×k** (k = 0.8,
-fixed): shell, built-ins, loose furniture, props and outdoor features, but **never below the Min
+Values are real-world sizes for a **1.6 m eye**. Apply §5.9: shell, decor props and outdoor features ×k
+(k = 0.8, fixed); **furniture and furniture spacing ×1 (real size)**; and **never below the Min
 column** for ceilings, clear height, door height and width, stair headroom and width, primary path and
 walkways: collision does not scale with the avatar. ‡ = approved at small-avatar scale; scale by ×1.07. [in-house] [user rule]
 
@@ -612,7 +616,7 @@ below and A1 suites as teleport islands). All [in-house].
 - [ ] Archetype of every space named (A1–A5) with people per space; areas from §1.1 bands.
 - [ ] Header line with all §1.3 axes; organizing idea named; signature space named.
 - [ ] Intimacy gradient: entrance → public → semi-private → private; A1 rooms at the end, behind a turn or vestibule, or on islands.
-- [ ] Reference eye height stated (default 1.3 m); everything (shell, built-ins, furniture, props, outdoor features) ×0.8 (fixed), clamped at the collision minimums (§5.9). [user rule]
+- [ ] Reference eye height stated (default 1.3 m); shell, decor props and outdoor features ×0.8 (fixed), furniture and furniture spacing real-world size, clamped at the collision minimums (§5.9). [user rule]
 - [ ] Massing: 1 primary + 2–4 secondary + tertiary; primary ≥30% larger; each volume maps to program; ≥3 top heights; finished roof edges. [INFERENCE]
 - [ ] Every cut ends on a corner; no dents or pockets; overhangs ≤1/3 backspan or visibly supported; nothing floats. [in-house]
 - [ ] Section drawn: ceiling heights per archetype; ≤1 deliberate level change per social zone, ≥3 risers or ramp, none on the entrance → main-area path. [user rule]

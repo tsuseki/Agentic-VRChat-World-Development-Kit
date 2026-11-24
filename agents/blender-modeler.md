@@ -201,10 +201,10 @@ massing, colliders and small box trims (`.omp/RULES.md` rule 10).
 
 ## Modeling discipline
 
-- **Work in meters; target = real size ×k.** Blender's default unit = 1 m, VRChat
-  1 unit = 1 m. Worlds are built for ~1.4 m people: every visible piece is its real-world
-  size × k (k = 0.8, fixed; WORLD.md may override), so a
-  table ~0.6 m tall, a seat ~0.36 m, a mug ~0.08 m. Collision minimums (door height 2.1 m, door
+- **Work in meters; target = real size (furniture) or real size ×k (everything else).** Blender's
+  default unit = 1 m, VRChat 1 unit = 1 m. Worlds are built for ~1.4 m people: shells, decor and
+  outdoor pieces are real-world size × k (k = 0.8, fixed; WORLD.md may override), but **furniture
+  stays real-world size**: a table ~0.75 m tall, a seat ~0.45 m; a mug ~0.08 m. Collision minimums (door height 2.1 m, door
   clear 0.81 m) don't scale. Block out to those target dimensions first, then detail.
 - **Detail in order: silhouette → secondary breaks → small detail.** Lock the main masses and
   proportions first, then add the forms that stop it reading as a box (recesses, steps, insets,
@@ -228,7 +228,7 @@ massing, colliders and small box trims (`.omp/RULES.md` rule 10).
 - **Default furniture and slot positions follow the seating rules.** Before publishing slot or
   default furniture positions in a structure (stools along a bar, dining sets, a chaise by a door),
   read `.omp/skills/spatial-design/references/spatial-design.md` §5.6 (door zones: 1.2 m deep ×
-  door + 0.3 m each side, clear) and the §5.11 table ×0.8 (stool pitch, table-to-table and
+  door + 0.3 m each side, clear) and the §5.11 table at real size (furniture is ×1.0: stool pitch, table-to-table and
   behind-a-seated-diner clearance, seat front to coffee table 0.45–0.55 m). Stools 0.44 m apart,
   dining tables 1.0 m apart and a chaise inside a door zone each cost a review round.
 - **Ground contact on slopes.** A flat-based, base-centred structure (platform, slab, pad, stair

@@ -53,9 +53,13 @@ These stay in force for the whole session. Background and rationale live in `.om
    and raw captures are not tracked (template `.gitignore`; exceptions `Design/picks/`,
    `Design/lock/`, `Pictures/`, own product textures); history is pruned only when the user asks.
 
-8. **People are 1.4 m tall (eye 1.3 m) in all worlds; everything new is ×0.8 of real-world size.** Use a
-   1.4 m person for every scale figure, camera and brief. Only collision minimums (2.3 m clear height,
-   2.1 m doors, 2.0 m paths, 0.91 m stairs) never shrink. Details: spatial-design §5.9.
+8. **People are 1.4 m tall (eye 1.3 m) in all worlds; shells and outdoor features are ×0.8 of
+   real-world size, furniture is real-world size.** Use a 1.4 m person for every scale figure, camera and
+   brief. Seats, tables, beds, counters, cabinets and their spacing (stool pitch, diner clearance) stay
+   ×1.0 (seat ≈0.45 m, table ≈0.75 m); scaled-down furniture felt off in worlds (user, 2026-11-24:
+   "in penthouse the scaled down furniture felt off", "the furniture shuold be normal size"). Only
+   collision minimums (2.3 m clear height, 2.1 m doors, 2.0 m paths, 0.91 m stairs) never shrink.
+   Details: spatial-design §5.9.
 
 9. **Once the user confirms a 3D blockout, never go back to 2D plan rounds.** Changes to a
    confirmed shell or greybox (and to anything built after it) are made in 3D on the scene, shown
