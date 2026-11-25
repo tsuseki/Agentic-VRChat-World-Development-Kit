@@ -2423,9 +2423,10 @@ def sprig_crown(bm, uvl, branches, rng, count, size, fold, lod1=False, keep=None
             a = math.radians(irng.uniform(-jit, jit)) + (math.pi if irng.random() < 0.5 else 0.0)
             d = (tv * math.cos(a) + n.cross(tv) * math.sin(a)).normalized()
             sz = SI.get("size", 0.7) * irng.uniform(0.9, 1.1); cell = irng.choice(icells); mir = irng.random() < 0.5
-            for k in range(5):
-                A = c0 + q - d * sz * 0.5
-                Q = sprig_card(bm, uvl, A, d, n, sz, 0.0, cell, dry=True, mirror=mir)
+            P = c0 + q
+            for k in range(5):  # the card's centre (not its painted twig base: cells attach anywhere) on the point
+                Q = sprig_card(bm, uvl, P, d, n, sz, 0.0, cell, dry=True, mirror=mir)
+                sh = P - sum(Q, Vector()) / 4.0; A = P + sh; Q = [x + sh for x in Q]
                 if max(shell_rho(x - c0, Rf, SF) for x in Q) <= 1.0 and min(x.z for x in Q) >= gnd: break
                 sz *= 0.8; ishrunk += 1
             else:
