@@ -135,6 +135,13 @@
 #       (+ lift m up), one small dome per twig cluster (cloud-pruned pads). skin=k (opt-in, < 1): the root moves k x the
 #       twig radius out along that surface normal, so the card lies on the outer side of a twig running along the face
 #       instead of halving it (still inside the attach tolerance). No extra random draws: off = identical builds.
+#   hug / crown surface p=<k> or shape="cone" (opt-in, both dicts; Park K-C clipped hedges 2026-11-25): the shell is a
+#       superellipsoid (|x/rx|^p + |y/ry|^p + |z/rz|^p; p 6-10 = a clipped box or wall: flat faces, rounded edges) or a
+#       cone (c = the base centre on the ground, rad = (base rx, base ry, height)) instead of the ellipsoid (shell_rho);
+#       a surface card's dip then puts its far end back on the level surface through its root (0 on a flat face, the
+#       card bends down over an edge, <= 40 deg, x chord). surface rise=(lo, hi) (opt-in, deg): each card tilts lo..hi out
+#       of the face (a hash of its root, no random draws), so leafy tips stand proud of the clipped face and break the
+#       outline. Off (no p / shape / rise key) = identical builds.
 #   crown cells=[i, ...] (sprig/bamboo, opt-in): cards draw only these cells of <tex>_Leaves_Cards.json (one atlas;
 #       e.g. a subset of sprays per variant). Every leaf cell is an open spray, never a dense leaf patch (user
 #       2026-10-27). Same single rng.choice per card: off = identical builds.
@@ -558,6 +565,25 @@ TEX = TEXDIR
 def det_noise_vector(x):
     return Vector((noise.noise(x), noise.noise(x + Vector((31.4, 0, 0))), noise.noise(x + Vector((0, 47.1, 0)))))
 
+def shell_rho(q, R, S):
+    """Level function of an opt-in `hug` / crown `surface` shell with `p` or `shape` set (q = point - c): homogeneous of
+    degree 1 (rho(t q) = t rho(q)), 1 on the shell, so a point goes back onto level `at` radially from c. p (superellipsoid
+    |x/rx|^p + |y/ry|^p + |z/rz|^p, p 6-10 = a clipped box: flat faces, rounded edges); shape "cone" (c = the base centre
+    on the ground, rad = (base rx, base ry, height): r/rb + z/h, a cylinder under c: a clipped cone)."""
+    if S.get("shape") == "cone":
+        return math.hypot(q.x / R[0], q.y / R[1]) + max(0.0, q.z / R[2])
+    p = S.get("p", 2.0)
+    return (abs(q.x / R[0]) ** p + abs(q.y / R[1]) ** p + abs(q.z / R[2]) ** p) ** (1.0 / p)
+
+def shell_grad(q, R, S):
+    """Outward (unnormalised) gradient of shell_rho."""
+    if S.get("shape") == "cone":
+        rr = max(1e-9, math.hypot(q.x / R[0], q.y / R[1]))
+        return Vector((q.x / (R[0] ** 2 * rr), q.y / (R[1] ** 2 * rr), 1.0 / R[2] if q.z > 0 else 0.0))
+    p = S.get("p", 2.0)
+    f = lambda v, r: math.copysign(abs(v / r) ** (p - 1) / r, v)  # noqa: E731
+    return Vector((f(q.x, R[0]), f(q.y, R[1]), f(q.z, R[2])))
+
 class Br:
     def __init__(s, pts, radii, depth): s.pts, s.radii, s.depth = pts, radii, depth
 
@@ -628,6 +654,8 @@ def grow(start, direction, length, r0, r1, segs, depth, out, gnarl, up, seed, ke
             rho = lambda x: Vector(((x.x - c.x) / R[0], (x.y - c.y) / R[1], (x.z - c.z) / R[2])).length
             q = pts[-1] - c
             g = Vector((q.x / R[0] ** 2, q.y / R[1] ** 2, q.z / R[2] ** 2))
+            if HG.get("p") or HG.get("shape"):  # opt-in: superellipsoid (clipped box) / cone shell (shell_rho)
+                rho = lambda x: shell_rho(x - c, R, HG); g = shell_grad(q, R, HG)  # noqa: E731
             if rho(pts[-1]) >= at * 0.98 and g.length > 1e-9 and d.dot(g) > 0:  # on the shell: tangential step only
                 n = g.normalized(); t = d - n * d.dot(n)
                 if t.length > 1e-6: d = t.normalized(); p = pts[-1] + d * (length / segs)
@@ -1967,13 +1995,26 @@ def sprig_crown(bm, uvl, branches, rng, count, size, fold, lod1=False, keep=None
             c0 = b.pts[0] + UP * SF.get("lift", 0.0) if SF["c"] == "root" else Vector(SF["c"])  # "root": one dome per twig (cloud pads)
             q = A - c0; R2 = [x * x for x in SF["rad"]]  # (c, rad), face out, painted twig still on A
             g = Vector((q.x / R2[0], q.y / R2[1], q.z / R2[2]))
+            GS = SF.get("p") or SF.get("shape")  # opt-in: superellipsoid (clipped box) / cone shell (shell_rho)
+            if GS: g = shell_grad(q, SF["rad"], SF)
             if g.length > 1e-9:
                 n = g.normalized(); tv = d - n * d.dot(n)  # (tv/bv: place() keeps its own b and t)
                 if SF.get("skin"): A = A + n * r * SF["skin"]  # opt-in: root on the outer side of its twig (covers it)
                 tv = (tv if tv.length > 1e-4 else n.orthogonal()).normalized()
-                k = (tv.x * tv.x / R2[0] + tv.y * tv.y / R2[1] + tv.z * tv.z / R2[2]) / g.length  # normal curvature along tv
-                dip = math.asin(min(0.64, sz * k * 0.5)) * SF.get("chord", 1.0)  # chord: far end back on the surface (<= 40 deg)
+                if GS:  # the far end put back on the level surface through A (radially from c0): flat faces dip 0,
+                    lv = shell_rho(A - c0, SF["rad"], SF); F = A + tv * sz  # edges and the cone tip bend the card down
+                    rf = shell_rho(F - c0, SF["rad"], SF)
+                    if rf > 1e-9: F = c0 + (F - c0) * (lv / rf)
+                    w = F - A
+                    dip = min(math.radians(40), max(0.0, math.atan2(-w.dot(n), max(1e-6, w.dot(tv))))) * SF.get("chord", 1.0)
+                else:
+                    k = (tv.x * tv.x / R2[0] + tv.y * tv.y / R2[1] + tv.z * tv.z / R2[2]) / g.length  # normal curvature along tv
+                    dip = math.asin(min(0.64, sz * k * 0.5)) * SF.get("chord", 1.0)  # chord: far end back on the surface (<= 40 deg)
                 d = (tv * math.cos(dip) - n * math.sin(dip)).normalized()
+                if SF.get("rise"):  # opt-in: the card tilts lo..hi deg out of the face (a hash of its root, no random
+                    hs = math.sin(A.x * 12.9898 + A.y * 78.233 + A.z * 37.719) * 43758.5453  # draws): leafy tips stand
+                    a = math.radians(SF["rise"][0] + (SF["rise"][1] - SF["rise"][0]) * (hs - math.floor(hs)))  # proud
+                    d = (d * math.cos(a) + n * math.sin(a)).normalized()  # of a clipped face: a broken, leafy outline
                 n = (n - d * n.dot(d)).normalized(); roll = n
                 if SF.get("max_up") is not None:  # smallest roll about d that keeps |normal.z| <= cos(max_up)
                     m = math.cos(math.radians(SF["max_up"])); bv = d.cross(n); Rm = math.hypot(n.z, bv.z)
