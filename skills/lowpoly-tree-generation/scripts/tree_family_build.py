@@ -146,6 +146,19 @@
 #       leaves the shell is first turned about the face normal at its root (45, 90, 135, 180 deg either way: over an edge
 #       it lies along it instead), then shrunk (x0.8, up to 6 times), so a clipped hedge keeps its section (0.6 m cards
 #       over the top edge of a 0.9 m wall stood 0.45 m out of each side) and crisp edges. No draws: off = identical builds.
+#   crown surface clamp_m=<m> (opt-in, replaces clamp): the same turn-then-shrink fit, but against the shell grown by m
+#       metres on every axis (rad + m), so the allowed overhang is the same in metres on the long faces and on the ends
+#       (a relative clamp 0.3 let the end sprays of a 3 m hedge section stand 0.45 m past its end planes: loose end
+#       tufts, Park C1-park-pass4 YHC1). No draws: off = identical builds.
+#   crown surface inner=dict(inset=0.15, size=0.7, step=0.4, cells=[...], jitter=35, seed=8053) (opt-in; K-C clipped
+#       box/ellipsoid shells): after every other card, a shell of large cards just inside the clip surface: the shell
+#       (c, rad - inset; inset a number or per-axis (x, y, z) m) is gridded at about `step` m over its long faces, ends
+#       and top (never the bottom), each point put radially onto its level surface, one card centred there lying in
+#       the tangent plane facing out (axis up the side faces / along x on the top, turned +-jitter deg, half of them
+#       flipped and U-mirrored), shrunk (x0.8, up to 4 times) until its corners stay inside the clip surface and above
+#       `ground`, else skipped. The open outer sprays then show leaf depth behind them, never sky (S-0128: cards, not
+#       a textured hull). These cards are not rooted on a twig (no snap, unstack or attach report). Own random
+#       sequence (`seed`), placed last: every other card is unchanged. Prints STAT inner. Off = identical builds.
 #   crown cells=[i, ...] (sprig/bamboo, opt-in): cards draw only these cells of <tex>_Leaves_Cards.json (one atlas;
 #       e.g. a subset of sprays per variant). Every leaf cell is an open spray, never a dense leaf patch (user
 #       2026-10-27). Same single rng.choice per card: off = identical builds.
@@ -2053,9 +2066,11 @@ def sprig_crown(bm, uvl, branches, rng, count, size, fold, lod1=False, keep=None
                 if HS.get("side", 1) < 0: nh = -nh
                 a = math.radians(hrng.uniform(-1.0, 1.0) * HS.get("jitter", 20.0))
                 roll = (nh * math.cos(a) + d.cross(nh) * math.sin(a)).normalized()
-        if SF and SF.get("clamp") is not None:  # opt-in: every corner inside 1 + clamp of the shell (shell_rho), so a
+        if SF and (SF.get("clamp") is not None or SF.get("clamp_m") is not None):  # opt-in: every corner inside the
+            CRd = [x + SF["clamp_m"] for x in SF["rad"]] if SF.get("clamp_m") is not None else SF["rad"]  # shell (shell_rho):
+            CTl = 0.0 if SF.get("clamp_m") is not None else SF["clamp"]  # 1 + clamp, or the shell grown by clamp_m m
             def _fit(dd, rr, s):  # clipped face and its edges stay crisp; no draws
-                return max(shell_rho(x - c0, SF["rad"], SF) for x in sprig_card(bm, uvl, A, dd, rr, s, fold, cell, dry=True)) <= 1.0 + SF["clamp"]
+                return max(shell_rho(x - c0, CRd, SF) for x in sprig_card(bm, uvl, A, dd, rr, s, fold, cell, dry=True)) <= 1.0 + CTl
             if not _fit(d, roll, sz):
                 ng = g.normalized() if g.length > 1e-9 else None  # first turn the card about the face normal at its root
                 for ang in ((45, -45, 90, -90, 135, -135, 180) if ng is not None else ()):  # (a card over an edge
@@ -2386,6 +2401,37 @@ def sprig_crown(bm, uvl, branches, rng, count, size, fold, lod1=False, keep=None
                 e = math.radians(rng.uniform(*CU.get("lean", (0.0, 8.0)))); size = base * CU.get("size", 1.0)
                 place(b, t, UP * (CU.get("dir", -1) * math.cos(e)) + h * math.sin(e), nrm=h * (1.0 if rng.random() < 0.5 else -1.0), free=True)
         size = base
+    SI = (C.get("surface") or {}).get("inner") if C["mode"] == "sprig" else None
+    if SI and probe is None:  # opt-in (header: crown surface inner): large cards on a shell just inside the clip surface
+        SF = C["surface"]; c0 = Vector(SF["c"]); R = SF["rad"]; ins = SI.get("inset", 0.15)
+        ins = tuple(ins) if isinstance(ins, (tuple, list)) else (ins, ins, ins)
+        Ri = [max(0.02, R[i] - ins[i]) for i in range(3)]; st = SI.get("step", 0.4); jit = SI.get("jitter", 35.0)
+        icells = [cells[i] for i in SI.get("cells", range(len(cells)))]; irng = random.Random(SI.get("seed", 8053))
+        def igrid(a, b):  # cell centres over [-a, a] x [-b, b], about `st` apart
+            na, nb = max(1, round(2 * a / st)), max(1, round(2 * b / st))
+            return [(-a + (i + 0.5) * 2 * a / na, -b + (j + 0.5) * 2 * b / nb) for i in range(na) for j in range(nb)]
+        ipts = []
+        for s in (1, -1):
+            ipts += [Vector((u, s * Ri[1], v)) for u, v in igrid(Ri[0], Ri[2])]  # long faces
+            ipts += [Vector((s * Ri[0], u, v)) for u, v in igrid(Ri[1], Ri[2])]  # ends
+        ipts += [Vector((u, v, Ri[2])) for u, v in igrid(Ri[0], Ri[1])]  # top
+        imade, ishrunk, iskip = 0, 0, 0; gnd = C.get("ground", 0.0) or 0.0
+        for q in ipts:
+            q = q / max(1e-9, shell_rho(q, Ri, SF)); n = shell_grad(q, Ri, SF).normalized()  # onto the inner level surface
+            ax = UP if abs(n.z) < 0.7 else Vector((1.0, 0.0, 0.0)); tv = (ax - n * ax.dot(n)).normalized()
+            a = math.radians(irng.uniform(-jit, jit)) + (math.pi if irng.random() < 0.5 else 0.0)
+            d = (tv * math.cos(a) + n.cross(tv) * math.sin(a)).normalized()
+            sz = SI.get("size", 0.7) * irng.uniform(0.9, 1.1); cell = irng.choice(icells); mir = irng.random() < 0.5
+            for k in range(5):
+                A = c0 + q - d * sz * 0.5
+                Q = sprig_card(bm, uvl, A, d, n, sz, 0.0, cell, dry=True, mirror=mir)
+                if max(shell_rho(x - c0, R, SF) for x in Q) <= 1.0 and min(x.z for x in Q) >= gnd: break
+                sz *= 0.8; ishrunk += 1
+            else:
+                iskip += 1; continue
+            sprig_card(bm, uvl, A, d, n, sz, 0.0, cell, mirror=mir); imade += 1
+        print(f"STAT inner {'lod1' if lod1 else 'lod0'} points {len(ipts)} cards {imade} shrunk {ishrunk} skipped {iskip} "
+              f"inner rad {[round(x, 3) for x in Ri]}")
     if C.get("floor_base") and probe is None: print(f"STAT floor_base {'lod1' if lod1 else 'lod0'} levelled {FBN[0]}")
     if MD and probe is None:
         print(f"STAT mound {'lod1' if lod1 else 'lod0'} gap_skipped {MDN[0]} gap_tips_shrunk {MDN[1]} "
