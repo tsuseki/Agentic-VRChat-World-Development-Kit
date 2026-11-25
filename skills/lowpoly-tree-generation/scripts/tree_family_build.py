@@ -161,6 +161,20 @@
 #       sequence (`seed`), placed last: every other card is unchanged. Prints STAT inner. Off = identical builds.
 #       inner edge=k (opt-in): a second card on every end column and along the top row of both long faces, k x step in
 #       from the edge (the joints of a run and the top edge, where the fit shrinks cards most). Off = identical builds.
+#       inner up=True (opt-in): the side cards are never flipped head-down, so no painted twig base stands at the top
+#       edge as a pale stub over the clipped top (Park BE2 / Y-n1); the flip draw is still taken. Off = identical builds.
+#       inner slide=True (opt-in): a card whose corners leave the fit shell first slides in along the shell axes
+#       (corners to 0.985 / 0.96 / 0.93 / 0.9 x the fit half-axes, never up off the ground), keeping its size, and is
+#       shrunk only if that fails: the end columns reach the end planes at full size, so the inner shells of
+#       neighbouring sections in a run overlap at the joint (Park YHC2/PHC2). Prints `slid`. Off = identical builds.
+#       inner fit_m=<m> | (x, y, z) (opt-in): the inner cards fit against the clip surface grown by these metres
+#       instead of clamp_m (e.g. x 0.2 with clamp_m 0.1: the transparent margin of an end-column card may pass the end
+#       plane, so its leaves reach the outer sprays' envelope and overlap the next section's). Off = identical builds.
+#   crown surface end_yaw=(lo, hi) (opt-in, deg; box shells): every surface card whose root lies on an end face (shell
+#       normal |n_x| > 0.7) and every inner end card turns lo..hi deg about the vertical (sign and amount from a hash
+#       of its root, no draws) before the clamp fit, so the end faces are not edge-on from the long faces: SoftCrown
+#       fades edge-on cards, and at a run's joints only end cards stand in the line of sight (Park YHC2/PHC2: a
+#       hairline seam at every joint in Unity). Off = identical builds.
 #   crown cells=[i, ...] (sprig/bamboo, opt-in): cards draw only these cells of <tex>_Leaves_Cards.json (one atlas;
 #       e.g. a subset of sprays per variant). Every leaf cell is an open spray, never a dense leaf patch (user
 #       2026-10-27). Same single rng.choice per card: off = identical builds.
@@ -310,6 +324,13 @@
 #   declip=dict(script=<declip.py>, margin=0.03, fuse=flare h, max_tilt=35, export=<dir>, apply=True)   bark-through-bark fix: after
 #       merge/smooth/taper, limbs whose meshed tubes clash are tilted apart rigidly about their bases (fork zones and the
 #       ground-stem root crown below `fuse` m are allowed overlap); see BoothAssets/Tools/trees/declip.py. Off = identical builds.
+#   levels[i] floor=<m> (opt-in): a limb of that level that drops below `floor` m while descending ends at its last
+#       point above it (the step under is not taken), radii tapered to its tip radius over the kept length; its
+#       children grow on the shorter limb (same draws). Drooping limbs then end inside a low skirt instead of running
+#       bare along the ground at the 0.25 m twig floor (Park Yew Y1). Off = identical builds.
+#   sink=<m> (opt-in): every LOD mesh is lowered m just before the export (clipped hedges and edging planted on uneven
+#       ground; the pack step keeps the depth under z 0 unscaled, so the shipped base sits m under the ground). Prints
+#       STAT sink. Off = identical builds.
 #   bury=1.5 (opt-in): depth of the cone that closes a child's base ring, behind the ring x its base radius (min 2 cm).
 #       Thick limbs on a thin lobed 6-sided trunk poke the default cone out of the trunk's far side as a strap or
 #       faceted wedge (BoothAssets BlackPine BP6); 0.25 keeps it inside. Mesh only, no draws: off = identical builds.
@@ -603,6 +624,13 @@ def shell_grad(q, R, S):
     f = lambda v, r: math.copysign(abs(v / r) ** (p - 1) / r, v)  # noqa: E731
     return Vector((f(q.x, R[0]), f(q.y, R[1]), f(q.z, R[2])))
 
+def end_yaw_q(A, EY):
+    """crown surface end_yaw=(lo, hi): the turn about the vertical through a card's root A on an end face, lo..hi deg
+    with a +- sign, both from a hash of A (no random draws)."""
+    h = math.sin(A.x * 93.989 + A.y * 67.345 + A.z * 24.123) * 24634.6345; h -= math.floor(h)
+    s = math.sin(A.x * 41.317 + A.y * 11.719 + A.z * 83.071) * 13758.917; s -= math.floor(s)
+    return Quaternion(UP, math.radians(EY[0] + (EY[1] - EY[0]) * h) * (1.0 if s < 0.5 else -1.0))
+
 class Br:
     def __init__(s, pts, radii, depth): s.pts, s.radii, s.depth = pts, radii, depth
 
@@ -640,10 +668,14 @@ def in_clear(p):
     return False
 
 def grow(start, direction, length, r0, r1, segs, depth, out, gnarl, up, seed, keep_out=True, up_end=None, flat=0.0, wave=None,
-         plane=None):
+         plane=None, floor=None):
     # plane (opt-in, a unit normal): every step stays in the plane through `start` with that normal (noise and the wave's
     # sideways sway removed), so a stem / limb is a planar curve (BanyanGrove v3: two stems and their continuations in
     # one vertical plane never cross on screen from any viewpoint); None = the old path, identical draws
+    # floor (opt-in, levels[i] floor=<m>): a limb that drops below `floor` m while descending ends there (the step that
+    # would take it under is not taken) and its radii taper to its tip radius over the kept length, so a drooping limb
+    # ends inside the skirt instead of running bare along the ground (Park Yew Y1); None = the old path, identical builds
+    stopped = False
     pts, radii = [start.copy()], [r0]
     d = direction.normalized(); p = start.copy()
     if wave:  # opt-in (levels[i] wave): a sinuous limb rising and dipping (+ a sideways sway), own phases per limb
@@ -666,6 +698,8 @@ def grow(start, direction, length, r0, r1, segs, depth, out, gnarl, up, seed, ke
                  + wside * wl * (0.0 if plane is not None else wave.get("side", 0.0)) * math.sin(2 * math.pi * wave["n"] * 0.7 * f + wph2)).normalized()
         p = p + d * (length / segs)
         d = db
+        if floor is not None and depth > 0 and p.z < floor and p.z < pts[-1].z:
+            stopped = True; break  # opt-in floor: a descending limb ends above it
         if depth > 0: p.z = max(p.z, 0.25)  # drooping twigs never reach the ground
         HG = CFG.get("hug")
         if HG and HG.get("depth", (0, 0))[0] <= depth <= HG.get("depth", (0, 0))[1]:  # opt-in: slide along the shell
@@ -688,7 +722,8 @@ def grow(start, direction, length, r0, r1, segs, depth, out, gnarl, up, seed, ke
     if len(pts) < 2: return None
     if keep_out and depth > 0 and len(pts) < segs + 1 and (len(pts) - 1) / segs < CFG.get("clear_drop", 0.0):
         return None  # cut short by a keep-out volume: drop it rather than leave a stubby tapered cone
-    if len(pts) < segs + 1: radii = [r0 + (radii[-1] - r0) * k / (len(pts) - 1) for k in range(len(pts))]
+    if stopped: radii = [r0 + (r1 - r0) * k / (len(pts) - 1) for k in range(len(pts))]  # floor: tapered to its tip
+    elif len(pts) < segs + 1: radii = [r0 + (radii[-1] - r0) * k / (len(pts) - 1) for k in range(len(pts))]
     b = Br(pts, radii, depth); out.append(b); return b
 
 def grow_curve(start, az, scale, length, r0, r1, segs, out, gnarl, seed, SC):
@@ -1362,7 +1397,8 @@ def build_skeleton(seed):
                     tmp = []
                     cx = grow(p - d * min(0.03, r), cdx, ln, rr, P["tip"] * rr if P["tip"] > 0.05 else P["tip"],
                               P.get("segs", 4 if lv == 0 else 3), lv + 1, tmp, P["gnarl"], P["up"], seed * 7 + j + lv * 31,
-                              up_end=P.get("up_end"), flat=P.get("flat", 0.0), wave=P.get("wave"), plane=MPN)
+                              up_end=P.get("up_end"), flat=P.get("flat", 0.0), wave=P.get("wave"), plane=MPN,
+                              floor=P.get("floor"))
                     if cx and P.get("root_clear") and r < cx.radii[0] and not P.get("root_out"):  # opt-in: a limb thicker than its host
                         rad = cdx - d * cdx.dot(d)  # (the top whorl on a thin leader) leaves its axis root_clear x its own radius out
                         if rad.length > 1e-6:       # along its own radial, so the whorl's bases don't overlap each other (rigid shift)
@@ -2068,6 +2104,8 @@ def sprig_crown(bm, uvl, branches, rng, count, size, fold, lod1=False, keep=None
                 if HS.get("side", 1) < 0: nh = -nh
                 a = math.radians(hrng.uniform(-1.0, 1.0) * HS.get("jitter", 20.0))
                 roll = (nh * math.cos(a) + d.cross(nh) * math.sin(a)).normalized()
+        if SF and SF.get("end_yaw") and g.length > 1e-9 and abs(g.x) > 0.7 * g.length:  # opt-in (header: crown surface
+            q_ = end_yaw_q(A, SF["end_yaw"]); d, roll = q_ @ d, q_ @ roll  # end_yaw): an end-face card turned off its plane
         if SF and (SF.get("clamp") is not None or SF.get("clamp_m") is not None):  # opt-in: every corner inside the
             CRd = [x + SF["clamp_m"] for x in SF["rad"]] if SF.get("clamp_m") is not None else SF["rad"]  # shell (shell_rho):
             CTl = 0.0 if SF.get("clamp_m") is not None else SF["clamp"]  # 1 + clamp, or the shell grown by clamp_m m
@@ -2407,6 +2445,9 @@ def sprig_crown(bm, uvl, branches, rng, count, size, fold, lod1=False, keep=None
     if SI and probe is None:  # opt-in (header: crown surface inner): large cards on a shell just inside the clip surface
         SF = C["surface"]; c0 = Vector(SF["c"]); R = SF["rad"]; ins = SI.get("inset", 0.15)
         Rf = [x + SF["clamp_m"] for x in R] if SF.get("clamp_m") is not None else R  # the fit shell (outer cards' clamp)
+        if SI.get("fit_m") is not None:  # opt-in inner fit_m: the inner cards' own fit shell (m, or per axis (x, y, z))
+            fm = SI["fit_m"] if isinstance(SI["fit_m"], (tuple, list)) else (SI["fit_m"],) * 3
+            Rf = [R[i] + fm[i] for i in range(3)]
         ins = tuple(ins) if isinstance(ins, (tuple, list)) else (ins, ins, ins)
         Ri = [max(0.02, R[i] - ins[i]) for i in range(3)]; st = SI.get("step", 0.4); jit = SI.get("jitter", 35.0)
         icells = [cells[i] for i in SI.get("cells", range(len(cells)))]; irng = random.Random(SI.get("seed", 8053))
@@ -2424,12 +2465,15 @@ def sprig_crown(bm, uvl, branches, rng, count, size, fold, lod1=False, keep=None
             for s in (1, -1):
                 ipts += [Vector((sx * (Ri[0] - e), s * Ri[1], v)) for sx in (1, -1) for v in vs]
                 ipts += [Vector((u, s * Ri[1], Ri[2] - e)) for u in us]
-        imade, ishrunk, iskip = 0, 0, 0; gnd = C.get("ground", 0.0) or 0.0
+        imade, ishrunk, iskip, islid = 0, 0, 0, 0; gnd = C.get("ground", 0.0) or 0.0
         for q in ipts:
             q = q / max(1e-9, shell_rho(q, Ri, SF)); n = shell_grad(q, Ri, SF).normalized()  # onto the inner level surface
             ax = UP if abs(n.z) < 0.7 else Vector((1.0, 0.0, 0.0)); tv = (ax - n * ax.dot(n)).normalized()
-            a = math.radians(irng.uniform(-jit, jit)) + (math.pi if irng.random() < 0.5 else 0.0)
+            aj = math.radians(irng.uniform(-jit, jit)); fl = irng.random() < 0.5  # inner up: a side card never flipped
+            a = aj + (math.pi if fl and not (SI.get("up") and abs(n.z) < 0.7) else 0.0)  # (its painted twig base down)
             d = (tv * math.cos(a) + n.cross(tv) * math.sin(a)).normalized()
+            if SF.get("end_yaw") and abs(n.x) > 0.7:  # opt-in surface end_yaw: the end cards turned off the end plane
+                q_ = end_yaw_q(c0 + q, SF["end_yaw"]); d, n = q_ @ d, q_ @ n
             sz = SI.get("size", 0.7) * irng.uniform(0.9, 1.1); cell = irng.choice(icells); mir = irng.random() < 0.5
             P = c0 + q
             for k in range(5):  # the card's centre (not its painted twig base: cells attach anywhere) on the point
@@ -2437,13 +2481,22 @@ def sprig_crown(bm, uvl, branches, rng, count, size, fold, lod1=False, keep=None
                 sh = P - sum(Q, Vector()) / 4.0; lo = min(x.z for x in Q) + sh.z
                 if lo < gnd: sh = sh + UP * (gnd - lo)  # lifted clear of the ground before any shrink
                 A = P + sh; Q = [x + sh for x in Q]
+                if SI.get("slide") and max(shell_rho(x - c0, Rf, SF) for x in Q) > 1.0:
+                    for f in (0.985, 0.96, 0.93, 0.9):  # opt-in inner slide: moved in along the shell axes, size kept
+                        m = Vector()
+                        for i in range(3):
+                            hi = max(x[i] - c0[i] for x in Q); lo_ = min(x[i] - c0[i] for x in Q)
+                            if hi > Rf[i] * f: m[i] -= hi - Rf[i] * f
+                            elif lo_ < -Rf[i] * f and i != 2: m[i] += -Rf[i] * f - lo_
+                        A = A + m; Q = [x + m for x in Q]
+                        if max(shell_rho(x - c0, Rf, SF) for x in Q) <= 1.0: islid += 1; break
                 if max(shell_rho(x - c0, Rf, SF) for x in Q) <= 1.0 and min(x.z for x in Q) >= gnd - 1e-6: break
                 sz *= 0.8; ishrunk += 1
             else:
                 iskip += 1; continue
             sprig_card(bm, uvl, A, d, n, sz, 0.0, cell, mirror=mir); imade += 1
-        print(f"STAT inner {'lod1' if lod1 else 'lod0'} points {len(ipts)} cards {imade} shrunk {ishrunk} skipped {iskip} "
-              f"inner rad {[round(x, 3) for x in Ri]}")
+        print(f"STAT inner {'lod1' if lod1 else 'lod0'} points {len(ipts)} cards {imade} shrunk {ishrunk} slid {islid} "
+              f"skipped {iskip} inner rad {[round(x, 3) for x in Ri]}")
     if C.get("floor_base") and probe is None: print(f"STAT floor_base {'lod1' if lod1 else 'lod0'} levelled {FBN[0]}")
     if MD and probe is None:
         print(f"STAT mound {'lod1' if lod1 else 'lod0'} gap_skipped {MDN[0]} gap_tips_shrunk {MDN[1]} "
@@ -3231,6 +3284,10 @@ for o in LODS:  # bark islands not connected to the ground-rooted bark (buried b
     print("STAT", o.name, "floating_bark_components", *floating_bark_components(o))
     if SKIPS.get(o.name): print("STAT", o.name, "merges skipped (stub carries another child):", SKIPS[o.name])
     if FULL_RINGS.get(o.name): print("STAT", o.name, "tubes kept at every ring (thinned tube left bark floating):", FULL_RINGS[o.name])
+if CFG.get("sink"):  # opt-in (header: sink): the whole tree, every LOD, lowered sink m (planted on uneven ground)
+    from mathutils import Matrix
+    for o in LODS: o.data.transform(Matrix.Translation((0.0, 0.0, -CFG["sink"]))); o.data.update()
+    print("STAT sink", CFG["sink"], "m: lowest point", round(min(min(v.co.z for v in o.data.vertices) for o in LODS), 3))
 
 bpy.ops.object.select_all(action='DESELECT')
 for o in LODS: o.select_set(True)
