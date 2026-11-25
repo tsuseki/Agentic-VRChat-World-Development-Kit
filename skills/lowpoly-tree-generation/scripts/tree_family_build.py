@@ -155,8 +155,8 @@
 #       (c, rad - inset; inset a number or per-axis (x, y, z) m) is gridded at about `step` m over its long faces, ends
 #       and top (never the bottom), each point put radially onto its level surface, one card centred there lying in
 #       the tangent plane facing out (axis up the side faces / along x on the top, turned +-jitter deg, half of them
-#       flipped and U-mirrored), shrunk (x0.8, up to 4 times) until its corners stay inside the clip surface and above
-#       `ground`, else skipped. The open outer sprays then show leaf depth behind them, never sky (S-0128: cards, not
+#       flipped and U-mirrored), shrunk (x0.8, up to 4 times) until its corners stay inside the clip surface (grown by
+#       clamp_m when set, like the outer cards) and above `ground`, else skipped. The open outer sprays then show leaf depth behind them, never sky (S-0128: cards, not
 #       a textured hull). These cards are not rooted on a twig (no snap, unstack or attach report). Own random
 #       sequence (`seed`), placed last: every other card is unchanged. Prints STAT inner. Off = identical builds.
 #   crown cells=[i, ...] (sprig/bamboo, opt-in): cards draw only these cells of <tex>_Leaves_Cards.json (one atlas;
@@ -2404,6 +2404,7 @@ def sprig_crown(bm, uvl, branches, rng, count, size, fold, lod1=False, keep=None
     SI = (C.get("surface") or {}).get("inner") if C["mode"] == "sprig" else None
     if SI and probe is None:  # opt-in (header: crown surface inner): large cards on a shell just inside the clip surface
         SF = C["surface"]; c0 = Vector(SF["c"]); R = SF["rad"]; ins = SI.get("inset", 0.15)
+        Rf = [x + SF["clamp_m"] for x in R] if SF.get("clamp_m") is not None else R  # the fit shell (outer cards' clamp)
         ins = tuple(ins) if isinstance(ins, (tuple, list)) else (ins, ins, ins)
         Ri = [max(0.02, R[i] - ins[i]) for i in range(3)]; st = SI.get("step", 0.4); jit = SI.get("jitter", 35.0)
         icells = [cells[i] for i in SI.get("cells", range(len(cells)))]; irng = random.Random(SI.get("seed", 8053))
@@ -2425,7 +2426,7 @@ def sprig_crown(bm, uvl, branches, rng, count, size, fold, lod1=False, keep=None
             for k in range(5):
                 A = c0 + q - d * sz * 0.5
                 Q = sprig_card(bm, uvl, A, d, n, sz, 0.0, cell, dry=True, mirror=mir)
-                if max(shell_rho(x - c0, R, SF) for x in Q) <= 1.0 and min(x.z for x in Q) >= gnd: break
+                if max(shell_rho(x - c0, Rf, SF) for x in Q) <= 1.0 and min(x.z for x in Q) >= gnd: break
                 sz *= 0.8; ishrunk += 1
             else:
                 iskip += 1; continue
