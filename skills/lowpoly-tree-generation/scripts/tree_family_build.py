@@ -155,10 +155,12 @@
 #       (c, rad - inset; inset a number or per-axis (x, y, z) m) is gridded at about `step` m over its long faces, ends
 #       and top (never the bottom), each point put radially onto its level surface, one card centred there lying in
 #       the tangent plane facing out (axis up the side faces / along x on the top, turned +-jitter deg, half of them
-#       flipped and U-mirrored), shrunk (x0.8, up to 4 times) until its corners stay inside the clip surface (grown by
+#       flipped and U-mirrored), lifted clear of `ground`, then shrunk (x0.8, up to 4 times) until its corners stay inside the clip surface (grown by
 #       clamp_m when set, like the outer cards) and above `ground`, else skipped. The open outer sprays then show leaf depth behind them, never sky (S-0128: cards, not
 #       a textured hull). These cards are not rooted on a twig (no snap, unstack or attach report). Own random
 #       sequence (`seed`), placed last: every other card is unchanged. Prints STAT inner. Off = identical builds.
+#       inner edge=k (opt-in): a second card on every end column and along the top row of both long faces, k x step in
+#       from the edge (the joints of a run and the top edge, where the fit shrinks cards most). Off = identical builds.
 #   crown cells=[i, ...] (sprig/bamboo, opt-in): cards draw only these cells of <tex>_Leaves_Cards.json (one atlas;
 #       e.g. a subset of sprays per variant). Every leaf cell is an open spray, never a dense leaf patch (user
 #       2026-10-27). Same single rng.choice per card: off = identical builds.
@@ -2416,6 +2418,12 @@ def sprig_crown(bm, uvl, branches, rng, count, size, fold, lod1=False, keep=None
             ipts += [Vector((u, s * Ri[1], v)) for u, v in igrid(Ri[0], Ri[2])]  # long faces
             ipts += [Vector((s * Ri[0], u, v)) for u, v in igrid(Ri[1], Ri[2])]  # ends
         ipts += [Vector((u, v, Ri[2])) for u, v in igrid(Ri[0], Ri[1])]  # top
+        if SI.get("edge"):  # opt-in: a second card on every end column and along the top row of the long faces (the
+            e = st * SI["edge"]; ga = igrid(Ri[0], Ri[2])  # joints and the top edge, where the fit shrinks cards most)
+            us = sorted({round(u, 6) for u, _ in ga}); vs = sorted({round(v, 6) for _, v in ga})
+            for s in (1, -1):
+                ipts += [Vector((sx * (Ri[0] - e), s * Ri[1], v)) for sx in (1, -1) for v in vs]
+                ipts += [Vector((u, s * Ri[1], Ri[2] - e)) for u in us]
         imade, ishrunk, iskip = 0, 0, 0; gnd = C.get("ground", 0.0) or 0.0
         for q in ipts:
             q = q / max(1e-9, shell_rho(q, Ri, SF)); n = shell_grad(q, Ri, SF).normalized()  # onto the inner level surface
@@ -2426,8 +2434,10 @@ def sprig_crown(bm, uvl, branches, rng, count, size, fold, lod1=False, keep=None
             P = c0 + q
             for k in range(5):  # the card's centre (not its painted twig base: cells attach anywhere) on the point
                 Q = sprig_card(bm, uvl, P, d, n, sz, 0.0, cell, dry=True, mirror=mir)
-                sh = P - sum(Q, Vector()) / 4.0; A = P + sh; Q = [x + sh for x in Q]
-                if max(shell_rho(x - c0, Rf, SF) for x in Q) <= 1.0 and min(x.z for x in Q) >= gnd: break
+                sh = P - sum(Q, Vector()) / 4.0; lo = min(x.z for x in Q) + sh.z
+                if lo < gnd: sh = sh + UP * (gnd - lo)  # lifted clear of the ground before any shrink
+                A = P + sh; Q = [x + sh for x in Q]
+                if max(shell_rho(x - c0, Rf, SF) for x in Q) <= 1.0 and min(x.z for x in Q) >= gnd - 1e-6: break
                 sz *= 0.8; ishrunk += 1
             else:
                 iskip += 1; continue
