@@ -142,6 +142,10 @@
 #       card bends down over an edge, <= 40 deg, x chord). surface rise=(lo, hi) (opt-in, deg): each card tilts lo..hi out
 #       of the face (a hash of its root, no random draws), so leafy tips stand proud of the clipped face and break the
 #       outline. Off (no p / shape / rise key) = identical builds.
+#   crown surface clamp=<tol> (opt-in): every surface card must keep its corners within shell_rho <= 1 + tol: a card that
+#       leaves the shell is first turned about the face normal at its root (45, 90, 135, 180 deg either way: over an edge
+#       it lies along it instead), then shrunk (x0.8, up to 6 times), so a clipped hedge keeps its section (0.6 m cards
+#       over the top edge of a 0.9 m wall stood 0.45 m out of each side) and crisp edges. No draws: off = identical builds.
 #   crown cells=[i, ...] (sprig/bamboo, opt-in): cards draw only these cells of <tex>_Leaves_Cards.json (one atlas;
 #       e.g. a subset of sprays per variant). Every leaf cell is an open spray, never a dense leaf patch (user
 #       2026-10-27). Same single rng.choice per card: off = identical builds.
@@ -2049,6 +2053,19 @@ def sprig_crown(bm, uvl, branches, rng, count, size, fold, lod1=False, keep=None
                 if HS.get("side", 1) < 0: nh = -nh
                 a = math.radians(hrng.uniform(-1.0, 1.0) * HS.get("jitter", 20.0))
                 roll = (nh * math.cos(a) + d.cross(nh) * math.sin(a)).normalized()
+        if SF and SF.get("clamp") is not None:  # opt-in: every corner inside 1 + clamp of the shell (shell_rho), so a
+            def _fit(dd, rr, s):  # clipped face and its edges stay crisp; no draws
+                return max(shell_rho(x - c0, SF["rad"], SF) for x in sprig_card(bm, uvl, A, dd, rr, s, fold, cell, dry=True)) <= 1.0 + SF["clamp"]
+            if not _fit(d, roll, sz):
+                ng = g.normalized() if g.length > 1e-9 else None  # first turn the card about the face normal at its root
+                for ang in ((45, -45, 90, -90, 135, -135, 180) if ng is not None else ()):  # (a card over an edge
+                    q_ = Quaternion(ng, math.radians(ang))  # lies along it instead), then shrink x0.8, up to 6 times
+                    if _fit(q_ @ d, q_ @ roll, sz):
+                        d, roll = q_ @ d, q_ @ roll; break
+                else:
+                    for _ in range(6):
+                        sz *= 0.8
+                        if _fit(d, roll, sz): break
         FB = None
         if C.get("floor_base") and C["mode"] == "sprig" and not hang:
             # opt-in floor_base: no card hangs below the base of its limb (where its merged chain leaves its parent)
