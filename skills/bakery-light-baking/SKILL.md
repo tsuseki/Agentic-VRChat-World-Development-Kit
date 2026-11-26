@@ -39,8 +39,9 @@ doesn't take 1h").
 **GPU gate (user, 2026-11-11):** never start a bake while another runs. Before every launch:
 `python .omp/scripts/gpu_bake_gate.py acquire --owner "<project>/<agent>"` (exit 1 = busy, retry
 later); after it ends or is cancelled: `... release --owner ...`. The gate checks the shared lock
-file, Bakery tracer processes (`ftrace*`, `lmrebake*`, denoisers) and `nvidia-smi` utilization
-averaged over 10 s (busy ≥ 60 %).
+file, Bakery tracer processes (`ftrace*`, `lmrebake*`, denoisers) and `nvidia-smi` over 10 s:
+busy at ≥ 60 % mean utilization or ≥ 50 % of VRAM in use (user, 2026-11-26: "memory matters just
+as much"; a transcription job held 88 % of VRAM at 33 % utilization).
 
 1. **Every test or iteration bake is QUICK, with a hard 10-minute cap on wall time:**
    - GI samples 4, Samples Multiplier 1/8, half the draft texel density;

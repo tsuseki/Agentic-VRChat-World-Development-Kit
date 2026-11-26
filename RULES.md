@@ -102,7 +102,8 @@ These stay in force for the whole session. Background and rationale live in `.om
     **One bake on the machine at a time; bake only when the GPU is free.** Several agents share one
     GPU. Before launching any bake (Bakery, GLIM, Progressive), run
     `python .omp/scripts/gpu_bake_gate.py acquire --owner "<project>/<agent>"`; exit 1 = busy (a lock
-    held by another agent, a Bakery tracer process running, or GPU ≥ 60 % over 10 s): don't bake, do
+    held by another agent, a Bakery tracer process running, GPU ≥ 60 % over 10 s, or ≥ 50 % of VRAM
+    in use; user, 2026-11-26: "memory matters just as much"): don't bake, do
     other work and retry later. Release with `... release --owner ...` the moment the bake finishes,
     fails or is cancelled (user, 2026-11-11: "not to bake unless GPU is free cause I have multiple
     agents running so we don't start two bakes at the same time").

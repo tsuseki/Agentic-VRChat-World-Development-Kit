@@ -10,6 +10,8 @@ Busy when ANY of:
   2. a Bakery tracer process is running (ftrace*.exe, lmrebake*.exe, denoiser*.exe);
   3. GPU utilization averages >= 60 % over a 10 s sample (nvidia-smi; catches Progressive GPU,
      GLIM or anything else heavy). Idle editors sit around 10-25 %.
+  4. GPU memory use >= 50 % of the card at any sample: another job (transcription, ML, a game)
+     holds VRAM even at low utilization, and a bake would fight it for memory.
 """
 import argparse, json, os, subprocess, sys, tempfile, time
 
@@ -17,6 +19,7 @@ LOCK = os.path.join(tempfile.gettempdir(), "awdk_gpu_bake.lock")
 TTL_S = 3 * 3600  # stale lock after 3 h (crashed agent)
 UTIL_BUSY = 60
 SAMPLE_S = 10
+MEM_BUSY = 50  # % of total VRAM in use
 BAKE_PROCS = ("ftrace", "lmrebake", "denoiser", "oidn", "optix")
 
 
@@ -44,17 +47,20 @@ def bake_processes():
     return sorted(n for n in names if n.lower().startswith(BAKE_PROCS))
 
 
-def gpu_util():
-    vals = []
+def gpu_sample():
+    """(mean utilization %, peak memory-used % of total) over SAMPLE_S seconds, or None."""
+    utils, mems = [], []
     for _ in range(SAMPLE_S):
         try:
-            r = subprocess.run(["nvidia-smi", "--query-gpu=utilization.gpu", "--format=csv,noheader,nounits"],
+            r = subprocess.run(["nvidia-smi", "--query-gpu=utilization.gpu,memory.used,memory.total",
+                                "--format=csv,noheader,nounits"],
                                capture_output=True, text=True, timeout=5)
-            vals.append(int(r.stdout.split()[0]))
+            u, used, total = (float(x) for x in r.stdout.splitlines()[0].split(","))
         except Exception:
             return None
+        utils.append(u); mems.append(100.0 * used / total)
         time.sleep(1)
-    return sum(vals) / len(vals)
+    return sum(utils) / len(utils), max(mems)
 
 
 def check():
@@ -65,11 +71,15 @@ def check():
     procs = bake_processes()
     if procs:
         reasons.append("bake processes running: " + ", ".join(procs))
-    util = gpu_util()
-    if util is None:
+    s = gpu_sample()
+    if s is None:
         reasons.append("nvidia-smi unavailable: cannot prove the GPU is free")
-    elif util >= UTIL_BUSY:
+        return reasons, None
+    util, mem = s
+    if util >= UTIL_BUSY:
         reasons.append(f"GPU utilization {util:.0f}% (>= {UTIL_BUSY}%) over {SAMPLE_S}s")
+    if mem >= MEM_BUSY:
+        reasons.append(f"GPU memory {mem:.0f}% in use (>= {MEM_BUSY}%): another job holds VRAM")
     return reasons, util
 
 
