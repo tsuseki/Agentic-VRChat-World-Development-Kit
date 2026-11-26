@@ -2,6 +2,29 @@
 
 Semantic versioning, one git tag `vX.Y.Z` per release; the current version is in `VERSION`.
 
+## 0.7.0 — 2026-11-26
+
+### Rules
+
+- **Scale**: furniture stays real-world size; shells, decor and outdoor features stay ×0.8
+  (scaled-down furniture felt off).
+- **Rule 10**: an object assembled from several boxes is a complex object, never a "box".
+- **GPU bake gate**: also busy at ≥ 50 % VRAM in use.
+- **Git backups**: images, video and raw captures untracked (template rules + exceptions),
+  pre-commit size guard, history pruned only by hand on request.
+
+### Reviewers
+
+- **dressing-reviewer**: measured furniture orientation check on every piece (faces the room, not
+  the wall; faces its target; no odd angles); visible back faces need culling off.
+
+### Tools
+
+- Optional trial mesh/texture tools: Building Tools, PyMeshLab, AutoRemesher, xatlas, Material Maker.
+- **lowpoly-tree-generation**: opt-in golden-angle limbs, K-K cypress knees, K-C clipped shells,
+  crown surface clamp / clamp_m / inner cards and edges, levels floor, sink, end_yaw, inner
+  up/slide/fit_m; off = identical builds.
+
 ## 0.6.0 — 2026-11-20
 
 ### Lighting
