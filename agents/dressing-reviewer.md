@@ -233,8 +233,26 @@ yaw), never from pixels, and quote the measured value in each finding.
    **clutter is a finding** [in-house]; no slatted cage screens or pods; key views show ≥3 depth
    planes; walkways between furniture and paths clear at their scaled §5.11 widths; furniture clear
    of door jambs (§5.6); things rest ON surfaces, aligned to architecture; natural spacing and
-   variation (no grids or copy-paste unless intended); nothing important faces backwards
-   (forward-axis mistakes are endemic here, so check every recently placed model's rotation).
+   variation (no grids or copy-paste unless intended).
+8a. **Furniture orientation, measured on every piece** (user, 2026-11-26: "we've had a bunch of
+   incidents where stuff is facing the wall or weird angles"). Forward-axis mistakes are endemic
+   (imports with −Z/+X fronts, 90°/180° yaw slips), so never sample: for every seat, sofa, bed,
+   desk, cabinet, shelf, appliance, TV/screen and other piece with a front, establish its real front
+   from the mesh (seat/backrest side, drawer and door faces, screen face; look at it, don't trust
+   the transform's +Z) and check:
+   - **Faces the room, not the wall:** a wall-backed piece's front points away from its nearest wall
+     (back within ~0.3 m of the wall, front opening to the floor); a sofa, chair or cabinet whose
+     front or seat faces a wall, window or the back of another piece is a **blocker**.
+   - **Faces its target:** seats face their group centre, table or focal point (yaw error ≤ ~15°;
+     chairs at a table face its centre or edge normal); a TV or screen faces its seating; a bed's
+     headboard is on a wall; a desk chair faces the desk.
+   - **No odd angles:** wall-aligned pieces (cabinets, shelves, beds, desks, counters, wall-backed
+     sofas) are parallel to their wall within ~2°; deliberate angled placements (a reading chair
+     at 45° in a corner) are fine only when the angle clearly serves the group. Unexplained yaws
+     like 7°, 33° or 97°, and any non-zero pitch/roll on floor furniture, are findings.
+   Report a table per flagged piece: hierarchy path, world yaw, the measured direction to its wall
+   or target, the error in degrees and one eye-height capture showing the front. Each wrong piece
+   is its own should-fix (blocker when it faces a wall or is upside down/on its side).
 9. **Thresholds between archetypes** (§4): where the target joins areas of different archetypes,
    dressing marks the change in the ways and number §4 asks (ceiling, floor material, light level,
    sound, enclosure) and the threshold is a place to linger; half-open separations (half walls,
