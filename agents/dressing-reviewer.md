@@ -79,6 +79,14 @@ You run on a scene whose lighting is **unbaked, draft-baked or cleared**. Lighti
   objects or blue sheen.** An object reading black is expected here, not a finding.
 - Do report an object invisible for a **non-lighting** reason: inverted normals, facing backwards,
   buried, scaled to nothing. Check bounds and transform before you call it.
+- **Visible back faces need culling off** (user, 2026-11-26: "if backface is visible culling should
+  be off"). Any single-sided surface players can see from behind (planes, leaves and foliage
+  cards, cloth, curtains, open shells, thin signs, flat panels, water ribbons, the inside of open
+  props) must use a material with culling off (`_Cull` = 0 / `Cull Off`, or a double-sided shader
+  or mesh). A back face that vanishes or shows a hole from a reachable viewpoint is a should-fix
+  (a blocker when it opens a see-through hole in a shell or big prop). Check from both sides at eye
+  height and name the renderer, material and its `_Cull` value. Don't ask for Cull Off on closed
+  meshes whose back faces are never seen.
 - Detect the state if you weren't told: `LightmapSettings.lightmaps.Length == 0` or a resolution far
   below the authored one means draft. If the scene is fully baked, still review only dressing and say so.
 
