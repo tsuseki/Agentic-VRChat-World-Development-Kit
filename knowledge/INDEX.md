@@ -4,7 +4,7 @@ One lesson per file in `notes/`. Each has front matter (`title`, `topic`, `tags`
 
 ## Topics
 
-- [lighting-baking](#lighting-baking) (85)
+- [lighting-baking](#lighting-baking) (86)
 - [probes-reflection-and-light](#probes-reflection-and-light) (28)
 - [materials-textures-shaders](#materials-textures-shaders) (50)
 - [geometry-meshes-uvs](#geometry-meshes-uvs) (34)
@@ -15,7 +15,7 @@ One lesson per file in `notes/`. Each has front matter (`title`, `topic`, `tags`
 - [vrchat-sdk-upload-components](#vrchat-sdk-upload-components) (5)
 - [performance](#performance) (30)
 - [unity-editor-scripting-mcp](#unity-editor-scripting-mcp) (34)
-- [agent-workflow-verification](#agent-workflow-verification) (46)
+- [agent-workflow-verification](#agent-workflow-verification) (47)
 - [assets-sourcing](#assets-sourcing) (8)
 - [audio-video-ui](#audio-video-ui) (12)
 - [blender-modeling](#blender-modeling) (13)
@@ -35,6 +35,7 @@ One lesson per file in `notes/`. Each has front matter (`title`, `topic`, `tags`
 - [A refused selected-groups render raises a modal dialog that freezes the editor](notes/bake-refused-selected-render-freezes-editor-on-a-modal.md) — Bakery's 'Scene geometry/layout changed since last full bake' refusal is a modal DisplayDialog: the editor main thread blocks and every MCP call times out until someone presses Enter.
 - [A scoped Bakery group bake re-renders every volume without the rest of the scene](notes/bakery-scoped-group-bake-rewrites-volumes-dark.md) — Bakery's "Render Selected Groups" re-renders all Bakery volumes from only the selected groups' geometry, leaving them far too dark; restore the volume assets from the last full bake (md5-verified) after any scoped bake.
 - [A sealed-light audit needs to skip directional lights, inactive geometry, and lights on a face](notes/sealed-baked-light-audit-needs-three-filters.md) — A naive bounds.Contains test for lights sealed inside geometry double-counts; skip directional and inactive objects and require a margin so escaped lights on a face are not re-flagged.
+- [After a scoped Bakery bake, saving comes before any OpenScene; Reflections() resets reflection intensity](notes/bakery-scene-reopen-loses-unsaved-rows-and-reflections-reset-intensity.md) — The rows written after a scoped bake live only in the open scene; opening another scene (LV copy) discards them and Bakery's storage maps come back wrong. TropicalWorldBake.Reflections() also sets RenderSettings.reflectionIntensity to 1.
 - [After a world bake, run the post-bake steps in one fixed order](notes/bake-post-bake-sequence-in-order.md) — Wait for Bakery's finished line, re-bake reflection probes, restore the shared global storage, run the world's bake-dependent rebuilds, verify counts and bindings, then do a guarded save; skipping or reordering steps ships stale probes or broken bindings.
 - [Aim spot/wash lights with LookRotation at a target, not hand-written Euler angles](notes/aim-lights-at-a-target-not-with-euler-angles.md) — A hand-typed Euler rotation can point a light 180 degrees away from its target and nothing catches it until a full bake later.
 - [Animate decor by vertex offset so it stays lightmapped](notes/animate-decor-by-vertex-offset-to-stay-lightmapped.md) — Transform/Animator motion forces a prop non-static and probe-lit, so it reads off next to baked neighbours; keep it static and move vertices in the shader instead.
@@ -430,6 +431,7 @@ One lesson per file in `notes/`. Each has front matter (`title`, `topic`, `tags`
 - [Concurrent headless Blender runs freeze a busy workstation; run one machine-wide, capped threads, low priority](notes/one-headless-blender-at-a-time-low-priority.md) — Each headless Blender takes every core; two at once plus ~16 agent sessions froze a 16-thread PC, so run one Blender machine-wide with -t 6 at below-normal priority and keep ~4 builder agents active.
 - [Detecting a player a few pixels tall needs a multi-frame noise mask and a geometry check](notes/detect-tiny-far-players-with-multi-frame-noise-masks.md) — A present/absent screenshot diff with a two-frame noise map reported a far player that was really the observer's own idle sway; take ~10 frames per state, mask every pixel whose range moves, park the absent subject out of sight, and check the hit lands where geometry predicts.
 - [Deterministic before/after captures in foliage worlds: freeze wind, fades, water and particles](notes/perf-deterministic-captures-for-foliage-worlds.md) — Foliage captures differ run to run until wind, LOD cross-fade, animated water and particles are frozen; two consecutive 'before' sets must match at 0 px before any diff counts.
+- [DontSave preview rigs are invisible to FindObjectsOfType and light every edit-mode capture](notes/dontsave-preview-rigs-survive-sweeps-and-light-captures.md) — Helper objects created with HideFlags.DontSave are skipped by FindObjectsOfType, so name sweeps and "0 realtime lights" audits pass while a leaked preview light rig keeps lighting every editor capture; sweep and count with Resources.FindObjectsOfTypeAll.
 - [Find the stored shots a model change affects by toggling its renderers](notes/review-find-shots-a-model-change-affects.md) — To decide which stored camera shots need a re-shoot after an asset change, render every camera small with the asset's renderers forceRenderingOff on vs off and threshold the changed-pixel share, inspecting the mask for animated-water and glitter false positives.
 - [Get every generated or placed asset independently reviewed before calling it done](notes/get-every-generated-asset-independently-reviewed.md) — Scripted placement passes "succeed" while producing obvious visual defects, so every asset or placement must be screenshot-checked and then rated by an independent reviewer before it is reported finished.
 - [Grade lighting objectively: eye-height station grid, mean / dark% / blown%](notes/objective-lighting-qa-with-a-luminance-station-grid.md) — Render eye-height views at a grid of stations and four yaws, and report mean luminance, dark% (L<0.05) and blown% (L>0.9) for before/after comparisons.
