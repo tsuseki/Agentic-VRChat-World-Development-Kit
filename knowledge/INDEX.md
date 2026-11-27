@@ -5,7 +5,7 @@ One lesson per file in `notes/`. Each has front matter (`title`, `topic`, `tags`
 ## Topics
 
 - [lighting-baking](#lighting-baking) (85)
-- [probes-reflection-and-light](#probes-reflection-and-light) (27)
+- [probes-reflection-and-light](#probes-reflection-and-light) (28)
 - [materials-textures-shaders](#materials-textures-shaders) (50)
 - [geometry-meshes-uvs](#geometry-meshes-uvs) (34)
 - [import-fbx-prefabs](#import-fbx-prefabs) (16)
@@ -131,6 +131,7 @@ One lesson per file in `notes/`. Each has front matter (`title`, `topic`, `tags`
 - [Place light probes with a raycast grid; auto-placers bury probes inside geometry](notes/light-probe-placement-raycast-grid.md) — Auto-placement tools left probes inside roof shells and furniture (baked near-black), making dynamic objects go dark on furniture; a raycast-driven grid with no buried probes fixed it.
 - [Probe-lit objects get all light as indirect: AO hits everything and brightness differs from lightmapped neighbours](notes/probe-lit-objects-take-all-light-as-indirect.md) — On a non-static probe-lit object, Standard's occlusion applies to its entire lighting and its albedo-to-render ratio differs from the lightmapped ground beside it — and rebaking fixes neither.
 - [Prove Light Volume shade in edit mode by sampling the volume texture](notes/lv-verify-volumes-in-edit-mode-by-sampling-texture0.md) — A baked volume's Texture0 is a readable RGBAHalf Texture3D; GetPixelBilinear at under-crown, shade-side and open-sun points proves baked shade without play mode, and showed volumes carry tree shade that light probes miss.
+- [Reflection probes sample black in edit mode after a scripted OpenScene until one Play round-trip](notes/reflection-probes-black-in-edit-mode-after-scripted-open-scene.md) — Right after EditorSceneManager.OpenScene from a script, every baked reflection probe samples black in edit-mode renders although bakedTexture and the LightingDataAsset are intact; entering Play once fixes it, so judge reflections only after a Play round-trip.
 - [Relight unlit ordinary props with a synthetic SH probe, not emission](notes/unlit-props-need-a-synthetic-sh-probe-not-emission.md) — For a renderer left with no lightmap and no probe, dim emission suits only emitters; ordinary props need CustomProvided SH in a property block so they shade by normal and albedo.
 - [Swapping the skybox: check what it feeds, and rotate the HDRI so its sun matches the baked light](notes/skybox-swap-and-hdri-sun-alignment.md) — A skybox swap needs no rebake only if ambient is flat and the sky light has no cubemap; align a lat-long HDRI sun to the baked directional light with a closed-form _Rotation.
 - [The LightVolume authoring component keeps re-pushing its Intensity to the instance](notes/lightvolume-component-repushes-intensity.md) — VRC Light Volumes LightVolume is ExecuteAlways and re-copies its Intensity into the LightVolumeInstance on update, so setting the instance alone silently reverts; set both and treat the authoring component as source of truth.
