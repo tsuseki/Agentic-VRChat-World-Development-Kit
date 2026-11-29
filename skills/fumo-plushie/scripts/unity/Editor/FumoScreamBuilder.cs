@@ -7,7 +7,7 @@ using VRC.SDK3.Components;
 
 /// <summary>
 /// Wires plush fire screams. Copy to Assets/&lt;World&gt;/Editor/ and the three Udon scripts to Assets/&lt;World&gt;/Udon/.
-/// Every step is idempotent and short enough for one MCP execute_code call. Order:
+/// Every step is idempotent and short enough for one bridge eval call. Order:
 ///   CreatePrograms(udonDir) (then wait for the compile) -> ImportClips(audioDir) -> Settings(clip)
 ///   -> Zone(...) per fire -> WireAll().
 /// </summary>

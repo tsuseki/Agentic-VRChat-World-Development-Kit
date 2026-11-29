@@ -103,7 +103,7 @@ a duplicate, not static lightmapping (`.omp/agents/blender-modeler.md` "Avatar w
 ## 6. Import into Unity
 
 1. Import GLB with the project's installed **glTFast** workflow (FBX imports natively).
-   Drive the open Editor through Unity MCP tools, never scene YAML.
+   Drive the open Editor through the editor bridge, never scene YAML.
 2. **Check lightmap UV2.** Generated GLBs may lack it. For static lightmapped props without
    UV2: duplicate the mesh, run `UnityEditor.Unwrapping.GenerateSecondaryUVSet(mesh)`, save
    it as a `.asset`, and assign it to the MeshFilter. Verify a long unwrap actually

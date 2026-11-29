@@ -8,7 +8,7 @@ parser joins the two by wall-clock time. No upload.
 Files: `scripts/perf-capture/` — `PerfCaptureTour.cs` (UdonSharp, test builds only),
 `Editor/PerfCaptureGuard.cs` (blocks any build containing the helper unless the runner opted in),
 `Editor/PerfCaptureRunner.cs` (Install / Place / StartBuildAndTest / Status / Remove, for
-`execute_code`), `capture_client.py` (waits for the client, records PresentMon, waits for the tour's
+bridge `eval`), `capture_client.py` (waits for the client, records PresentMon, waits for the tour's
 done marker, closes the client, keeps the log), `parse_capture.py` (log markers + PresentMon CSV →
 per-viewpoint table and A/B delta).
 

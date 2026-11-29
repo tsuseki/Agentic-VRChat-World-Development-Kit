@@ -1,6 +1,6 @@
 ---
 name: "bakery-light-baking"
-description: "Diagnose and fix baked-lighting artifacts (red/green chroma blobs, blue sheen, washed-out bakes) in Unity + Bakery for VRChat worlds; tune emissive fixtures (BakeryLightMesh power, SSS lampshades, lamps that glow but light nothing); includes scripted bake/probe recipes, a two-stage draft/final preset workflow, and the free fallbacks when Bakery isn't installed (GLIM, then Unity's Progressive GPU). Use when: baking lightmaps with Bakery, GLIM or Progressive, lightmap looks blotchy/noisy/discolored, building or tuning lamps/sconces/emissive props, an emitter's intensity seems to do nothing, iterating on world lighting, setting up fast test bakes, or automating bakes via Unity MCP/editor scripting."
+description: "Diagnose and fix baked-lighting artifacts (red/green chroma blobs, blue sheen, washed-out bakes) in Unity + Bakery for VRChat worlds; tune emissive fixtures (BakeryLightMesh power, SSS lampshades, lamps that glow but light nothing); includes scripted bake/probe recipes, a two-stage draft/final preset workflow, and the free fallbacks when Bakery isn't installed (GLIM, then Unity's Progressive GPU). Use when: baking lightmaps with Bakery, GLIM or Progressive, lightmap looks blotchy/noisy/discolored, building or tuning lamps/sconces/emissive props, an emitter's intensity seems to do nothing, iterating on world lighting, setting up fast test bakes, or automating bakes via the editor bridge/editor scripting."
 ---
 
 # Bakery Light Baking: Artifact Diagnosis & Scripted Bakes
@@ -141,9 +141,9 @@ Static `ftRenderLightmap.RenderLightmap()` **silently does nothing**. The workin
 
 1. `EditorWindow.GetWindow(ftRenderLightmap type)`
 2. Invoke `LoadRenderSettings()`
-3. Invoke `RenderButton(false)`. **From MCP, queue it**: check `bakeInProgress == false`, then
+3. Invoke `RenderButton(false)`. **From the bridge, queue it**: check `bakeInProgress == false`, then
    `EditorApplication.delayCall += () => <RenderButton(false) by reflection>;` exactly once in a short
-   `execute_code` call, and return. A direct call blocks through the export (or on a modal) and times the MCP
+   bridge `eval` call, and return. A direct call blocks through the export (or on a modal) and times the bridge
    call out with "started or not" unknown.
 4. Poll from separate calls. Started = the active scene becomes `Assets/Bakery/_tempScene.unity` (and
    `bakeInProgress` true); the first polls can read `bakeInProgress == false` for up to ~100 s, so never
@@ -187,7 +187,7 @@ So the two knobs serve different loops. Use `sampleDivisor` for the tight inner 
 
 Rules that make the two-stage loop actually work:
 
-- **After switching presets the next bake must be a full Render.** Changing texel density or atlas size sets `ftBuildGraphics.sceneNeedsToBeRebuilt`, and *Render selected groups* is refused ~40 s in with `Scene geometry/layout changed since last full bake. Use Render button instead.` The refusal is a **modal dialog**: the editor main thread blocks and every MCP call times out until someone presses Enter (find it with a desktop screenshot; send Enter to the editor window; unattended bakes need a watcher that answers "Bakery" / "Bakery error" windows). A scene that never had its own full bake (e.g. one sharing another scene's lightmaps) is refused the same way. Per-area selected bakes work fine **within** one preset — that is the fast inner loop: switch to draft once, then rebake single areas as you move lights.
+- **After switching presets the next bake must be a full Render.** Changing texel density or atlas size sets `ftBuildGraphics.sceneNeedsToBeRebuilt`, and *Render selected groups* is refused ~40 s in with `Scene geometry/layout changed since last full bake. Use Render button instead.` The refusal is a **modal dialog**: the editor main thread blocks and every bridge call times out until someone presses Enter (find it with a desktop screenshot; send Enter to the editor window; unattended bakes need a watcher that answers "Bakery" / "Bakery error" windows). A scene that never had its own full bake (e.g. one sharing another scene's lightmaps) is refused the same way. Per-area selected bakes work fine **within** one preset — that is the fast inner loop: switch to draft once, then rebake single areas as you move lights.
 - **A draft bake overwrites the final atlases.** Both presets write to the same `renderSettingsOutPath`, so the shipped bake is gone until re-baked at final. Giving draft its own output folder is worse than it sounds: the scene rebinds renderers to whatever was baked last, so you end up with half-draft/half-final bindings and no way to restore without baking anyway.
 - **Capture FINAL from the live storage, never hardcode it.** Settings get tuned constantly; a hardcoded "final" silently reverts that tuning the first time someone applies it.
 - **Applying a preset in play mode is a silent no-op** — the storage is a scene component, so the change is discarded on play-mode exit. Guard on `EditorApplication.isPlaying`.
@@ -294,8 +294,8 @@ reflection probes.
   Unity. Without it GLIM skips denoising silently; check before judging noise.
 - **Bake:** lights set to **Baked** (the lighting standard above holds), static flags and lightmap
   UVs as usual, then *Tools → Glim → Bake*, adjust the created settings GameObject and press
-  *Generate Lighting*. Before scripting it, list GLIM's types with the Unity MCP `unity_reflect`
-  tool; don't guess its API.
+  *Generate Lighting*. Before scripting it, list GLIM's types by reflection from bridge `eval`
+  (or the bridge's reflection tool); don't guess its API.
 - **Differences from Bakery and Unity:**
   - Scale In Lightmap is computed differently: re-check texel density after switching
     lightmappers.
@@ -349,7 +349,7 @@ Keep bounces equal between draft and final so the draft's brightness is trustwor
 with Bakery presets.
 
 **Scripted bake and wait.** `Lightmapping.BakeAsync()` returns immediately. Poll from separate
-Unity MCP `execute_code` tool calls (never `Thread.Sleep`). `Lightmapping.isRunning == false`
+bridge `eval` (never `Thread.Sleep`). `Lightmapping.isRunning == false`
 is **not** done: the files land later. Wait for `LightingData.asset`'s mtime to pass the bake's
 start time. If `buildProgress` sits near 1 % for minutes, grep `Editor.log` for `PathTracer ... 0rpt`:
 a dead GPU bake (zero rays), not a slow one. Cancel (`Lightmapping.Cancel()`) and switch to

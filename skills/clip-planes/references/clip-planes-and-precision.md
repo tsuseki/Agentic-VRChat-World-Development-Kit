@@ -310,7 +310,7 @@ The user's practice is private rooms ≥ 200 m from the main area [in-house]. Th
 9. Re-check fog domes and sky occluders: one larger than far is culled silently [in-house] (clip-planes note).
 
 ```csharp
-// Unity MCP execute_code: reach box, content box and sightline. Compiled and run on 2022.3 [in-house, measured].
+// bridge eval: reach box, content box and sightline. Compiled and run on 2022.3 [in-house, measured].
 Bounds reach = default, vis = default; bool hasR = false, hasV = false;
 foreach (var c in UnityEngine.Object.FindObjectsOfType<Collider>()) {
   if (!c.enabled || c.isTrigger) continue;

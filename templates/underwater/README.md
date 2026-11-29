@@ -48,7 +48,7 @@ sits inside an assembly definition, the `Editor/` scripts need an Editor-only as
    axis-aligned rectangles `(xMin, xMax, zMin, zMax)` in world metres, and a bottom below the deepest bed
    (downward raycasts on a 0.5–1 m grid). Seas: cover the reachable sea plus a margin, not the whole skybox
    ocean.
-3. Install, one call per water body, through the Unity MCP `execute_code` tool:
+3. Install, one call per water body, through a bridge `eval` call:
 
    ```csharp
    // first water body: builds the scene root "UnderwaterFX" (re-running replaces it)

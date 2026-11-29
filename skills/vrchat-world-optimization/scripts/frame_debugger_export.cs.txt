@@ -1,4 +1,4 @@
-// Frame Debugger event exporter (UnityMCP execute_code body; Unity 2022.3, Built-in RP). Read-only.
+// Frame Debugger event exporter (bridge eval body; Unity 2022.3, Built-in RP). Read-only.
 // Writes the JSON list scripts/draw_categories.py reads: one object per event
 //   {index, type, name, obj, path, root}
 // Usage: enter play mode, pose the camera, enable the Frame Debugger (manage_profiler frame_debugger_enable),

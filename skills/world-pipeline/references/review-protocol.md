@@ -124,26 +124,26 @@ targets.
 
 ## Unity transport
 
-Use the MCP for Unity tools your host exposes (`execute_code` with `compiler: roslyn`,
-`find_gameobjects`, `read_console`, `set_active_instance`, ...). Reviewers never write project files
-(the trial event log is the one exception).
+Use the editor bridge your host exposes: the bridge actions `target`, `eval`, `find` and `console`,
+mapped to the installed product's tools in `.omp/skills/unity-editor-bridge/SKILL.md` §0 (which
+bridge: `unity-bridge` in `.omp/local/config.md`). Reviewers never write project files
+(the trial event log is the one exception). On a bridge with a write lease, release it when the
+review's editor calls are done.
 
-**The editor freezes while `execute_code` runs and MCP gives up after ~10 s.** Keep every call
+**The editor freezes while `eval` runs and the bridge gives up after about 10 s.** Keep every call
 short. Never run an unbounded loop over scene triangles: an O(n²) scan froze the user's editor
 with unsaved work. Use the agenttools package (`ZFightScan`, `WorldCapture`, `ZFightRender`,
 `WorldAudit`; see `.omp/docs/unity-tools.md`), which is time-sliced and required.
 
 ## Before capturing
 
-- Pin the instance: read the `mcpforunity://instances` resource; if more than one, call `set_active_instance`
-  with the exact `Name@hash`. Confirm `Application.dataPath` is the project you were told.
-- Confirm the target exists (`find_gameobjects`); record positions/bounds to frame shots. A
+- `target` the editor you were told (bridge skill §0) and confirm `Application.dataPath` is that project.
+- Confirm the target exists (`find`); record positions/bounds to frame shots. A
   missing target is the finding, not a reason to review something else.
-- `read_console` once (`{"action":"get","types":["error"],"count":"20","format":"plain"}`, or
-  `"format":"detailed","include_stacktrace":true`); note compile errors (they can break capture).
+- Read the `console` once for errors; note compile errors (they can break capture).
   An `ObjectDisposedException` from `UnityEditor.Search.PropertyDatabase.MergeStoresToFile` is
   editor noise, not a finding.
-- Never open a scene from a review call: opening a large world scene outlasts the MCP window. Ask
+- Never open a scene from a review call: opening a large world scene outlasts the bridge's time limit. Ask
   for the scene to be open.
 
 ## Capture rig (Unity)
@@ -185,7 +185,7 @@ RenderTexture.ReleaseTemporary(rt);
 UnityEngine.Object.DestroyImmediate(tex);   // the texture may be destroyed; the CAMERA never
 ```
 
-- Batch several shots per `execute_code` call (loop over pos/lookAt/name tuples), within the time limit.
+- Batch several shots per `eval` call (loop over pos/lookAt/name tuples), within the time limit.
 - **Hardcode float literals.** The editor may run under a comma-decimal locale: `float.Parse("172.5")` gives 1725.
   Parse/format with `CultureInfo.InvariantCulture`.
 - **Never add a light** to the rig or scene unless your agent file explicitly permits it. A rig light
@@ -211,8 +211,8 @@ UnityEngine.Object.DestroyImmediate(tex);   // the texture may be destroyed; the
 - **Top-down site shots**: camera 14–26 m above the site centre, look point offset by z + 0.01 so
   `LookAt` doesn't degenerate on a straight-down view. Check every pose isn't inside geometry
   (raycast down from the camera; a pose inside a wall renders as a wall).
-- **Scratch files** (`_warm.png`, test frames): delete them with a shell `rm` outside Unity; the
-  `execute_code` safety check rejects `System.IO.File.Delete`.
+- **Scratch files** (`_warm.png`, test frames): delete them with a shell `rm` outside Unity; MCP for
+  Unity's `eval` safety check rejects `System.IO.File.Delete`.
 
 Blender targets: `get_objects_summary`, then `render_viewport_to_path` front/side/¾/close-up. Use
 `execute_blender_code` only to frame the camera.
@@ -220,7 +220,7 @@ Blender targets: `get_objects_summary`, then `render_viewport_to_path` front/sid
 ### Lightmap-only render (no albedo)
 
 A capture camera can't use the Scene view's "Baked Lightmap" draw mode. Render with a replacement
-shader instead, built and destroyed in the same `execute_code` call:
+shader instead, built and destroyed in the same `eval` call:
 
 ```csharp
 var sh = ShaderUtil.CreateShaderAsset(src);       // src = the shader text below

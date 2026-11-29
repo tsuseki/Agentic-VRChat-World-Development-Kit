@@ -12,7 +12,7 @@ railings (~80), while the owner's suspect, the garden trees, cost ~10.
 1. Play mode, worst viewpoint, content phase recorded (downloaded images, active games).
 2. Enable the Frame Debugger, read every event, then **disable it before any timing sample**
    (it freezes the frame).
-3. The MCP adapter can return marker-only names (`RenderForwardOpaque.Render`). Then read the
+3. The bridge can return marker-only names (`RenderForwardOpaque.Render`). Then read the
    event descriptors by reflection, read-only: `UnityEditorInternal.FrameDebuggerUtility` →
    the event array; each descriptor has `m_Type` (Mesh, StaticBatch, InstancedMesh,
    DynamicGeometry, Clear, Resolve…) and `m_Obj` (the instance ID of the renderer's object). Map

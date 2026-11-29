@@ -13,8 +13,9 @@ Assumes [bootstrap.md](bootstrap.md) is done on this machine.
    to an old `~3.x` range that otherwise stays in the manifest. Register it with the launcher by
    appending the path to `userProjects` in `%LOCALAPPDATA%\VRChatCreatorCompanion\settings.json`
    (launcher closed, file backed up); ALCOM imports it into its project list on the next start.
-2. **Install MCP for Unity** (`python .omp/scripts/install-unity-mcp.py <project>` while closed), open the
-   project, install Roslyn and mark its DLLs Editor-only ([bootstrap.md §3](bootstrap.md#3-wire-it)).
+2. **Install the editor bridge** (`python .omp/scripts/install-unity-bridge.py <project>`; it reads
+   `unity-bridge` from `.omp/local/config.md`), open the project and finish the bridge's own setup
+   ([bootstrap.md §3](bootstrap.md#3-wire-it): Roslyn for MCP for Unity, the consent dialog for TunaSync).
 3. **Install the agent tools package**: add
    `"com.awdk.agenttools": "file:<workspace>/.omp/unity-package/com.awdk.agenttools"`
    to `Packages/manifest.json`, let Unity compile, confirm the console has no `error CS`.
@@ -56,8 +57,10 @@ Assumes [bootstrap.md](bootstrap.md) is done on this machine.
   before any other work.
 - **Never upgrade Unity** (2022.3.22f1 is the VRChat version) and never edit `vpm-manifest.json` by
   hand.
-- **MCP for Unity** stays on the tag pinned in `.omp/scripts/install-unity-mcp.py`; bump the tag
-  there and the server version in the host's MCP config together ([hosts.md](hosts.md)).
+- **The editor bridge** keeps its Unity package and its server on matching versions: MCP for Unity
+  on the tag pinned in `.omp/scripts/install-unity-bridge.py` (bump the tag there and the server
+  version in the host's MCP config together, [hosts.md](hosts.md)); TunaSync through ALCOM/vrc-get
+  and the `npx` server, which refuses real work on a version mismatch.
 - **AWDK agent tools** point at the workspace copy (`file:` dependency), so they update with
   `git -C .omp pull`.
 - **Bakery** is a paid Assets package, not VPM: update it through Bakery's own patch check or by

@@ -4,7 +4,7 @@
 
 SDK 3.7.1-3.10.4 labels below are historical feature-introduction notes only; they are not supported or validation targets for this Skill.
 
-**Workspace precedence:** read [SKILL.md](SKILL.md#workspace-precedence-and-execution-boundary) first. No ordinary prop colliders or unrequested seats/pickups; requested pickups require proximity 0.1 and AutoHold No. Mutate open scenes through MCP, bake probes immediately after lightmaps, and obtain `final-reviewer` SHIP IT before visual completion.
+**Workspace precedence:** read [SKILL.md](SKILL.md#workspace-precedence-and-execution-boundary) first. No ordinary prop colliders or unrequested seats/pickups; requested pickups require proximity 0.1 and AutoHold No. Mutate open scenes through the editor bridge, bake probes immediately after lightmaps, and obtain `final-reviewer` SHIP IT before visual completion.
 
 ---
 

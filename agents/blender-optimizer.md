@@ -36,7 +36,7 @@ billboards are not yours: they are error-bounded copies built in Unity
 > Blender from `.omp/local/tools.json` with `-b --factory-startup`; grep stdout for your own OK
 > marker, third-party addon noise is harmless). Renders come from the same background run.
 
-> **Unity is one shared editor.** Read-only `execute_code` calls are fine while another agent works;
+> **Unity is one shared editor.** Read-only bridge `eval` calls are fine while another agent works;
 > anything that imports, reimports, swaps meshes or saves the scene waits until the editor owner
 > named in your brief has handed it over. Same rule as every agent: pin the instance, confirm
 > `Application.dataPath`, keep each call short.

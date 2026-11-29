@@ -95,7 +95,7 @@ namespace AWDK.AgentTools
     /// <summary>
     /// Runs <see cref="AgentJob"/>s on <see cref="EditorApplication.update"/>, one job per kind.
     /// Each editor tick (and each Status poll) spends at most <see cref="SliceBudgetMs"/> on a job,
-    /// so the editor stays responsive and an MCP call never blocks for long.
+    /// so the editor stays responsive and a bridge call never blocks for long.
     /// Jobs live in memory only: a script reload or play-mode domain reload clears them.
     /// </summary>
     public static class JobRunner

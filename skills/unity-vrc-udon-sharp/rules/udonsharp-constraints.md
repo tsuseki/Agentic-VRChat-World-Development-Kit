@@ -167,7 +167,7 @@ Every `.cs` UdonSharpBehaviour needs a corresponding `.asset` (UdonSharpProgramA
 **When creating a new `.cs` file, the agent MUST follow this procedure:**
 
 1. **Inspect** the project's existing SDK/Editor program-asset creation workflow; check whether the matching program asset already exists.
-2. **Create and wire** the missing UdonSharpProgramAsset through that workflow in the Editor/MCP; confirm the UdonBehaviour's `programSource`. Do not hand-author scene or asset YAML.
+2. **Create and wire** the missing UdonSharpProgramAsset through that workflow in the Editor/bridge; confirm the UdonBehaviour's `programSource`. Do not hand-author scene or asset YAML.
 3. **Verify** compilation and read the console before proceeding. The AssetPostprocessor in `references/editor-scripting.md` is an optional reusable template, not a required installation. Add such automation only when explicitly in scope; do not install it merely because a `.cs` was created.
 
 ### 9. UdonBehaviour Component Wiring

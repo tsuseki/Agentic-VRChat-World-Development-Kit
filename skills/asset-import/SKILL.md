@@ -14,7 +14,7 @@ agent. Decimating an existing rigid model: the `blender-optimizer` agent.
 
 Stage: C.1 Build-out (furniture placed in 3D and dressing, see `.omp/skills/world-pipeline/SKILL.md`). The
 gate is the `dressing-reviewer`'s SHIP IT, not this checklist. Drive the open Editor through the Unity
-MCP `execute_code` tool, never by editing scene or prefab YAML.
+bridge `eval`, never by editing scene or prefab YAML.
 
 ## 1. Get the file into the project
 | Source | Do |
@@ -26,7 +26,7 @@ MCP `execute_code` tool, never by editing scene or prefab YAML.
 | GLB (image-to-3D, Sketchfab) | Imports through glTFast; its embedded textures bypass compression (RGB24 2048² ≈ 37 MB each, readable copies). Convert to FBX + texture files (Blender) or re-encode, then delete the shipping GLB. |
 | Poly Haven FBX | Authored in cm: set `globalScale = 100`. Models can import Z-up face-down with mid-height or back-edge pivots; vegetation is Z-up with centred pivots. |
 
-After writing or reimporting files from a script, measure in a **later** `execute_code` call: the same
+After writing or reimporting files from a script, measure in a **later** bridge `eval` call: the same
 call still sees the old mesh, and an instance created in that call reports absurd sizes. Files written
 to disk may need `AssetDatabase.ImportAsset(path, ForceUpdate | ForceSynchronousImport)`.
 

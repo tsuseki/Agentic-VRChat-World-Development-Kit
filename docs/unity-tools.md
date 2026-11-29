@@ -8,13 +8,13 @@ worlds SDK), so it compiles in any 2022.3 project.
 ## Conventions
 
 - Namespace `AWDK.AgentTools`. Every entry point is static and returns a plain-text
-  report; call it from the MCP `execute_code` tool:
+  report; call it from a bridge `eval` call:
   `return AWDK.AgentTools.ZFightScan.Status();`
-  The wrapper's C# traps (ambiguous `Object`, unqualified `EditorSceneManager`, blocked text patterns) and the
-  one-`delayCall` launch for editor-blocking jobs: `.omp/skills/unity-mcp-scripting/SKILL.md` §2–§3.
+  The wrapper's C# traps (ambiguous `Object`, unqualified `EditorSceneManager`, a bridge's blocked text patterns) and the
+  one-`delayCall` launch for editor-blocking jobs: `.omp/skills/unity-editor-bridge/SKILL.md` §0, §2–§3.
 - **Two-phase async.** Long work never blocks the editor more than ~2 s per call: `Start(...)`
   returns `STARTED ...` and the work is time-sliced on `EditorApplication.update`; poll `Status()`
-  until it returns the final report. A timed-out MCP call is re-polled, never re-started (the idea
+  until it returns the final report. A timed-out bridge call is re-polled, never re-started (the idea
   comes from [Atelier](https://github.com/Ryan6-VRC/atelier)'s two-phase tools).
 - Read-only unless stated. Numbers are parsed and printed with `InvariantCulture`.
 - Paths: `rootPath` is a hierarchy path (`Building/Floor1`); `null` = whole loaded scene.
@@ -92,7 +92,7 @@ until the report ends `SHOTS=<n> COMPLETE`. Uses one persistent `__CapCam__` (de
 crashes the editor), renders with occlusion culling off (baked occlusion data still holds moved statics at their old
 bounds) and adds no lights. PNGs land in `outDir/<name>.png`. Sweep `__*__` objects before saving the scene.
 
-- **Quoting JSON inside `execute_code`:** write it with single quotes in the C# string and convert:
+- **Quoting JSON inside bridge `eval`:** write it with single quotes in the C# string and convert:
   `WorldCapture.Shoot(dir, "[{'name':'01','pos':[0,1.3,0],'look':[0,1.3,5]}]".Replace('\'', '"'))`.
 - **LOD cross-fade is not settled.** Freshly registered LODGroups start mid-fade and a capture camera's fade state can
   follow the editor camera, so trees show grey dither right after a camera jump. Before a shot pass set every
@@ -119,13 +119,13 @@ Play mode only. Waits `settleSeconds`, skips `warmupFrames`, then samples `Camer
 - **Several poses in one play session:** `.omp/skills/vrchat-world-optimization/scripts/perf_tour.cs.txt`.
 
 - **It measures whatever cameras render.** It takes no camera or position. For a viewpoint sample,
-  first (in play mode, via `execute_code`) move the ClientSim player, or the main camera if there
+  first (in play mode, via bridge `eval`) move the ClientSim player, or the main camera if there
   is no player, to the viewpoint's position and look direction; close or minimise the Scene view
   (it renders too); then call `Start`. Use the same position/look for every A/B sample.
 - **`disableRootsCsv` covers renderer cost only**: it sets `Renderer.enabled = false` under each
   root. UdonBehaviours keep updating, particle systems keep simulating (including world
   collision), and reflection probes and post-processing volumes aren't renderers. To attribute
-  those, disable the GameObjects or components yourself via `execute_code` in play mode between
+  those, disable the GameObjects or components yourself via bridge `eval` in play mode between
   samples, and re-enable them afterwards.
 
 ## WorldAudit: rule checks
@@ -174,7 +174,7 @@ needs `"scene|thumb.png"` (existing worlds keep their image and name).
 1. `WorldUploader.Plan(list)`: read-only; login, build target, each scene's blueprint ID.
 2. `WorldUploader.Start(list)`: refuses on a dirty open scene, `__*__` rig objects or not logged in;
    opens each scene, opens the SDK panel, records the ownership agreement, `BuildAndUpload`. Poll
-   `Status()`; `Cancel()` stops before the next world. MCP calls time out while the build blocks the
+   `Status()`; `Cancel()` stops before the next world. bridge calls time out while the build blocks the
    editor: re-poll, never re-start.
 
 **Ownership check.** `BuildAndUpload` opens the SDK's "Copyright ownership agreement" modal for every

@@ -763,7 +763,7 @@ Note: `ExecuteInEditMode` can cause issues with UdonSharp. Use with caution.
 
 ## UdonSharpProgramAsset Auto-Generation
 
-**Workspace boundary:** the code below is an optional template, not an instruction to install automation. First reuse the project's existing SDK/Editor creation workflow. A new `.cs` requires a matching program asset and `programSource` wiring, not necessarily this AssetPostprocessor. Create/wire assets through Editor/MCP, never handwritten YAML; read the console after script changes.
+**Workspace boundary:** the code below is an optional template, not an instruction to install automation. First reuse the project's existing SDK/Editor creation workflow. A new `.cs` requires a matching program asset and `programSource` wiring, not necessarily this AssetPostprocessor. Create/wire assets through Editor/bridge, never handwritten YAML; read the console after script changes.
 
 ### The Problem
 

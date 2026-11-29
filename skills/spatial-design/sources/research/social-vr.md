@@ -452,7 +452,7 @@ Per-hangout minimum [INFERENCE]: ≥ 3 activity resources of different intensity
 
 ### 6.3 How to measure from scene data [INFERENCE]
 
-Run these via the Unity MCP `execute_code` tool.
+Run these via a bridge `eval` call.
 
 1. **Floor area:** sum the XZ area of walkable floor colliders in the social rooms, or the baked NavMesh area. Divide by capacity.
 2. **Spawn checks:** for each `VRC_SceneDescriptor.spawns[i]`:

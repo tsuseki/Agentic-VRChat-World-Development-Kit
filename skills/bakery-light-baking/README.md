@@ -1,6 +1,6 @@
 # bakery-light-baking
 
-A diagnosis and automation skill for Unity + Bakery lightmap baking in VRChat worlds. It covers the full workflow for the most common baked-lighting artifacts — red/green chroma blobs on dim interiors (GI samples too low, smeared by the denoiser), blue sheen from stale/NULL reflection probes, silently-failing light probe bakes, and washed-out bakes caused by leftover realtime helper lights — plus verified reflection-based recipes for firing Bakery bakes, selective rebakes, and probe renders entirely from editor scripts (usable via Unity MCP or any editor scripting context).
+A diagnosis and automation skill for Unity + Bakery lightmap baking in VRChat worlds. It covers the full workflow for the most common baked-lighting artifacts — red/green chroma blobs on dim interiors (GI samples too low, smeared by the denoiser), blue sheen from stale/NULL reflection probes, silently-failing light probe bakes, and washed-out bakes caused by leftover realtime helper lights — plus verified reflection-based recipes for firing Bakery bakes, selective rebakes, and probe renders entirely from editor scripts (usable via the editor bridge or any editor scripting context).
 
 ## Installation
 

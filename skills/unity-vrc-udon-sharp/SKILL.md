@@ -26,7 +26,7 @@ metadata:
 Read the workspace `.omp/AGENTS.md` and `.omp/RULES.md`, then the target project's `AGENTS.md`, `DESIGN.md` and `TASKS.md` when present. Their requirements override upstream examples, templates and historical guidance throughout this skill.
 
 - SDK 3.10.5 is upstream's verified knowledge target, not permission to upgrade a project. Inspect installed packages and use VCC/VPM for any explicitly scoped migration; UdonSharp is bundled with `com.vrchat.worlds`.
-- Mutate open scenes/assets through the pinned Unity MCP instance, never scene YAML. Mark scripted hierarchy edits dirty before saving. After script changes, read the console and resolve `error CS` before proceeding.
+- Mutate open scenes/assets through the editor bridge, targeted at the right editor, never scene YAML. Mark scripted hierarchy edits dirty before saving. After script changes, read the console and resolve `error CS` before proceeding.
 - Do not create seats or pickups without an explicit user request. Strip imported stations; never restore removed ones. Requested pickups use `VRC_Pickup.proximity = 0.1f` and `VRC_Pickup.AutoHoldMode.No` on instances and prefabs, preserving gravity and networking. Do not switch AutoHold to Yes to enable a desktop callback; adapt the interaction instead.
 - Ordinary furniture, props, decoration and clutter have no colliders; remove primitive auto-colliders. Necessary movement barriers use simple boxes, stairs one smooth ramp box, never walkable MeshColliders. Requested pickups alone get one tight primitive grabbable collider.
 - Never combine Manual sync and Continuous `VRCObjectSync` on one GameObject: network-ID assignment fails (`IncompatibleTypes`). Separate components onto appropriate objects.

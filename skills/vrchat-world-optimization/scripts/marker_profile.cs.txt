@@ -1,4 +1,4 @@
-// marker_profile: per-marker CPU breakdown over 200 frames (Unity MCP execute_code body, play mode, player at the pose).
+// marker_profile: per-marker CPU breakdown over 200 frames (bridge eval body, play mode, player at the pose).
 // Poll from separate calls: return SessionState.GetString("MarkerProfile","none");  -> "RUN" or "name=ms;name=ms;..."
 // Use it for COMPOSITION only (what the frame is made of). Take ms deltas from separate PerfSample runs: ~25 enabled
 // recorders inflated Camera.Render from 6.4 to 10.5 ms in one run, which swamps any lever's delta.

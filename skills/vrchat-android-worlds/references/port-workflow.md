@@ -1,8 +1,8 @@
 # Port workflow: PC world → Android (and iOS)
 
 Step detail for `.omp/skills/vrchat-android-worlds/SKILL.md` §3. Stack: Unity 2022.3.22f1, Built-in RP, fully
-baked (Bakery or Progressive), lilToon/Standard, UdonSharp, SDK 3.10.x. All editor work goes through the Unity MCP device (hard rule 5);
-the snippets are `execute_code` bodies. Snippets that only read are safe at any time; the ones
+baked (Bakery or Progressive), lilToon/Standard, UdonSharp, SDK 3.10.x. All editor work goes through the editor bridge (hard rule 5);
+the snippets are bridge `eval` bodies. Snippets that only read are safe at any time; the ones
 marked **writes** change assets or settings.
 
 ## 0. Preconditions
@@ -45,7 +45,7 @@ sb.AppendLine("lightmaps: " + LightmapSettings.lightmaps.Length);
 return sb.ToString();
 ```
 
-Verified read-only through `execute_code` (Roslyn) on 2026-10-13. Also list:
+Verified read-only through bridge `eval` (Roslyn) on 2026-10-13. Also list:
 textures above 1024 and their Android overrides, HDRI skybox size, audio clip sizes, video players
 and their URLs (HTTPS?), particle systems, Udon behaviours with `Update`/`LateUpdate`, and the
 per-viewpoint draw calls and visible tris from the PC D.2 report.
@@ -101,8 +101,8 @@ pattern). Prefer EasyQuestSwitch: it is VRChat-recommended and leaves no project
 SDK Control Panel → Builder → Platforms: untick Windows, tick Android → Switch.
 Scripted equivalent (**writes**, long): `EditorUserBuildSettings.SwitchActiveBuildTarget(BuildTargetGroup.Android, BuildTarget.Android)`.
 The first switch reimports every asset; later switches are much faster.
-The MCP connection drops during the domain reload; wait until `editor_state` reports not compiling
-and not updating, then:
+The bridge connection drops during the domain reload; wait until `EditorApplication.isCompiling` and
+`isUpdating` both read false from bridge `eval`, then:
 
 - Read the console; resolve any `error CS` (UdonSharp recompiles on platform switch since SDK
   3.9.0).

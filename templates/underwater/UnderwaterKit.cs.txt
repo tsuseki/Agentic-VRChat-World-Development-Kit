@@ -22,7 +22,7 @@ namespace AWDK.Underwater
     /// Every AudioSource of the scene gets a disabled AudioLowPassFilter and joins the muffle list (sources that already
     /// carry their own active or tuned low-pass filter are skipped and reported).
     /// New objects only: nothing existing is touched except those AudioLowPassFilter components.
-    /// All entry points are static and return a plain-text report (call them from the Unity MCP execute_code tool).
+    /// All entry points are static and return a plain-text report (call them from bridge eval).
     /// </summary>
     public static class UnderwaterKit
     {

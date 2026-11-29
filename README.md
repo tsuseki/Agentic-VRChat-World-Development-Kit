@@ -8,7 +8,8 @@ oh-my-pi and others.
 
 Stack: Unity 2022.3.22f1, VRChat Worlds SDK (VCC / ALCOM / vrc-get), UdonSharp, Built-in Render
 Pipeline, PC first (optional Android/iOS port). Optional: Bakery, Blender. The agent drives the open
-Editor through [MCP for Unity](https://github.com/CoplayDev/unity-mcp).
+Editor through an editor bridge: [MCP for Unity](https://github.com/CoplayDev/unity-mcp) or
+[TunaSync Unity MCP](https://github.com/TunaSync-Studio/UnityMCP-VCC).
 
 ## Pipeline
 
@@ -28,7 +29,7 @@ performance at measured budgets. Details: [skills/world-pipeline/SKILL.md](skill
    - oh-my-pi: nothing to do, it reads `.omp/` directly.
    - Claude Code: `python .omp/scripts/install.py --host claude`
    - Codex, Gemini CLI and other `AGENTS.md` / `.agents/skills` hosts: `python .omp/scripts/install.py --host agents`
-4. Set up Unity, the VRChat SDK, MCP for Unity, the tools package, the lightmapper and your
+4. Set up Unity, the VRChat SDK, the editor bridge, the tools package, the lightmapper and your
    generation tools (paid services first, free local fallbacks; [docs/tools.md](docs/tools.md)):
    point your agent at [docs/bootstrap.md](docs/bootstrap.md).
 5. Tell your agent: **"Make me a world."**
@@ -45,7 +46,7 @@ docs/              bootstrap, hosts, new world, Unity tools, troubleshooting
 templates/         WORLD.template.md (the per-world brief), udon/ (jumping, teleport doors),
                    underwater/ (local underwater effect + installer)
 unity-package/     com.awdk.agenttools: z-fight scan, captures, perf sampling, world audit
-scripts/           host installer, MCP helpers, perf grading, kit checks
+scripts/           host installer, editor-bridge helpers, perf grading, kit checks
 local.example/     template for your personal layer (local/, never committed)
 ```
 

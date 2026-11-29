@@ -26,14 +26,14 @@ Prefer the existing feature-folder layout. If a split is needed, keep runtime co
 
 **Runtime/Udon:** handle player input, state transitions, network behavior and UI/presentation from those prewired references. Keep behaviours cohesive; do not fragment hot-path calls merely to create more modules. Do not perform runtime scene searches/reconstruction just to compensate for missing Editor wiring.
 
-**Project specification:** record the chosen boundary and project-specific requirements in existing documents when required. Neither a generic skill nor a transient MCP transcript is the project's source of truth.
+**Project specification:** record the chosen boundary and project-specific requirements in existing documents when required. Neither a generic skill nor a transient bridge transcript is the project's source of truth.
 
 ### Implementation sequence
 
 1. Read the existing specification and authored implementation. If the source of truth is ambiguous, resolve it before introducing a Builder.
 2. Establish the contract above in the existing project record or task plan at the appropriate scale.
 3. Keep authored configuration separate from replaceable output; scope rebuilds to the owned subtree, not arbitrary name matches throughout the scene.
-4. Implement Editor wiring through Unity-supported APIs and the MCP workflow. Consult the Udon skill's editor-scripting reference for proxy/program-asset handling rather than creating a second auto-generator.
+4. Implement Editor wiring through Unity-supported APIs and the editor-bridge workflow. Consult the Udon skill's editor-scripting reference for proxy/program-asset handling rather than creating a second auto-generator.
 5. Compile and inspect the console before using changed scripts; run the Builder in its authorized scope and inspect resulting references and transforms.
 6. Exercise a second run when repeatable regeneration is a feature, including preservation of authored overrides. Then run the actual runtime interaction. Networking/persistence behavior needs the Udon skill's client verification, not just an intact hierarchy.
 7. Apply workspace visual-review and local-backup requirements where relevant. Do not deliver only a compiling skeleton.

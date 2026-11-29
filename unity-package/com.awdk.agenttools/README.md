@@ -23,8 +23,8 @@ Add the package as a local package in the world project's `Packages/manifest.jso
 
 ## Calling convention
 
-Every entry point is a static method that returns plain text, made to be called from the Unity MCP
-`execute_code` tool:
+Every entry point is a static method that returns plain text, made to be called from a bridge
+`eval` call (`.omp/skills/unity-editor-bridge/SKILL.md`):
 
 ```csharp
 return AWDK.AgentTools.WorldAudit.Run();

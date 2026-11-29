@@ -1,8 +1,8 @@
 # .omp/scripts/
 
-Workspace helper scripts: driving a Unity project with the CoplayDev **MCP for Unity**
-server (`com.coplaydev.unity-mcp`) and maintaining the knowledge base. Python 3.10+;
-no third-party packages.
+Workspace helper scripts: driving a Unity project through the editor bridge (MCP for Unity
+or TunaSync Unity MCP; `unity-bridge` in `.omp/local/config.md`, read by `bridge_config.py`)
+and maintaining the knowledge base. Python 3.10+; no third-party packages.
 
 ## install.py
 
@@ -43,42 +43,48 @@ python .omp/scripts/check_kit.py
 Release check over tracked files: skill/agent front matter, relative links, no host-specific URIs
 (`xd://`, `skill://`, ...) outside `docs/hosts.md`, valid notes, and `leak_check.py --all`.
 
-## install-unity-mcp.py
+## install-unity-bridge.py
 
 ```
-python .omp/scripts/install-unity-mcp.py PROJECT_ROOT
+python .omp/scripts/install-unity-bridge.py PROJECT_ROOT [--bridge mcp-for-unity|tunasync] [--open-ok]
 ```
 
-Adds the MCP for Unity package (pinned git URL in `PACKAGE_URL`) to
-`PROJECT_ROOT/Packages/manifest.json`. Only for a **closed** project: it refuses
-to run if `Temp/UnityLockfile` exists, and does nothing if the dependency is
-already present. The original manifest is saved as `manifest.json.before-mcp`;
-delete it once Unity has resolved and compiled the package. For a project that
-is already open, use Package Manager > *Add package from git URL* with the same
-URL instead. A manifest entry alone does not prove connectivity — open Unity,
-check the console, and confirm the project shows up as an MCP instance.
+Installs the configured bridge's Unity package (`--bridge` overrides the config).
+
+- `mcp-for-unity`: adds the package (pinned git URL in `PACKAGE_URL`) to
+  `PROJECT_ROOT/Packages/manifest.json`. Only for a **closed** project: it refuses
+  to run if `Temp/UnityLockfile` exists, and does nothing if the dependency is
+  already present. The original manifest is saved as `manifest.json.before-mcp`;
+  delete it once Unity has resolved and compiled the package. For a project that
+  is already open, use Package Manager > *Add package from git URL* with the same URL.
+- `tunasync`: adds the TunaSync VPM repository and runs `vrc-get install com.tunasync.unity-mcp`
+  in the project (vrc-get on `PATH`). Closed projects by default; `--open-ok` allows an idle
+  open editor, which imports the package and reloads the domain on its next refresh.
+
+A manifest entry alone does not prove connectivity — open Unity, check the console, and
+confirm the bridge lists the project (TunaSync: approve its one-time consent dialog first).
 
 ## unity_mcp.py
 
 ```
-python unity_mcp.py --list                      # list tools
-python unity_mcp.py --schema <tool>             # print one tool's JSON schema
-python unity_mcp.py <tool> '<json args>'        # call a tool
-python unity_mcp.py <tool> --args-file args.json
+python unity_mcp.py [--bridge <name>] --list                      # list tools
+python unity_mcp.py [--bridge <name>] --schema <tool>             # print one tool's JSON schema
+python unity_mcp.py [--bridge <name>] <tool> '<json args>'        # call a tool
+python unity_mcp.py [--bridge <name>] <tool> --args-file args.json
 ```
 
-Minimal stdio MCP client: launches the server via
-`uvx --from mcpforunityserver==10.0.0 mcp-for-unity --transport stdio` (pinned to
-the same tag as `PACKAGE_URL`; bump both together), performs
+Minimal stdio MCP client: launches the configured bridge's server
+(`uvx --from mcpforunityserver==10.0.0 mcp-for-unity --transport stdio`, pinned to
+the same tag as `PACKAGE_URL`, bump both together; or `npx -y tunasync-unity-mcp`), performs
 the MCP handshake, calls one tool, prints the result and exits (exit code 1 on a
 tool error). Useful when your agent host has no MCP support, or for quick
-manual calls. `--args-file` avoids shell-quoting problems with C# passed to
-`execute_code`.
+manual calls. Tool names are the bridge product's own. `--args-file` avoids shell-quoting
+problems with C# passed to `eval`.
 
-Requirements: [uv](https://docs.astral.sh/uv/) with `uvx` on `PATH`; the server
-package already in the uv cache (the script runs `uvx --offline` — see the
-docstring for the one-time online command, or remove `--offline`); the MCP for
-Unity package installed in the project; and the project open in the Unity Editor.
+Requirements: the bridge's Unity package installed in the project and the project open in the
+Unity Editor; for `mcp-for-unity`, [uv](https://docs.astral.sh/uv/) with `uvx` on `PATH` and the
+server package already in the uv cache (the script runs `uvx --offline` — see the docstring for
+the one-time online command, or remove `--offline`); for `tunasync`, Node 20.19+ with `npx`.
 
 ## unity-world.gitignore
 

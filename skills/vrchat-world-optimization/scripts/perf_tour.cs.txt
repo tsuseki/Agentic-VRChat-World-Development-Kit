@@ -1,4 +1,4 @@
-// perf_tour: multi-pose PerfSample tour in ONE play session (Unity MCP execute_code body, play mode, ClientSim).
+// perf_tour: multi-pose PerfSample tour in ONE play session (bridge eval body, play mode, ClientSim).
 // Replace the three marked lines (output dir, tag, poses, variants), send it once, then poll from separate calls:
 //     return SessionState.GetString("PerfTour","none") + " | " + AWDK.AgentTools.PerfSample.Status();
 // until it reads COMPLETE (or ERROR ...). One JSON per pose x variant: <dir>/<tag>_<pose>_<variant>.json.

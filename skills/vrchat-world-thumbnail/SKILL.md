@@ -25,7 +25,7 @@ description: "Shot composition, scouting, title placement, size and legibility r
 
 ## Scouting procedure
 
-1. In the Unity MCP `execute_code` tool, generate 8–13 candidate poses. Height: `Physics.Raycast(new Vector3(x, 300, z), Vector3.down)` + N metres. Rotation: `Quaternion.Euler(pitch, yaw, 0)`; in Unity a negative pitch looks up (Euler x 354 = 6° up).
+1. In a bridge `eval` call, generate 8–13 candidate poses. Height: `Physics.Raycast(new Vector3(x, 300, z), Vector3.down)` + N metres. Rotation: `Quaternion.Euler(pitch, yaw, 0)`; in Unity a negative pitch looks up (Euler x 354 = 6° up).
 2. Write one line per pose (name, position, rotation, FOV, near) to a file, so the round can be re-rendered.
 3. Render drafts at 640×480 through the one persistent capture camera (`.omp/skills/world-pipeline/references/review-protocol.md` "Capture rig": settle the LOD cross-fade first), then grade them.
 4. Draw the real title on every draft with `render(...)` and put them on one contact sheet. Pick from that sheet, never from bare frames: the title changes which frame works.

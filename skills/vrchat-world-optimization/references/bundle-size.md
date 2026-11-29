@@ -10,7 +10,7 @@ Estimates are not measurements: compression-ratio estimates for quantized vertex
 SDK's own local build is slow (508 s on one world) and once produced nothing for 22 minutes.
 
 1. Save the scene (edit mode, no `__*__` helpers, play mode off).
-2. Send `../scripts/bundle_size.cs.txt` through the Unity MCP `execute_code` tool with the scene path, a scratch output
+2. Send `../scripts/bundle_size.cs.txt` through a bridge `eval` call with the scene path, a scratch output
    folder outside the project and a run label. It queues one `EditorApplication.delayCall` that runs
    `BuildPipeline.BuildAssetBundles(outDir, [{assetBundleName, assetNames = [scene]}], ChunkBasedCompression |
    ForceRebuildAssetBundle, activeBuildTarget)` and returns at once. The build blocks the editor 35–90 s.

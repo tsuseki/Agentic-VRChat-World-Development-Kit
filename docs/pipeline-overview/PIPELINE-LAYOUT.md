@@ -15,7 +15,7 @@ so no stops or corrections are needed.
 ## Four phases
 
 ### A · Concept: the user decides
-- **A.1 Setup**: project, MCP, packages, WORLD.md.
+- **A.1 Setup**: project, editor bridge, packages, WORLD.md.
 - **A.2 Information gathering**: the model collects what it needs from whatever the user
   supplies (a description, a design doc, reference images, an existing WORLD.md). **There is no
   fixed interview**: the model asks follow-up questions only for what's missing or ambiguous. It

@@ -84,9 +84,9 @@ picked image open and named in the brief.
 
 ## Unity rules (all hard)
 
-- Unity MCP only; never hand-edit scene YAML. `MarkSceneDirty` after scripted hierarchy edits;
-  save at the end. After any script change, `read_console` for `error CS` before continuing.
-- `execute_code` freezes the editor; MCP times out at ~10 s. Batch work into short calls; give
+- Editor bridge only; never hand-edit scene YAML. `MarkSceneDirty` after scripted hierarchy edits;
+  save at the end. After any script change, read the bridge `console` for `error CS` before continuing.
+- A bridge `eval` call freezes the editor; the bridge gives up after about 10 s. Batch work into short calls; give
   every geometry loop a time budget.
 - Navigation empties (`NAV …`, `EditorOnly`, top of the hierarchy): add or move the room empties
   for each area you build (C.1), check them against the teleport menu (C.2), and never delete or

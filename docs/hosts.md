@@ -6,8 +6,16 @@ The kit is plain files: `.omp/AGENTS.md` (entry point), `.omp/skills/<name>/SKIL
 `<workspace>` holds your Unity projects; every `.omp/...` path in the kit resolves from there.
 
 Every host needs four things: (1) read `.omp/AGENTS.md` at session start, (2) discover the skills,
-(3) register the agents as subagents where the host has them, (4) MCP for Unity connected (and a
-Blender MCP for modelling). `scripts/install.py` does (1)–(3); (4) is per host, below.
+(3) register the agents as subagents where the host has them, (4) the Unity editor bridge connected
+(and a Blender MCP for modelling). `scripts/install.py` does (1)–(3); (4) is per host, below.
+
+The editor bridge is one of two MCP servers, chosen per machine in `.omp/local/config.md`
+(`unity-bridge`); "the bridge server" below means its command:
+
+| Bridge | Server command | Notes |
+|---|---|---|
+| `mcp-for-unity` | `uvx --from mcpforunityserver==10.0.0 mcp-for-unity --transport stdio` | Keep the server version equal to the Unity package tag pinned in `.omp/scripts/install-unity-bridge.py` (`PACKAGE_URL`, currently `v10.0.0`); bump both together. *Window → MCP for Unity → Configure* can write the client config |
+| `tunasync` | `npx -y tunasync-unity-mcp` (Node 20.19+; on Windows hosts that can't spawn `.cmd` files: `cmd /c npx -y tunasync-unity-mcp`) | `npx -y tunasync-unity-mcp doctor` checks the setup without a session. Server and Unity package must be the same release |
 
 Personal skills in `.omp/local/skills/` are installed alongside the kit's (`install.py`) or added
 through the host's extra-skills setting.
@@ -31,9 +39,7 @@ through the host's extra-skills setting.
   `<workspace>/CLAUDE.md`. Re-run after pulling kit updates that add skills or change agents.
 - Agents without a `tools:` line inherit all tools; add one to restrict a reviewer (table below).
   The kit's `model:` / `thinking-level:` keys are oh-my-pi syntax; Claude Code ignores what it doesn't know.
-- MCP: `claude mcp add UnityMCP -- uvx --from mcpforunityserver==10.0.0 mcp-for-unity --transport stdio`
-  (or *Window → MCP for Unity → Configure*). Keep the server version equal to the Unity package tag
-  pinned in `.omp/scripts/install-unity-mcp.py` (`PACKAGE_URL`, currently `v10.0.0`); bump both together.
+- MCP: `claude mcp add unity-bridge -- <the bridge server command>`.
 
 ## Codex, Gemini CLI and other `AGENTS.md` hosts
 
@@ -42,20 +48,19 @@ through the host's extra-skills setting.
   `<workspace>/AGENTS.md`.
 - No subagent registry: run each agent file as its own session seeded with the brief the pipeline
   writes, keeping builder and reviewer turns separate.
-- MCP: add MCP for Unity to the host's MCP config: command `uvx`, args
-  `--from mcpforunityserver==10.0.0 mcp-for-unity --transport stdio`.
+- MCP: add the bridge server to the host's MCP config (command and args from the table above).
 
 ## Cursor
 
 - Add an always-applied project rule (`.cursor/rules/vrchat-world.mdc`) that says to read
   `.omp/AGENTS.md` and load skills from `.omp/skills/` via its routing table.
 - No subagent registry: run reviewers as separate chats seeded with the agent file.
-- MCP: *Settings → MCP → Add* MCP for Unity with the same command and args as above.
+- MCP: *Settings → MCP → Add* the bridge server with the command and args from the table above.
 
 ## Generic / no MCP support
 
-`.omp/scripts/unity_mcp.py <tool> '<json>'` is a minimal stdio MCP client the agent can call from a shell
-(`--list`, `--schema <tool>`, `--args-file`). See `.omp/scripts/README.md`.
+`.omp/scripts/unity_mcp.py <tool> '<json>'` is a minimal stdio MCP client for either bridge that the
+agent can call from a shell (`--list`, `--schema <tool>`, `--args-file`). See `.omp/scripts/README.md`.
 
 ## Your own tools (images, image-to-3D, Blender)
 
@@ -80,5 +85,5 @@ image skill) plug in as `agent` hand-offs, so the skills stay the same on every 
 | `blender-modeler` | read/write, file search, shell, Blender MCP | strong, low |
 | `blender-optimizer` | read/write, file search, shell, Blender (headless) | strong, low |
 
-Reviewers need `execute_code` for captures but must not write project files; deny edit tools if the
+Reviewers need the bridge's `eval` for captures but must not write project files; deny edit tools if the
 host allows per-agent tool lists.

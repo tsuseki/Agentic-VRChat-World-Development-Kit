@@ -3,7 +3,7 @@ name: vrc-udon-workflow
 description: >-
   Complementary VRChat UdonSharp project workflow: Builder First reusable modules,
   Runtime/Editor responsibility split, project-owned specifications and handoff,
-  deliberate optional Fukuro Udon evaluation, Unity MCP-assisted authoring,
+  deliberate optional Fukuro Udon evaluation, bridge-assisted authoring,
   safe Windows text editing, and texture import versus download/VRAM decisions.
   Use for module architecture, scene-generation contracts, knowledge transfer,
   or these workflow decisions; not as a second Udon API or World SDK manual.
@@ -28,9 +28,9 @@ Read workspace `.omp/AGENTS.md` and `.omp/RULES.md`, then the target project's o
 
 - Ordinary props remain collider-free; remove primitive auto-colliders. Movement barriers use the workspace's simple-box/ramp rules, never walkable MeshColliders.
 - No stations or pickups without explicit request. Requested pickups retain workspace proximity `0.1f`, `AutoHoldMode.No`, gravity and networking, including imported prefabs and platform overrides. Follow the workspace's existing-pickup audit requirement when modifying a scene.
-- Drive the open Editor through the mounted Unity MCP tools, not scene/asset YAML. Mark scripted hierarchy mutations dirty before saving; read the console after script changes and resolve `error CS` before proceeding.
+- Drive the open Editor through the editor bridge, not scene/asset YAML. Mark scripted hierarchy mutations dirty before saving; read the console after script changes and resolve `error CS` before proceeding.
 - Built, generated, placed, textured or lit content needs the stage reviewer (`dressing-reviewer` before the bake, `final-reviewer` after it) returning **SHIP IT**. `dressing-reviewer` approval is not final lighting sign-off. Bake reflection probes immediately after each lighting bake.
-- Reuse existing project conventions. Do not install Fukuro, UdonSharp, MCP or other packages automatically; do not edit global agent settings. Never push local backup repositories.
+- Reuse existing project conventions. Do not install Fukuro, UdonSharp, the editor bridge or other packages automatically; do not edit global agent settings. Never push local backup repositories.
 
 ## Load only the relevant guidance
 
@@ -39,7 +39,7 @@ Read workspace `.omp/AGENTS.md` and `.omp/RULES.md`, then the target project's o
 | Builder First, reusable module boundaries, regeneration ownership | [Module and project contract](references/module-and-project-contract.md) |
 | Project-owned specs, external handoff, import/export knowledge | [Module and project contract](references/module-and-project-contract.md) |
 | Evaluate an existing or explicitly requested Fukuro integration | [Optional Fukuro adoption](references/module-and-project-contract.md#optional-fukuro-adoption) |
-| MCP-assisted Builder/Editor workflow; Windows editing hazards | [Editor and editing workflow](references/editor-and-editing.md) |
+| Bridge-assisted Builder/Editor workflow; Windows editing hazards | [Editor and editing workflow](references/editor-and-editing.md) |
 | Bundled images versus downloads, texture residency, World Space mipmaps | [Texture decisions](references/texture-decisions.md), after the World SDK performance reference |
 | Udon constraints, APIs, networking/ownership/late joiners | `.omp/skills/unity-vrc-udon-sharp/SKILL.md`; follow its routing guide, not imported sechiro networking rules |
 | Persistence/PlayerData/PlayerObject, UI/input, DataList/DataDictionary, heavy runtime work | `.omp/skills/unity-vrc-udon-sharp/SKILL.md` and its relevant persistence, UI, constraints/API or performance reference |

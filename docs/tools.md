@@ -45,9 +45,9 @@ first and a free one after it, so work continues when a key runs out or a servic
 
 | Tool | Paid (better, listed best first) | Free fallback |
 |---|---|---|
-| `image-gen` | `openai` (GPT Image), `gemini` (Nano Banana), Unity MCP `generate_image` with a fal.ai or OpenRouter key (`agent`), a subscription CLI you already have (`command`) | `comfyui` + Qwen-Image-2512 (local GPU) |
-| `image-edit` | `openai`, `gemini` (both take several references), Unity MCP `generate_image` (one reference, `agent`) | `comfyui` + Qwen-Image-Edit-2511 |
-| `image-to-3d` | `tripo`, `meshy`, Unity MCP `generate_model` (`agent`), a web studio by hand (`manual`) | TRELLIS.2 on a local GPU (`command`) |
+| `image-gen` | `openai` (GPT Image), `gemini` (Nano Banana), MCP for Unity `generate_image` with a fal.ai or OpenRouter key (`agent`), a subscription CLI you already have (`command`) | `comfyui` + Qwen-Image-2512 (local GPU) |
+| `image-edit` | `openai`, `gemini` (both take several references), MCP for Unity `generate_image` (one reference, `agent`) | `comfyui` + Qwen-Image-Edit-2511 |
+| `image-to-3d` | `tripo`, `meshy`, MCP for Unity `generate_model` (`agent`), a web studio by hand (`manual`) | TRELLIS.2 on a local GPU (`command`) |
 | `blender` | none | Blender 4.2+ (required for custom props) |
 
 `confirm_spend: true` makes a backend stop with exit 4 until the user approves each generation.
@@ -139,7 +139,7 @@ environment's interpreter and `cwd` = the clone; the template has the entry.
 ### agent and manual (hand-offs)
 
 `{"backend": "agent", "tool": "generate_model", "how": "...", "args": {...}}` returns exit 3 so
-the agent calls one of its own tools: the Unity MCP `generate_image` / `generate_model` tools
+the agent calls one of its own tools: the MCP for Unity `generate_image` / `generate_model` tools
 (provider keys stay in the Unity editor's secure store; call `list_providers` first), or an image
 tool your agent host has. The agent saves the result to `output`.
 

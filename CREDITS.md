@@ -165,8 +165,11 @@ compiled and shared by **Just_Rocs** (2025-08-27). The prefab and tool picks mar
   [SpecularProbes](https://github.com/zulubo/SpecularProbes). Linked from Silent's guide; mentioned in
   `.omp/skills/bakery-light-baking/reference/silent-lighting-guides.md`.
 - **CoplayDev** — [unity-mcp](https://github.com/CoplayDev/unity-mcp) (MCP for Unity). Used by
-  `.omp/docs/bootstrap.md`, `.omp/docs/hosts.md`, `.omp/scripts/install-unity-mcp.py`, `.omp/scripts/unity_mcp.py`,
-  `.omp/scripts/README.md`.
+  `.omp/docs/bootstrap.md`, `.omp/docs/hosts.md`, `.omp/scripts/install-unity-bridge.py`, `.omp/scripts/unity_mcp.py`,
+  `.omp/scripts/README.md`, `.omp/skills/unity-editor-bridge/SKILL.md`.
+- **TunaSync Studio** — [UnityMCP-VCC](https://github.com/TunaSync-Studio/UnityMCP-VCC) (TunaSync Unity MCP, MIT).
+  Used by `.omp/docs/bootstrap.md`, `.omp/docs/hosts.md`, `.omp/scripts/install-unity-bridge.py`,
+  `.omp/scripts/unity_mcp.py`, `.omp/skills/unity-editor-bridge/SKILL.md`.
 - **ahujasid** — [blender-mcp](https://github.com/ahujasid/blender-mcp). Used by
   `.omp/docs/bootstrap.md`, `.omp/agents/blender-modeler.md`.
 - **vrc-get** — [vrc-get](https://github.com/vrc-get/vrc-get) CLI and [ALCOM](https://vrc-get.anatawa12.com/alcom/)

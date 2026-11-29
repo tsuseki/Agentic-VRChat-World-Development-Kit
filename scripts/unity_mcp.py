@@ -1,28 +1,31 @@
 #!/usr/bin/env python3
-"""Minimal stdio MCP client for the MCP for Unity (CoplayDev unity-mcp) server.
+"""Minimal stdio MCP client for the Unity editor bridge (MCP for Unity or TunaSync Unity MCP).
 
-Lets an agent (or you, from a shell) call a single Unity MCP tool without an
-MCP-capable host.
+Lets an agent (or you, from a shell) call a single bridge tool without an
+MCP-capable host. Tool names are the bridge product's own (see
+.omp/skills/unity-editor-bridge/SKILL.md, section 0).
+
+The bridge is `unity-bridge` in .omp/local/config.md (unset = mcp-for-unity);
+`--bridge <name>` as the first argument overrides it.
 
 Requirements:
-  - uv installed, with `uvx` on PATH (https://docs.astral.sh/uv/).
-  - The "MCP for Unity" package installed in the Unity project
-    (see install-unity-mcp.py).
-  - The server package already in the uv cache: SERVER_CMD uses --offline, so
-    run `uvx --from mcpforunityserver==10.0.0 mcp-for-unity --transport stdio`
-    once while online, or remove "--offline" from SERVER_CMD. The server
-    version is pinned to the same tag as PACKAGE_URL in install-unity-mcp.py;
-    bump both together.
-  - The Unity project open in the Editor with the MCP bridge running.
+  - The bridge's Unity package installed in the project (install-unity-bridge.py)
+    and the project open in the Editor with the bridge running.
+  - mcp-for-unity: uv with `uvx` on PATH (https://docs.astral.sh/uv/) and the
+    server package already in the uv cache: the command uses --offline, so run
+    `uvx --from mcpforunityserver==10.0.0 mcp-for-unity --transport stdio`
+    once while online, or remove "--offline" below. The server version is
+    pinned to the same tag as PACKAGE_URL in install-unity-bridge.py; bump both
+    together.
+  - tunasync: Node 20.19+ with `npx` on PATH.
 
 Usage:
-  python unity_mcp.py --list
-  python unity_mcp.py --schema <tool_name>
-  python unity_mcp.py <tool_name> [json_args]
-  python unity_mcp.py <tool_name> --args-file <path.json>
+  python unity_mcp.py [--bridge <name>] --list
+  python unity_mcp.py [--bridge <name>] --schema <tool_name>
+  python unity_mcp.py [--bridge <name>] <tool_name> [json_args]
+  python unity_mcp.py [--bridge <name>] <tool_name> --args-file <path.json>
 
-Spawns the same server an MCP client would (uvx --from mcpforunityserver
-mcp-for-unity), does the MCP
+Spawns the same server an MCP client would, does the MCP
 handshake, calls one tool, prints the result text, exits. Exit code is 1 when
 the tool reports an error.
 """
@@ -33,22 +36,27 @@ import sys
 import threading
 import time
 
+from bridge_config import BRIDGES, active_bridge
+
 sys.stdout.reconfigure(encoding="utf-8", errors="replace")
 
-SERVER_CMD = [
-    shutil.which("uvx") or "uvx",
-    "--offline",
-    "--from", "mcpforunityserver==10.0.0",  # same tag as install-unity-mcp.py PACKAGE_URL
-    "mcp-for-unity", "--transport", "stdio",
-]
+SERVER_CMDS = {
+    "mcp-for-unity": [
+        shutil.which("uvx") or "uvx",
+        "--offline",
+        "--from", "mcpforunityserver==10.0.0",  # same tag as install-unity-bridge.py PACKAGE_URL
+        "mcp-for-unity", "--transport", "stdio",
+    ],
+    "tunasync": [shutil.which("npx") or "npx", "-y", "tunasync-unity-mcp"],
+}
 
 TIMEOUT = 180  # some Unity ops (imports, bakes) are slow
 
 
 class McpClient:
-    def __init__(self):
+    def __init__(self, bridge):
         self.proc = subprocess.Popen(
-            SERVER_CMD, stdin=subprocess.PIPE, stdout=subprocess.PIPE,
+            SERVER_CMDS[bridge], stdin=subprocess.PIPE, stdout=subprocess.PIPE,
             stderr=subprocess.DEVNULL, text=True, encoding="utf-8", bufsize=1)
         self.next_id = 1
         self.responses = {}
@@ -119,11 +127,17 @@ class McpClient:
 
 def main():
     args = sys.argv[1:]
+    bridge = None
+    if len(args) >= 2 and args[0] == "--bridge":
+        if args[1] not in BRIDGES:
+            print(f"--bridge must be one of {', '.join(BRIDGES)}")
+            return 2
+        bridge, args = args[1], args[2:]
     if not args:
         print(__doc__)
         return 2
 
-    client = McpClient()
+    client = McpClient(bridge or active_bridge())
     try:
         client.handshake()
         if args[0] == "--list":

@@ -148,7 +148,7 @@ Never quote editor FPS as a verdict; it is capped near 90 on the workstation.
      under one root: terrain trees/details (zero the distances), particle systems (including
      their collision), water, mirrors, video players, UdonBehaviours, reflection probes,
      post-processing. `disableRootsCsv` covers renderer cost only; toggle those yourself via
-     `execute_code` between samples and re-enable afterwards.
+     bridge `eval` between samples and re-enable afterwards.
    - **Level 2, drill down**: any part costing ≥ 10 % of baseline draw calls, ≥ 0.3 ms main thread
      (≈ 5 in-game FPS near 120), ≥ 0.5 ms `Camera.Render` or ≥ 0.5 ms GPU gets the same sweep over its children, recursively, until
      one leaf explains the cost (a material, an object class, a terrain setting). Stop a branch
@@ -265,6 +265,6 @@ Details and evidence for the culling and merging lessons: the skill's `reference
 
 - Exit play mode when done; confirm `EditorApplication.isPlaying == false`.
 - Never save the scene while in play mode. Save edit-mode fixes with `MarkSceneDirty` + save.
-- `execute_code` freezes the editor; keep calls short and time-boxed; long samples run through
+- A bridge `eval` call freezes the editor; keep calls short and time-boxed; long samples run through
   `PerfSample` (an `EditorApplication.update` job writing JSON), polled with `Status()`.
 - Leave the Frame Debugger disabled, and sweep `__*__` objects you created before handing back.

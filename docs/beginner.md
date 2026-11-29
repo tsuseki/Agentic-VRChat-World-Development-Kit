@@ -27,7 +27,7 @@ to work on one area per session and to wait for the limit to reset.
 3. Open the workspace folder in Claude Code and say:
    *"Read .omp/AGENTS.md, run `python .omp/scripts/install.py --host claude`, then set up this
    machine by following .omp/docs/bootstrap.md. I'm new to this, explain each step before you do it."*
-   It walks you through Unity, ALCOM, Blender, the Unity connection (MCP) and the image tools, and
+   It walks you through Unity, ALCOM, Blender, the Unity connection (the editor bridge) and the image tools, and
    only stops for things you have to click or sign in to yourself.
 4. Restart Claude Code once it says the setup is done (new connections load at startup).
 5. Say *"Make me a VRChat world"* and describe it. The agent asks about anything it still needs
@@ -59,8 +59,9 @@ Meshy) costs money per model: skip it, the kit uses free assets and Blender mode
   sessions, not in the middle of a build stage: ask the agent to commit a backup first, close
   Unity, update in ALCOM, reopen, and have the agent check the console for errors. Never edit
   package files by hand.
-- **MCP for Unity** (the agent's connection to Unity) is pinned to one version on purpose; don't
-  update it from Unity's Package Manager. When a kit update changes the pinned version, ask the
+- **The editor bridge** (the agent's connection to Unity: MCP for Unity or TunaSync Unity MCP) has a
+  Unity package and a server that must stay on matching versions. MCP for Unity is pinned on purpose;
+  don't update it from Unity's Package Manager. When a kit update changes the pinned version, ask the
   agent to update it in each project together with the server (`.omp/docs/hosts.md`).
 - **ALCOM itself** can update whenever it offers to; it only creates and manages projects.
 - **The kit:** `git -C .omp pull`, then re-run `python .omp/scripts/install.py --host claude` and

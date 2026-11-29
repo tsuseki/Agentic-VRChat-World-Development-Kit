@@ -2,6 +2,17 @@
 
 Semantic versioning, one git tag `vX.Y.Z` per release; the current version is in `VERSION`.
 
+## Unreleased
+
+### Editor bridge
+
+- The kit no longer names one Unity MCP product. Files use bridge actions (`target`, `eval`,
+  `console`, `refresh`, `find`, `delete-asset`, `capture`); skill `unity-editor-bridge` (renamed
+  from `unity-mcp-scripting`) maps them to MCP for Unity and TunaSync Unity MCP.
+- The bridge is chosen per machine with `unity-bridge` in `local/config.md` (unset = MCP for Unity).
+- `install-unity-mcp.py` is now `install-unity-bridge.py` (`--bridge`, TunaSync through vrc-get);
+  `unity_mcp.py` takes `--bridge`.
+
 ## 0.7.0 — 2026-11-26
 
 ### Rules

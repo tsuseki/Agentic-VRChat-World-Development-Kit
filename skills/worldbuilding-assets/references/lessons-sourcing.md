@@ -16,7 +16,7 @@ Distilled from the knowledge notes for this topic; grep .omp/knowledge/notes/ fo
 
 ## Export packages
 
-- **Before exporting a prefab, walk `GetDependencies` by size and grep the YAML for stray GUIDs; flatten the prefab into a new asset and convert layered PSDs to PNG** — a stale renderer Anchor Override drags another prefab's whole closure in and PSDs balloon size (667 → 109 MB with no visual change); poll the output file when export outlasts the MCP timeout.
+- **Before exporting a prefab, walk `GetDependencies` by size and grep the YAML for stray GUIDs; flatten the prefab into a new asset and convert layered PSDs to PNG** — a stale renderer Anchor Override drags another prefab's whole closure in and PSDs balloon size (667 → 109 MB with no visual change); poll the output file when export outlasts the bridge timeout.
 
 ## Generated skyboxes
 

@@ -1,4 +1,4 @@
-// MCP execute_code body. SessionState "FumoPickup" = "<Name>|<fbx path>|<mat path>|<parent path or empty>|x,y,z|height|yaw"
+// bridge eval body. SessionState "FumoPickup" = "<Name>|<fbx path>|<mat path>|<parent path or empty>|x,y,z|height|yaw"
 // e.g. "Name|Assets/World/Plush/Fumo_Name.fbx|Assets/World/Plush/M_Fumo_Name.mat|LIVING/Dressing|1.20,0.45,3.10|0.25|90"
 // One copy per character: if Fumo_<Name> already exists in the scene it is replaced in place (same parent, floor
 // contact, centre, height and yaw; the trailing fields are then ignored). Otherwise the new one goes under <parent>

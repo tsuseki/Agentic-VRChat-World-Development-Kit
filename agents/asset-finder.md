@@ -14,8 +14,8 @@ thinking-level: medium
 > one. Unsure whether the user decided something? `python .omp/scripts/steer.py --project <project>
 > find --like "<words>"`.
 
-> **MCP note.** The Unity and Blender MCP servers are tools your agent host exposes (for example
-> the Unity MCP `execute_code` tool with `{"action":"execute","code":"..."}`). If your host
+> **MCP note.** The Unity editor bridge and the Blender MCP server are tools your agent host exposes
+> (for example a bridge `eval` call that runs C# in the editor). If your host
 > invokes MCP tools through file writes, that is the ONLY reason `write` is in your tool list —
 > it is the MCP transport. Do not use it to create or modify project files unless the task
 > explicitly asks for it.

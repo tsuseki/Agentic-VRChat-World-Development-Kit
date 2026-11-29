@@ -30,7 +30,7 @@ Read the workspace `.omp/AGENTS.md` and `.omp/RULES.md`, then the target project
 
 - SDK 3.10.5 is upstream's verified knowledge target, not an automatic project upgrade. Inspect installed packages; use VCC/VPM for any explicitly scoped migration.
 - Build/test/publish through Unity's **VRChat SDK → Show Control Panel**; no CLI build flow is configured in this workspace. Some projects use `Assets/csc.rsp` for editor compiler flags.
-- Drive open scene/asset mutations through the pinned Unity MCP instance; never hand-edit scene YAML. Mark scripted hierarchy edits dirty before saving. After script changes, read the console and resolve `error CS`.
+- Drive open scene/asset mutations through the editor bridge, targeted at the right editor; never hand-edit scene YAML. Mark scripted hierarchy edits dirty before saving. After script changes, read the console and resolve `error CS`.
 - No stations/seats or pickups unless explicitly requested. Strip stations from imported prefabs; never re-add removed ones. Seat examples below are conditional reference only.
 - Every requested pickup uses `VRC_Pickup.proximity = 0.1f` and `VRC_Pickup.AutoHoldMode.No`, including scene instances and authored/exported prefabs. Audit existing pickups when modifying their scene; preserve gravity and networking. Desktop use-event limitations are not permission to enable AutoHold.
 - No colliders on ordinary furniture, props, decoration or clutter; remove primitive auto-colliders. Necessary movement barriers prefer one BoxCollider. Stairs get one smooth rotated ramp box, never per-tread collision; never use MeshColliders on walkable/brushed surfaces. Requested pickups get one tight primitive collider, no oversized reach proxies.

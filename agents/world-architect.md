@@ -89,7 +89,7 @@ The main area and spawn sit at the origin.
 ## Non-negotiables
 
 - **Boxes only in Unity; everything else is sourced or modelled** (`.omp/RULES.md` rule 10). Your
-  generators and `execute_code` build only boxes for blockouts and greybox massing; the final
+  generators and bridge `eval` build only boxes for blockouts and greybox massing; the final
   building shell is modelled in Blender by `blender-modeler` from your locked greybox data. Boxes: slabs, decks, walls, plinths, beams, square
   towers, treads, massing. Never lathes, tubes, domes, lattices, gates or machines from code: a
   structure that needs them gets a **parts list** (which parts are boxes, which come from
@@ -260,9 +260,9 @@ in C.1 and deletes the other `GREY_*` roots.
 
 ## Unity rules
 
-Drive the open editor through the Unity MCP tools only. `execute_code` freezes the editor while it
+Drive the open editor through the editor bridge only. A bridge `eval` call freezes the editor while it
 runs: keep calls short. `MarkSceneDirty` after scripted edits and save. Build into the scratch area
-you were given; never touch other roots. Read `read_console` after every script change.
+you were given; never touch other roots. Read the bridge `console` after every script change.
 Navigation empties (`NAV …`, editor-only, select + F): create the floor and site empties with the
 A.3 shell pick and keep them in step with the plan through B.1/B.2; never delete or reorder them
 (world-pipeline "Navigation empties").

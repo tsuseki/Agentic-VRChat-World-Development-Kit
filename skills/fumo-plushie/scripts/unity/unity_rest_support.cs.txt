@@ -1,4 +1,4 @@
-// MCP execute_code body. SessionState "RestSupport" = "<Surface>|<room path>|x,yTop,z|sizeX,sizeZ|yaw[|thickness]"
+// bridge eval body. SessionState "RestSupport" = "<Surface>|<room path>|x,yTop,z|sizeX,sizeZ|yaw[|thickness]"
 // e.g. "SofaSeat_W|LIVING|2.10,0.42,3.40|0.60,0.45|90"
 // A plush with gravity needs something solid under it. Shelves, sofas, side tables and dressing carry no colliders
 // (players walk through small furniture), so the plush gets its own support: <room>/PickupRests/Rest_<Surface>,

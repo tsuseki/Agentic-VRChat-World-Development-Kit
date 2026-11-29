@@ -19,7 +19,8 @@ Note here what you chose and any limits the agent should know (subscription caps
 spending), never the keys.
 
 - lightmapper: `<Bakery | GLIM | Progressive GPU>`
-- unity: MCP for Unity, see `docs/hosts.md`.
+- unity-bridge: `<mcp-for-unity | tunasync>` (the agent's connection to the Unity Editor; unset =
+  mcp-for-unity. Setup per bridge: `.omp/docs/bootstrap.md` §3, `.omp/docs/hosts.md`)
 
 ## Assets
 

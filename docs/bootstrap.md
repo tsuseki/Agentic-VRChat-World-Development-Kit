@@ -44,17 +44,30 @@ Copy [.omp/scripts/unity-world.gitignore](../scripts/unity-world.gitignore) to t
 
 ## 3. Wire it
 
-**MCP for Unity** ([CoplayDev/unity-mcp](https://github.com/CoplayDev/unity-mcp), MIT). With the
-project **closed**: `python .omp/scripts/install-unity-mcp.py <project>` adds the pinned package to
-`Packages/manifest.json`. With it open: Package Manager → *Add package from git URL* with the URL
-from `.omp/scripts/install-unity-mcp.py`. Then *Window → MCP for Unity → Configure* your client (or add
-the server to your host's MCP config by hand, see [hosts.md](hosts.md)). With several editors
-open, every session's first Unity call is `set_active_instance` with the exact `Name@hash`.
+**The editor bridge** is the agent's connection to the open editor. Pick one, record it as
+`unity-bridge` in `.omp/local/config.md`, install its Unity package with
+`python .omp/scripts/install-unity-bridge.py <project>` (project **closed**) and add its server to
+your host's MCP config ([hosts.md](hosts.md)). What each one can do and its traps:
+`.omp/skills/unity-editor-bridge/SKILL.md` §0.
 
-**Roslyn for `execute_code`** (per project, once). Without it `execute_code` silently falls back to
-a C# 6 compiler. *Window → MCP for Unity → dependencies → Roslyn → Install* downloads DLLs to
-`Assets/Plugins/Roslyn/`. Then mark each DLL **Editor only** (Inspector → platforms → Editor,
-Apply); the installer leaves them "Any Platform", which breaks world builds.
+- **MCP for Unity** (`mcp-for-unity`, [CoplayDev/unity-mcp](https://github.com/CoplayDev/unity-mcp),
+  MIT). With the project open instead: Package Manager → *Add package from git URL* with the URL
+  from `.omp/scripts/install-unity-bridge.py`. Then *Window → MCP for Unity → Configure* your client.
+  **Roslyn for `eval`** (per project, once): without it `eval` silently falls back to a C# 6
+  compiler. *Window → MCP for Unity → dependencies → Roslyn → Install* downloads DLLs to
+  `Assets/Plugins/Roslyn/`. Then mark each DLL **Editor only** (Inspector → platforms → Editor,
+  Apply); the installer leaves them "Any Platform", which breaks world builds.
+- **TunaSync Unity MCP** (`tunasync`, [TunaSync-Studio/UnityMCP-VCC](https://github.com/TunaSync-Studio/UnityMCP-VCC),
+  MIT; Unity 2022.3 only, Node 20.19+, vrc-get or ALCOM). The installer adds its VPM repository
+  and the package; in ALCOM: add `https://tunasync-studio.github.io/UnityMCP-VCC/vpm/index.json`
+  under *Settings → Packages*, then add *TunaSync Unity MCP* in *Manage Project*. Open the project
+  and approve the one-time consent dialog (nothing listens before that); *Tools → TunaSync Unity
+  MCP → Creator Console* shows the connection. `npx -y tunasync-unity-mcp doctor` checks the
+  machine side. It needs no Roslyn install.
+
+Both can be installed in one project and connected at once. With several editors open, every
+call names its editor (the bridge's `target` action).
+
 
 **Agent tools package.** Add to the project's `Packages/manifest.json` `dependencies`, pointing at
 the workspace copy in `.omp/unity-package/`:
@@ -72,7 +85,7 @@ Use the absolute path with forward slashes. API: [unity-tools.md](unity-tools.md
   (`ScriptCompilationDuringPlay` = 1), or a file write from another agent reloads a running play
   session and discards its state.
 - *Asset Pipeline → Auto Refresh* on; it still fires only on focus, so an agent that wrote files
-  calls the MCP `refresh_unity` tool itself.
+  runs the bridge's `refresh` action itself.
 - Console *Error Pause* off.
 - Project side: *Player → Run In Background* on.
 
@@ -126,10 +139,10 @@ show reference collages; props come from asset libraries or Blender).
 
 ## 5. Verify
 
-- The MCP `read_console` tool returns, and the console has **zero `error CS`** entries. A connected
+- The bridge's `console` action returns, and the console has **zero `error CS`** entries. A connected
   bridge over a project full of compile errors is not "working".
-- `execute_code` with `return Application.unityVersion;` returns `2022.3.22f1`, and reports the
-  `roslyn` compiler.
+- `eval` with `return Application.unityVersion;` returns `2022.3.22f1` (MCP for Unity: and reports
+  the `roslyn` compiler).
 - `return AWDK.AgentTools.WorldAudit.Run();` returns a report (package compiled).
 - `return UnityEditor.EditorPrefs.GetInt("InteractionMode");` returns `1`.
 - The Lighting window (or GLIM's *Tools → Glim* menu) shows the chosen lightmapper.

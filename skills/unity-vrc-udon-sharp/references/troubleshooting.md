@@ -1348,7 +1348,7 @@ EditorUtility.SetDirty(behaviour);
 1. Fix all compile errors first
 2. Check the Console for detailed error messages
 3. Remove the UdonBehaviour and re-add the UdonSharpBehaviour
-4. **If the `.asset` file is missing**: create it through the project's existing SDK/Editor program-asset workflow and wire the UdonBehaviour's `programSource` through Editor/MCP, not YAML.
+4. **If the `.asset` file is missing**: create it through the project's existing SDK/Editor program-asset workflow and wire the UdonBehaviour's `programSource` through Editor/bridge, not YAML.
 5. If the project already uses the optional auto-generator, reimport each affected `.cs` file to trigger domain reload and generation. Do not install an AssetPostprocessor merely to satisfy this troubleshooting guide.
 6. Confirm the matching `.asset` exists, the component is wired and compilation succeeds. See [Editor Scripting Reference: UdonSharpProgramAsset Auto-Generation](editor-scripting.md#udonsharpprogramasset-auto-generation) for the optional implementation.
 

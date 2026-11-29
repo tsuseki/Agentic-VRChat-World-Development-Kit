@@ -401,7 +401,7 @@ and you stop at a checkpoint after every stage (that skill's "Checkpoints").
 | Stage | What | Who | Output | Gate |
 |---|---|---|---|---|
 | **A · Concept** | | | | |
-| A.1 Setup | Project exists (VCC), Unity open, MCP instance pinned, packages (Worlds SDK, VRC Light Volumes `red.sim.lightvolumes` 3.x, Bakery if licensed), `com.awdk.agenttools` (WorldCapture for the A.3 captures), `WORLD.md` and the project's own `AGENTS.md` created (.omp/docs/new-world.md step 5; create them now if missing). The editor must be ready: A.3 builds in it | orchestrator | ready editor | console has no `error CS` |
+| A.1 Setup | Project exists (VCC), Unity open, editor bridge connected and targeted, packages (Worlds SDK, VRC Light Volumes `red.sim.lightvolumes` 3.x, Bakery if licensed), `com.awdk.agenttools` (WorldCapture for the A.3 captures), `WORLD.md` and the project's own `AGENTS.md` created (.omp/docs/new-world.md step 5; create them now if missing). The editor must be ready: A.3 builds in it | orchestrator | ready editor | console has no `error CS` |
 | A.2 Information gathering | Extract the checklist facts from whatever the user supplied (description, design doc, reference images, an existing WORLD.md), then ask only about gaps, batched ([intake.md](references/intake.md)). Reference images saved to `Design/references/` and tagged | orchestrator | WORLD.md Brief + References table + involvement | user confirms the one-paragraph summary and the reference captions |
 | A.3 Concept (style track + layout track) | Two separate tracks (Design Lock "Rounds"). **Style track (text → image only)**: world-architect generates `image-gen` text-to-image concept art from the brief and tagged references showing the **lived-in, furnished world, never empty spaces**; refining changes the prompt text, never feeds a picked image back in. **Layout track**: world-architect blocks out 2–3 divergent **shell layouts** in a scratch area of the open scene (massing only: building and tree volumes, multi-level house volumes, bridges and paths, ground/water plane, sky; no interiors, no furniture; roots `SHELL_A`, `SHELL_B`, …) and captures fixed shots per layout with WorldCapture / `__CapCam__` (eye-height arrival view at the reference eye height, an overview, one intimate view) as plain captures, no paint-overs. A text image never defines geometry; a layout like it is built as a blockout and shown as captures. Each concept has a pitch in words (idea and feel, signature feature, arrival and settling, strengths, tradeoffs), summarised to the user in chat. The user picks the look and the layout; then text → image style rounds produce palette, materials and lighting sheets conditioned on the lock images until approved. The picked blockout becomes `SHELL_PICK` + `layout/vN.json`; refining it changes only what the user asks for (Design Lock "Refining the pick"), with no reviewer sign-off and no detail sweeps | world-architect | `SHELL_*` roots, images-only `concepts/genNN-<route>/` per generation, agent-only `_prompts/genNN-<route>/`, `layout/vN.json`, lock images | layout-reviewer ranks and scores the shell layouts (structure, massing, scale vs reference eye height, world extent, divergence) → **user picks** the layout (the pick is the acceptance; no SHIP IT loop at A.3); style track and style rounds: no reviewer → **user picks** per round until approved |
 | A.4 Design Lock | The lock sheet: brief, lock images (style track), `SHELL_PICK` captures (layout track) (Design Lock above) | orchestrator | `Design/lock/` + `lock.json`, WORLD.md Design Lock | **user approves once** |
@@ -462,7 +462,7 @@ review that raised it, `redo`: the D steps to repeat).
 ### Z-fighting gate (C.1, C.2, D.1, D.2)
 
 After **every** placement batch the builder runs `ZFightScan.Start(rootPath)` and polls
-`ZFightScan.Status()` (via `execute_code`) with `rootPath` set to the area it touched, fixes every pair ≥ 4 cm² on a
+`ZFightScan.Status()` (via bridge `eval`) with `rootPath` set to the area it touched, fixes every pair ≥ 4 cm² on a
 player-visible surface, and re-runs until `PAIRS=0 COMPLETE`. For close-up views also run `ZFightRender` (per-renderer ID passes with a depth-tie tolerance modelling VRChat PC's 32-bit float reversed-Z depth buffer, which doesn't depend on the near clip; set `ZFightRender.DepthFormat = ZDepthFormat.Fixed24` for worlds that also ship to 24-bit platforms; shows which overlaps are visible). Only a report ending
 `PAIRS=0 COMPLETE` is clean. `PARTIAL` (cancelled or superseded by a new `Start()`), `ABORTED`,
 `ERROR` or `STATE=idle` (a script reload dropped the job) mean re-run; never start a second scan
@@ -477,7 +477,7 @@ must report 1 pair; offset one by 5 mm, so it must report 0.
 
 ### Unity safety
 
-- `execute_code` freezes the editor while it runs; MCP times out after ~10 s. Every scripted
+- A bridge `eval` call freezes the editor while it runs; the bridge gives up after about 10 s. Every scripted
   loop over scene geometry needs a time budget. **An unbounded O(n²) triangle loop hung a
   user's editor with unsaved work.**
 - Scripted hierarchy edits need `EditorSceneManager.MarkSceneDirty`; save at the end of each

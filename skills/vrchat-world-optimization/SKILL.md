@@ -13,7 +13,7 @@ Two worlds behind it: Airship (outdoor; terrain trees/grass on the slow path) an
 
 | Doc | Use when |
 |---|---|
-| [references/draw-call-attribution.md](references/draw-call-attribution.md) | Every run: Frame Debugger capture with object names, draws grouped **by category** (glass, railings, lamps, games, furniture, pictures…), why named objects did not batch. Scripts: `scripts/frame_debugger_export.cs.txt` (execute_code body, play mode, paused) then `scripts/draw_categories.py events.json` |
+| [references/draw-call-attribution.md](references/draw-call-attribution.md) | Every run: Frame Debugger capture with object names, draws grouped **by category** (glass, railings, lamps, games, furniture, pictures…), why named objects did not batch. Scripts: `scripts/frame_debugger_export.cs.txt` (bridge eval body, play mode, paused) then `scripts/draw_categories.py events.json` |
 | [references/merging.md](references/merging.md) | Draw calls too high in dense interiors: per-room merges per material and lightmap page with no lighting re-bake; probe-lit radiance gate; transparent glass coplanar-only rule with paired inner/outer faces; light-emitting meshes. Tool: `scripts/StaticMergeTool.cs.txt` (+ `scripts/MeshDecimator.cs.txt`), modes ceiling / cell / glass / lod / heavy, reversible, rollback menu |
 | [references/room-lods.md](references/room-lods.md) | Rooms and heavy props seen from far away (garden, through glass): LOD0 = merged cluster, error-bounded LOD1/LOD2 (3 mm / 12 mm in metres), per-object billboard LOD3 with keep-mesh rules, switch distances derived from the error, impostors only as the last level. Tools: `scripts/StaticMergeTool.cs.txt` + `scripts/MeshDecimator.cs.txt` + `scripts/LodBillboards.cs.txt` |
 | [references/texture-caps.md](references/texture-caps.md) | Texture memory over budget: small-prop caps, controlled A/B/A proof at the closest reachable view, world-owned copies, crunch for big cutout atlases, HDR sky formats |
@@ -30,7 +30,7 @@ The owner's guess ("stuff on the ship") was backwards: ship + furniture ≈ 0.7 
 FPS in-editor is capped and carries ~10 ms editor overhead. **Rank and grade by `mainThreadMs`** (PerfSample's
 main-thread time; the in-game FPS factor is fitted on it). `cameraRenderMs` can read larger than main (8.36 vs 7.43 ms
 at one pose) [INFERENCE: it likely includes render-job time]; editor `gpuFrameMs` can sit at a hardware floor
-(0.14–0.24 ms at every pose on a fast GPU), so read the machine profile before trusting it. Sample via `execute_code`:
+(0.14–0.24 ms at every pose on a fast GPU), so read the machine profile before trusting it. Sample via bridge `eval`:
 
 - `AWDK.AgentTools.PerfSample.Start/Status` (`.omp/docs/unity-tools.md`): settle 15 s, 40 warm-up, 200 frames, JSON with
   `mainThreadMs`, `cameraRenderMs`, `gpuFrameMs`, draws, SetPass, tris.

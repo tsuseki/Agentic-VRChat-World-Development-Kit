@@ -20,7 +20,7 @@ namespace AWDK.AgentTools
 {
     /// <summary>
     /// Agent-driven batch upload of VRChat worlds (one project, several scenes), modelled on
-    /// anatawa12's Continuous Avatar Uploader. Every call returns at once (MCP gives up after ~10 s);
+    /// anatawa12's Continuous Avatar Uploader. Every call returns at once (the bridge gives up after about 10 s);
     /// the upload runs on the editor's main-thread sync context and is polled with <see cref="Status"/>.
     ///
     /// Ownership check: <c>BuildAndUpload</c> calls <c>VRCCopyrightAgreement.CheckCopyrightAgreement</c>,
@@ -30,7 +30,7 @@ namespace AWDK.AgentTools
     /// build this records the agreement through the SDK's own <c>VRCCopyrightAgreement.Agree</c>
     /// (server consent + session list) and the SDK check passes without a modal.
     ///
-    /// Usage (execute_code): <c>return AWDK.AgentTools.WorldUploader.Plan("Assets/a.unity;Assets/b.unity");</c>
+    /// Usage (bridge eval): <c>return AWDK.AgentTools.WorldUploader.Plan("Assets/a.unity;Assets/b.unity");</c>
     /// → <c>WorldUploader.Start(same list)</c> → poll <c>WorldUploader.Status()</c>. Thumbnail: optional
     /// "scene|thumb.png" entries; existing worlds keep their image when none is given.
     /// </summary>

@@ -1,4 +1,4 @@
-// MCP execute_code body. SessionState "FumoImport" = "<fbx path>|<BaseColor png path>|<material path>|<shader name or empty>"
+// bridge eval body. SessionState "FumoImport" = "<fbx path>|<BaseColor png path>|<material path>|<shader name or empty>"
 // e.g. "Assets/World/Plush/Fumo_Name.fbx|Assets/World/Plush/Fumo_Name_BaseColor.png|Assets/World/Plush/M_Fumo_Name.mat|"
 // Model: metres as exported (scale 1, file scale), no generated lightmap UVs (UV2 is authored in Blender or not needed),
 // no imported materials/cameras/lights, not readable. Texture: 1024 max, compressed WITHOUT crunch (crunch smears embroidered eyes), sRGB, mipmaps.

@@ -7,7 +7,7 @@
 
 Baselines are PerfSample runs with nothing disabled; give two or more (start and end of the
 session) to measure the noise floor. Each variant is a run with one system disabled; its label is
-the JSON's disabledRoots, or --label for systems toggled by hand via execute_code.
+the JSON's disabledRoots, or --label for systems toggled by hand via bridge eval.
 
 The profile defaults to .omp/local/benchmarks/<hostname>.json (personal, outside the kit's git), then
 .omp/benchmarks/<hostname>.json. Bands are calibrated for one machine and

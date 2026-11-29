@@ -1,4 +1,4 @@
-// bundle_size: measure a world's upload size without the SDK (Unity MCP execute_code body, edit mode, scene saved).
+// bundle_size: measure a world's upload size without the SDK (bridge eval body, edit mode, scene saved).
 // Builds the saved scene into one LZ4 (ChunkBased) AssetBundle for the active build target, the way the SDK does.
 // The build blocks the editor for ~35-90 s, so it is queued with ONE EditorApplication.delayCall: the call returns at
 // once, and the result lands in <outDir>/result.txt ("OK <MB> MB <s>s" or "ERR ..."). Poll for that file from the

@@ -45,8 +45,8 @@ These stay in force for the whole session. Background and rationale live in `.om
    the user stops the work, and then list the open items by name (user, 2026-11-29: "you stopped
    working before but half of the stuff either wasn't reviewed or failed reviews").
 
-5. **Drive the open Unity Editor through the Unity MCP, never the files.** Use the Unity MCP
-   `execute_code` tool (and friends). Never hand-edit an open scene's YAML — the
+5. **Drive the open Unity Editor through the editor bridge, never the files.** Use the bridge's
+   `eval` action (and friends; skill `unity-editor-bridge`). Never hand-edit an open scene's YAML — the
    editor's in-memory state clobbers it. Scripted hierarchy edits need `MarkSceneDirty` before
    saving. After any script change, read the console and check for `error CS` before proceeding.
 

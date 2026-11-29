@@ -1,5 +1,5 @@
 // AWDK perf capture runner: places/removes the test-only tour harness and starts a desktop
-// Build & Test. Every entry point is a static method returning plain text, for MCP execute_code:
+// Build & Test. Every entry point is a static method returning plain text, for bridge eval:
 //   PerfCaptureRunner.Install()                         -> program asset for PerfCaptureTour
 //   PerfCaptureRunner.Place(viewpointsJson, "originals") -> AWDK_PerfCapture root + viewpoint children
 //   PerfCaptureRunner.StartBuildAndTest()                -> fire-and-forget; poll Status()

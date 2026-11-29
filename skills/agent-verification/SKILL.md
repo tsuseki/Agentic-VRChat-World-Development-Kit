@@ -29,7 +29,7 @@ have caught. Editor tooling (`WorldCapture`, `ZFightScan`, `ZFightRender`, `Worl
 
 | # | Step |
 |---|---|
-| 1 | Read Console errors **and** warnings (Unity MCP `read_console`) before forming a hypothesis; also read the unfiltered tail. A warning repeated 999+ times often names the object and world position |
+| 1 | Read Console errors **and** warnings (bridge `console`) before forming a hypothesis; also read the unfiltered tail. A warning repeated 999+ times often names the object and world position |
 | 2 | "This used to look right": diff materials (`git diff <checkpoint> -- '*.mat'`) first, then shaders, then the scene; a material often sits between your change and what the player names |
 | 3 | Pin the baseline. Your own before-shot can be the contaminated one: prove inputs against version control and hash lightmap/probe assets against a backup (their folders are often gitignored), then re-introduce the suspect and watch the metric move toward the baseline |
 | 4 | Capture with a game camera, never the Scene view: selection outlines and debug draw modes (Mipmaps, Overdraw) never ship. A pure, clamped colour such as (1, 0.4, 0) with no fog or falloff is an overlay; compare it to the editor's outline colours |
@@ -110,7 +110,7 @@ mask selected nothing, threshold typo. A zero arrives exactly when you most want
 - **Pixel sweeps.** Gate on two conditions (brightness and hue); per-pixel max means nothing on
   creased soft furnishings; hide UI by disabling `Canvas` components (it is not a `Renderer`);
   compare thin members to the surface they abut (~1.2× reads as trim, ~2× as a fixture); scope
-  toggle loops to one room, since a scene-wide loop locks the editor past the MCP timeout. Report
+  toggle loops to one room, since a scene-wide loop locks the editor past the bridge timeout. Report
   a number a later session can reproduce.
 - **Visible area.** Key the judged surface's material as unlit magenta, render from real player
   cameras, divide by the occluders-hidden render, then restore the material from version control,

@@ -158,7 +158,7 @@ Judge **from the images only**; never re-render.
 
 ## Preconditions (final mode): verify, don't trust
 
-Check via `execute_code`. If any fails, don't grade lighting: return **NEEDS WORK** ("not in final
+Check via bridge `eval`. If any fails, don't grade lighting: return **NEEDS WORK** ("not in final
 state") with the failure at the top.
 
 - Lightmaps exist and are newer than the last scene edit you were told about.

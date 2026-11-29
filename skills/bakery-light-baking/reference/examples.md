@@ -2,7 +2,7 @@
 
 Complete, copy-pasteable C# editor snippets. All verified on Unity 2022.3 + Bakery.
 Everything uses reflection so it works both in `Assets/Editor` scripts and in dynamic
-evaluation contexts (Unity MCP `execute_code`, REPL-style tooling) without compile-time
+evaluation contexts (bridge `eval`, REPL-style tooling) without compile-time
 references to Bakery's types.
 
 Shared helper used by several snippets:

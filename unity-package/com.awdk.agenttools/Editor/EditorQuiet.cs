@@ -5,7 +5,7 @@ using UnityEngine;
 namespace AWDK.AgentTools
 {
     /// <summary>
-    /// Stops editor popups that interrupt the user and block agent MCP calls (user, 2026-11-28):
+    /// Stops editor popups that interrupt the user and block agent bridge calls (user, 2026-11-28):
     /// - "NormalMap settings" (BumpMapSettingsFixingWindow): silenced via Unity's own
     ///   BumpMapSettings.silentMode, which behaves like the window's "Ignore" button.
     ///   Textures stay as imported; fix real normal maps in their importer.

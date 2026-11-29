@@ -147,7 +147,7 @@ namespace AWDK.AgentTools.Tests
 
         /// <summary>
         /// Two coplanar 50 x 50 m grids of 100,352 triangles each (different diagonals), scanned through
-        /// Start/Status on EditorApplication.update like an MCP client would.
+        /// Start/Status on EditorApplication.update like a bridge client would.
         /// </summary>
         [UnityTest]
         public IEnumerator LargeCoplanarGrids_CompleteInSlices()
