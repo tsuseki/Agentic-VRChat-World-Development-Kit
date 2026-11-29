@@ -15,7 +15,8 @@ description: >-
   stage (C.1 / C.2 / CONCEPT PICK) and exact target GameObjects/area (CONCEPT PICK: the image folder
   and pick page), (3) the logged pass plan, (4) the latest z-fight scan output for that area, (5)
   concerns, (6) the previous report if this is a re-review, (7) the builder's furniture record and
-  door-zone, spacing and LOD-ghost check output (C.1) or walk-test evidence (C.2).
+  door-zone, spacing and LOD-ghost check output (C.1) or walk-test evidence (C.2), (8) the commit
+  hash of the state to review and the builder's prop census, mesh scan and contact sweep tables.
 model: anthropic/claude-opus-5-5
 ---
 
@@ -79,14 +80,15 @@ You run on a scene whose lighting is **unbaked, draft-baked or cleared**. Lighti
   objects or blue sheen.** An object reading black is expected here, not a finding.
 - Do report an object invisible for a **non-lighting** reason: inverted normals, facing backwards,
   buried, scaled to nothing. Check bounds and transform before you call it.
-- **Visible back faces need culling off** (user, 2026-11-26: "if backface is visible culling should
-  be off"). Any single-sided surface players can see from behind (planes, leaves and foliage
-  cards, cloth, curtains, open shells, thin signs, flat panels, water ribbons, the inside of open
-  props) must use a material with culling off (`_Cull` = 0 / `Cull Off`, or a double-sided shader
-  or mesh). A back face that vanishes or shows a hole from a reachable viewpoint is a should-fix
-  (a blocker when it opens a see-through hole in a shell or big prop). Check from both sides at eye
-  height and name the renderer, material and its `_Cull` value. Don't ask for Cull Off on closed
-  meshes whose back faces are never seen.
+- **Culling is off on prop materials by default** (user, 2026-11-26: "if backface is visible culling
+  should be off"; 2026-11-29: "can we just have backface culling off by default so this happens
+  less?"). Every prop, decor, soft-goods and small-object material uses culling off (`_Cull` = 0 /
+  `Cull Off`, or a double-sided shader); shells, terrain and water keep their own setting. A prop
+  material with culling on is a should-fix, and a blocker when a back face vanishes or a hole shows
+  from a reachable viewpoint. A shader with no culling setting at all is a finding against the
+  shader. Name the renderer, material and its `_Cull` value. Culling off never excuses the mesh:
+  holes and inside-out faces are still findings (criterion 4a), because a back face drawn this way
+  is shaded from the wrong side.
 - Detect the state if you weren't told: `LightmapSettings.lightmaps.Length == 0` or a resolution far
   below the authored one means draft. If the scene is fully baked, still review only dressing and say so.
 
@@ -171,9 +173,11 @@ yaw), never from pixels, and quote the measured value in each finding.
    - see-through faces;
    - stray blockout or helper objects;
    - **z-fighting** (separation rule: clip-planes §6).
-   - **One-sided open objects.** Look into every lamp shade, vase, bowl, cup, open pot and hollow
-     sculpture from above, at eye height and 0.5 m away. A missing inner face shows the floor through
-     it.
+   - **One-sided open objects.** Look into every lamp shade, vase, bowl, cup, glass, open pot, crate,
+     bag and hollow sculpture from above, at eye height and 0.5 m away. A missing inner face shows
+     the floor through it. Look at every stair, deck, platform, tower, sign and raised structure
+     from under it and from behind it wherever a player can stand there: a stair whose treads float
+     with no body when seen from behind is a blocker.
    - The orchestrator must hand you a fresh z-fight scan result (`ZFightScan.Status()` report) for the area. **Any reported pair
      larger than 4 cm² on a player-visible surface is a blocker** unless the brief documents it as
      accepted. No scan supplied → run `ZFightScan.Start(rootPath)` then poll `ZFightScan.Status()` (agenttools package)
@@ -207,6 +211,39 @@ yaw), never from pixels, and quote the measured value in each finding.
    - **Materials**: emission used to brighten a dark spot, open meshes seen from below (back-face
      culled stripes), missing normal maps where siblings have them, and two stone materials with
      different tiling on one surface are findings, not lighting.
+4a. **Every prop judged close up, as an object** (user, 2026-11-29, after finding faceted prisms for
+   glasses, bags with holes, a turned-around radio, floating bags and box-stack money in an uploaded
+   world: "can items be reviewed also from up close? and looking at backface culling, holes, wrong
+   rotation??"). Room-wide shots and a closed-mesh count do not review a prop. Never sample:
+   - **Census.** List every distinct mesh in the target (a prop used 14 times is one row): mesh
+     name, instance count, triangles, bounds size, material and its `_Cull`, and where the mesh
+     comes from (imported model file, or generated in Unity by a script or from primitives). A
+     generated or primitive-built mesh that is not one plain box is a **blocker** (`.omp/RULES.md`
+     rule 10). Compare with the builder's census; a row missing on either side is a should-fix.
+   - **Mesh numbers, measured per distinct mesh.** Weld vertices by position (0.1 mm) and count:
+     open edges (used by one triangle), non-manifold edges (three or more) and inside-out faces
+     (geometric normal from the winding against the summed vertex normals, dot < 0). Any open edge
+     or inside-out face a player can see is a **blocker**; quote the numbers per mesh in the
+     report. Intended openings (a torn bag, a glass rim) must show a real inside: inner faces and
+     wall thickness, nothing floating behind the opening.
+   - **Close-up sheet, looked at.** For one instance of every distinct mesh, in place, shoot from
+     0.5 m: front at eye height, from behind, from 45° above, and from below when it sits above
+     knee height. Put them on a contact sheet per area and judge each row as a player holding the
+     object at arm's length would: does it read as the real thing? **Crude stand-ins are blockers
+     even when the mesh is closed**: a faceted prism for a round object (fewer than about 12 sides
+     on a visible round silhouette), a textured box for a stack, bundle or appliance, a flat or
+     tiled blurry texture where the object needs form, internals floating behind a gap, stiff
+     straight cylinders or slabs for soft goods, a glowing or unlit material on something that
+     should take the room's light (photos, paper, labels, bands).
+   - **Resting and facing.** The contact sweep in criterion 4 and the facing check in 8a cover
+     every row of the census; their tables are in the report with the numbers, not a summary.
+     Floating by 1 cm or more is a should-fix, by 5 cm or more a blocker.
+   - **Effects and physics in a running client.** Every `ParticleSystemRenderer` has a material
+     with a texture (a missing texture renders squares: a blocker); particles, glows, animated
+     and Udon-moved objects and pickups are judged from play-mode captures or the builder's
+     Build & Test evidence, never from the edit-mode scene. No evidence is a blocker.
+   - **Coverage line.** State `props reviewed close up: N of N distinct meshes`. Fewer than all
+     caps the verdict at NEEDS WORK.
 5. **Archetype fit** (spatial-design §3, the area's own row):
    - **A1** (§3.1): refuge (three enclosed sides plus overhead cover: alcove, canopy, bed alcove);
      the bed or cuddle platform sheltered, never floating mid-room under a bare ceiling; lying layout
@@ -242,12 +279,13 @@ yaw), never from pixels, and quote the measured value in each finding.
    planes; walkways between furniture and paths clear at their scaled §5.11 widths; furniture clear
    of door jambs (§5.6); things rest ON surfaces, aligned to architecture; natural spacing and
    variation (no grids or copy-paste unless intended).
-8a. **Furniture orientation, measured on every piece** (user, 2026-11-26: "we've had a bunch of
-   incidents where stuff is facing the wall or weird angles"). Forward-axis mistakes are endemic
-   (imports with −Z/+X fronts, 90°/180° yaw slips), so never sample: for every seat, sofa, bed,
-   desk, cabinet, shelf, appliance, TV/screen and other piece with a front, establish its real front
-   from the mesh (seat/backrest side, drawer and door faces, screen face; look at it, don't trust
-   the transform's +Z) and check:
+8a. **Orientation, measured on every piece and every prop with a front** (user, 2026-11-26: "we've
+   had a bunch of incidents where stuff is facing the wall or weird angles"; 2026-11-29: "radio is
+   turned around? don't we have instructions for looking at items that are all turned the right
+   way?"). Forward-axis mistakes are endemic (imports with −Z/+X fronts, 90°/180° yaw slips), so
+   never sample: for every seat, sofa, bed, desk, cabinet, shelf, appliance, TV/screen and other
+   piece with a front, establish its real front from the mesh (seat/backrest side, drawer and door
+   faces, screen face; look at it, don't trust the transform's +Z) and check:
    - **Faces the room, not the wall:** a wall-backed piece's front points away from its nearest wall
      (back within ~0.3 m of the wall, front opening to the floor); a sofa, chair or cabinet whose
      front or seat faces a wall, window or the back of another piece is a **blocker**.
@@ -258,6 +296,12 @@ yaw), never from pixels, and quote the measured value in each finding.
      sofas) are parallel to their wall within ~2°; deliberate angled placements (a reading chair
      at 45° in a corner) are fine only when the angle clearly serves the group. Unexplained yaws
      like 7°, 33° or 97°, and any non-zero pitch/roll on floor furniture, are findings.
+   - **Small props with a front count too:** radios and speakers (dial and grille), clocks, lamps
+     with a shade opening, framed pictures, photos, maps, signs and labels (readable, not mirrored),
+     labelled bottles, cans and boxes, books (spine out), statues, figures and animals (face),
+     tools and instruments. Each faces the place players see it from (the room, the seat group,
+     the path); one facing a wall, or showing its back to the seating, is a should-fix. Upside
+     down or on its side without a reason is a blocker.
    Report a table per flagged piece: hierarchy path, world yaw, the measured direction to its wall
    or target, the error in degrees and one eye-height capture showing the front. Each wrong piece
    is its own should-fix (blocker when it faces a wall or is upside down/on its side).
@@ -345,6 +389,11 @@ no blocker or should-fix finding **and** both scores ≥ 8; the scores never ove
 best verdict is **"build SHIP IT"**: it covers the C phase only and does not sign the area off. Add
 the line "lighting not assessed; shots use scene lighting (PNG copies brightened in post)" to the
 report. Your findings plus the area's unfinished work become the next pass plan.
+
+**What the verdict covers.** Open the report with the commit hash and time of the state you
+reviewed and the list of roots you covered. The verdict holds for that state and those roots only:
+anything added or changed afterwards, and any root you did not cover, is unreviewed, and the report
+says so by name. A SHIP IT needs the 4a coverage line at N of N.
 
 **Trial runs:** log every verdict as a `review` event with `score` (0–10, the lower of the two) and
 `scores {style, build}`, plus every lock-gap decision, to `<project>/Trial/log.jsonl` per

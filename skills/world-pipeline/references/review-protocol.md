@@ -386,3 +386,16 @@ The gate itself is in `.omp/AGENTS.md` "Visual acceptance gate"; this is how to 
    approach. If no actionable alternative exists, report blocked with unresolved findings, evidence,
    attempted fixes and the missing asset/tool/user decision. Never waive findings or lower
    acceptance to claim completion.
+5. **Unreviewed is called unreviewed.** A reviewer's verdict covers the commit and the roots named in
+   its report, nothing else. Whenever you tell the user a scene is saved, buildable, uploadable or
+   ready, say in the same sentence which parts have no SHIP IT on their current state and name
+   them; "build-ready" means the SDK will build, never that quality was checked. Work placed,
+   changed or re-imported after a review is unreviewed again until re-reviewed.
+6. **Everything placed gets reviewed, small things included.** A quick placement, a tweak pass, a
+   pickup, an effect or a find is not exempt because it is small or was asked for in a hurry: send
+   it to the stage reviewer before the next upload, or tell the user it goes up unreviewed. Hand
+   the reviewer the builder's prop census, mesh scan and contact sweep; a brief without them gets
+   them made first.
+7. **A defect the user finds after a review is a hole in the gate.** Find which reviewer criterion
+   should have caught it, check whether the review ran on that state at all, and fix the criterion
+   or the dispatch rule in the kit the same day, not only the object.

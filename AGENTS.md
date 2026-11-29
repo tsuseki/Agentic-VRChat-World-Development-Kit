@@ -58,6 +58,8 @@ Every review gives `SHIP IT | MINOR FIXES | NEEDS WORK` plus `Score: N/10` with 
 
 **NEEDS WORK / MINOR FIXES means fix and re-review**; never waive findings or lower acceptance to claim completion. Order, briefing, the fix loop and when to report blocked: [review-protocol.md](skills/world-pipeline/references/review-protocol.md) "For the agent that dispatches reviewers".
 
+**Unreviewed is called unreviewed, and open reviews are the next work.** Each world's `WORLD.md` keeps a review ledger: every area and pass root with its last change, last verdict and state. Whatever has no SHIP IT on its current state, however small or hurried, is named as unreviewed in every report; "saved" or "build-ready" never implies reviewed. Don't stop, hand over or call a world ready while a row is unreviewed or has open findings, unless the user stops the work (pipeline skill "Plan → Build → Review loop").
+
 The reviewer may leave `__CapCam__` **and an active realtime directional `__CapLight__`**. Before every commit, bake or build, delete every `__*__` object (your own rigs too) and assert realtime/mixed light count is 0; the SDK saves the open scene on build.
 
 **Visual fixes are proven by a rendered before/after from the same camera.** Numbers locate defects; they never declare one fixed. A zero-defect result counts only alongside a positive control: the same poses/mask/threshold against a known-failing state, with both numbers quoted (workflow: [`.omp/skills/agent-verification/SKILL.md`](skills/agent-verification/SKILL.md)).

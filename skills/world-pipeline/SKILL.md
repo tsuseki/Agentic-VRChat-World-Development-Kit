@@ -283,6 +283,19 @@ A ranking (A.3 shell layouts, B.1 plans, B.2 variants) reports `RANKED` and scor
 Scores show progress across passes; trials log them next to the user's own score (review-protocol
 "Verdict and score").
 
+**Review ledger: nothing drops out of the loop.** WORLD.md keeps a review ledger (template "Review
+ledger"): one row per area or pass root with the commit and date of its last change, its last
+review (reviewer, verdict, scores, commit reviewed, report path) and its state: `SHIP IT`, `open
+findings` or `unreviewed`. The orchestrator updates the row on every build pass and every verdict;
+a row whose last change is newer than its last review is `unreviewed`. Quick placements, tweak
+passes, effects, pickups, finds and loop-back fixes get rows like any area: small or hurried work
+is not exempt. While any row is `unreviewed` or has open findings, that row is the next task. The
+orchestrator does not stop, call the world ready or move to the next stage with open rows. The
+one exception is the user pausing the work or uploading it himself, and then every report,
+including the last one before the stop, lists the open rows by name. A defect the user finds on a
+row marked SHIP IT reopens the row and is traced to the criterion that missed it (review-protocol
+"For the agent that dispatches reviewers").
+
 ## Build-out — the main build loop
 
 C.1 turns the approved greybox, a bare shell with rough furniture zones, into the finished,

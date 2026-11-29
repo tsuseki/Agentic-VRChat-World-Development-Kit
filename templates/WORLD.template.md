@@ -149,6 +149,14 @@ become the next plan. An area is done on SHIP IT with nothing left on its plan.
 |---|---|---|---|---|---|---|---|
 | Lounge | 1 | shell finish + sofa group, dining set | NEEDS WORK | 7 | 4 | d1 zone: daybed 0.4 m in; sofa ends 0.1 m | replace sofa group as one, dress shelves |
 
+## Review ledger (every area and pass root, all stages)
+One row per area or pass root, updated on every build pass and every verdict. A row is `unreviewed`
+whenever its last change is newer than its last review; quick placements, tweaks, effects and
+pickups get rows too. Open rows are the next work and are named in every report.
+| Root / area | Last change (commit, date, what) | Last review (reviewer, verdict, scores, commit, report) | State |
+|---|---|---|---|
+| Lounge | a1b2c3d 2026-01-05 dressing pass 2 | dressing-reviewer NEEDS WORK 7/5 on 9f8e7d6, `Design/reviews/.../REPORT.md` | open findings |
+
 ## Interactions & playability (C.2)
 | Item | Where | Status | Notes |
 |---|---|---|---|

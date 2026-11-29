@@ -38,6 +38,12 @@ These stay in force for the whole session. Background and rationale live in `.om
    MINOR FIXES is your next task list, not a report to relay. Whole worlds follow the
    `world-pipeline` skill. Exception: A.3 shell layouts, A.3 style-track images and style rounds are accepted by the
    **user's pick**; layout-reviewer only ranks them, and there is no SHIP IT loop before A.4.
+   **Everything placed counts, small and hurried work included** (quick placements, tweaks,
+   effects, pickups, finds). A state without a SHIP IT on its current commit is **unreviewed** and
+   is called that in every report; "saved" or "build-ready" never implies reviewed. Don't stop,
+   hand over or call a world ready while anything is unreviewed or has failed its review, unless
+   the user stops the work, and then list the open items by name (user, 2026-11-29: "you stopped
+   working before but half of the stuff either wasn't reviewed or failed reviews").
 
 5. **Drive the open Unity Editor through the Unity MCP, never the files.** Use the Unity MCP
    `execute_code` tool (and friends). Never hand-edit an open scene's YAML — the

@@ -36,6 +36,10 @@ texture-memory changes follow texture-decisions.md and still need §4.
    (`.omp/skills/lightmap-allocation/SKILL.md` §1). Write or vendor a custom shader
    only for a need the default can't meet: fog that survives mirrors, fake interiors behind distant
    windows, depth-tested world text, cutout without framebuffer blend, a dither against banding (§2 F).
+   **Culling is off by default on prop, decor, soft-goods and small-object materials**; shells,
+   terrain and water keep their own setting. A prop shader with no culling setting gets one
+   (a `_Cull` property used by every pass, default Back so existing materials don't change).
+   Culling off hides a hole; it does not replace a closed mesh with outward faces.
 4. **Texture set and import.** Convert PBR sets offline into the shader's channel packing, then set
    import per §2 B before judging anything at a grazing angle. Size and format: texture-decisions.md.
    No fitting library texture for a tiling surface: Material Maker (trial,

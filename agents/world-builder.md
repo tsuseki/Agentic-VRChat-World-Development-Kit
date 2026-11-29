@@ -316,16 +316,39 @@ invalidates (rebake the area, rebake the probes, re-measure, rerun the final rev
    `LieDownCollider` child on a `lieDown` piece and an active `SolidCollider` child on a `solid`
    piece are the expected exceptions), VRCStations, pickups settings, realtime lights, leftover
    `__*__` objects, missing UV2 on static renderers.
-3. **C.2 only: walk-test.** In play mode (ClientSim), walk the main routes, every stair ramp,
+3. **Prop census, mesh scan, contact sweep and facing, on every pass that placed, moved or swapped
+   anything.** The reviewer runs all of these on every distinct mesh (dressing-reviewer criteria 4a
+   and 8a), so produce them first and fix what they show; hand over the tables, not a summary:
+   - **Census:** every distinct mesh under your roots (a prop used 14 times is one row): name,
+     instances, triangles, size, material and its `_Cull`, and its source (imported model file, or
+     generated in Unity). Anything generated in Unity or built from primitives that is not one plain
+     box breaks rule 10: replace it with a sourced or modelled piece before you return.
+   - **Mesh scan per distinct mesh:** weld vertices by position (0.1 mm), count open edges,
+     non-manifold edges and inside-out faces. A visible hole or inside-out face is fixed in the
+     model or the piece is replaced; never hidden by turning it away.
+   - **Culling off** on every prop, decor, soft-goods and small-object material.
+   - **Contact sweep per prop:** its lowest point against the real surface under it (mesh vertices
+     against the meshes below, not bounding boxes). Nothing 1 cm or more above its support or more
+     than 2 cm sunk, and the footprint fully on the support: no overhang past a table, deck or pool
+     edge.
+   - **Facing:** every piece and every prop with a front (radios, clocks, pictures, signs, labels,
+     statues, animals) faces its room, seat group or path.
+   - **Effects:** every `ParticleSystemRenderer` has a textured material; look at particles, glows
+     and moving things in play mode, not in the edit-mode scene.
+   - **Close-up sheet:** one 0.5 m shot per distinct mesh on a contact sheet. Look at it yourself
+     and replace crude stand-ins (faceted prisms for round things, textured boxes for stacks) before
+     a reviewer or the user has to find them.
+4. **C.2 only: walk-test.** In play mode (ClientSim), walk the main routes, every stair ramp,
    the spawn and both directions of every teleport door, and lie on one bed or couch with the
    lie-down toggle on and off; where a walk is impractical, use a downward-raycast grid over the
    floors plus a capsule check at each landing (see `.omp/knowledge/notes/` on landings). Report
    each route/door/toggle → pass/fail with positions, plus the underwater job logs (`sweep`, `bob`,
    `dive`, `splash`, `audio`, `perf`) and the Subtle/Strong contact sheet per water body; this is the play-test
    evidence dressing-reviewer's C.2 review needs (reviewers never enter play mode).
-4. **D.1 only:** report the newest lightmap file timestamp and every reflection-probe texture
+5. **D.1 only:** report the newest lightmap file timestamp and every reflection-probe texture
    timestamp (probes must be newer), and the post-bake verify numbers; final-reviewer requires them.
-5. Save the scene; report: what changed (object paths), scan output, audit output, the furniture
+6. Save the scene; report: the commit hash, what changed (object paths), scan output, audit output,
+   the prop census, mesh scan and contact sweep tables with the close-up sheet, the furniture
    record (plan JSON `furniture` entries and prop schedule rows written this pass, C.1), the
    door-zone, spacing and LOD-ghost check output (C.1), unfinished work for the next pass plan,
    open issues and lock gaps, and suggested reviewer shot positions (player-reachable).
