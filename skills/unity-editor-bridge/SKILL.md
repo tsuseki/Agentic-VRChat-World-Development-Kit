@@ -1,13 +1,13 @@
 ---
 name: unity-editor-bridge
-description: Driving the open Unity Editor from an agent through the editor bridge (MCP for Unity, TunaSync Unity MCP, later the Unity CLI) — the kit's fixed bridge actions (`target`, `eval`, `console`, `refresh`, `find`, `delete-asset`, `capture`) and how each bridge product provides them, short time-budgeted `eval` calls, the Start/Status pattern for long jobs, the write lease, dirty-marking and saving scenes, compile-error checks, persistent capture cameras, locale-safe floats, and the editor-scripting traps that silently corrupt a scene. Load before the first editor call of a session, before writing any C# for `eval`, or when a bridge call times out or is refused, a save does not stick, play mode will not start, or a scripted edit "succeeded" but the scene disagrees.
+description: Driving the open Unity Editor from an agent through the editor bridge (MCP for Unity or TunaSync Unity MCP) — the kit's fixed bridge actions (`target`, `eval`, `console`, `refresh`, `find`, `delete-asset`, `capture`), short time-budgeted `eval` calls, the Start/Status pattern for long jobs, dirty-marking and saving scenes, compile-error checks, persistent capture cameras, locale-safe floats, and the editor-scripting traps that silently corrupt a scene. Load before the first editor call of a session, before writing any C# for `eval`, or when a bridge call times out or is refused, a save does not stick, play mode will not start, or a scripted edit "succeeded" but the scene disagrees.
 ---
 
 # Driving the Unity Editor through the editor bridge
 
 Scope: Unity 2022.3 (the VRChat-supported editor). The **editor bridge** is whatever connects the
-agent to the open editor. The kit names a few **bridge actions** (§0); this skill is the only place
-that maps them to a product's tool names, and every other kit file says `eval`, `console`, `refresh`
+agent to the open editor. The kit names a few **bridge actions** (§0); one reference file per bridge
+maps them to that product's tool names, and every other kit file says `eval`, `console`, `refresh`
 and so on. Which bridge this machine uses: `unity-bridge` in `.omp/local/config.md` (unset = MCP for
 Unity). Install and editor preferences: `.omp/docs/bootstrap.md` §3. The `com.awdk.agenttools` API
 (`ZFightScan`, `ZFightRender`, `WorldCapture`, `PerfSample`, `WorldAudit`): `.omp/docs/unity-tools.md`.
@@ -32,91 +32,19 @@ owns the editor, plan offline with `python .omp/skills/unity-editor-bridge/scrip
 | `delete-asset` | Delete an asset through the editor (asset and `.meta` together) |
 | `capture` | Render a picture. On every bridge this is `eval` calling `AWDK.AgentTools.WorldCapture` (§6), never a bridge's own screenshot tool |
 
+**Read the mapping for this machine's bridge only** (tool names, time limits, wrapper usings, traps),
+then use that bridge alone; never mix two bridges in one task:
+
+- `mcp-for-unity` or unset: `references/bridge-mcp-for-unity.md`
+- `tunasync`: `references/bridge-tunasync.md`
+
 Read each tool's schema as your host exposes it before first use; hosts rename tools (a prefix per
-server) and argument names differ by version.
+server) and argument names differ by version. A project that lacks the configured bridge's package
+is driven through the bridge it does have.
 
-### MCP for Unity (CoplayDev unity-mcp)
+Unity's own CLI (`unity eval`, `unity command`, `unity mcp`) needs Unity 6000.0 or later, so it cannot
+drive VRChat's 2022.3 editor. When the VRChat SDK moves to Unity 6, add a mapping file for it.
 
-| Action | Tool |
-|---|---|
-| `target` | List editors via the `mcpforunity://instances` resource; pin with `set_active_instance` (exact `Name@hash`) **and** pass `unity_instance` on every call: the session default does not reliably stick |
-| `eval` | `execute_code` with `{"action": "execute", "code": "..."}` (`compiler: roslyn`) |
-| `console` | `read_console`; errors only: `{"action": "get", "types": ["error"], "count": "20", "format": "plain"}` (`"format": "detailed", "include_stacktrace": true` for stacks) |
-| `refresh` | `refresh_unity` with `{"compile": "request", "wait_for_ready": false}`; `wait_for_ready: true` has blocked past the client timeout and killed the calling kernel |
-| `find` | `find_gameobjects` |
-| `delete-asset` | `manage_asset` with the `delete` action; `AssetDatabase.DeleteAsset` inside `eval` hung and killed the calling session |
-
-- **Time limit.** The server gives up on an `eval` after roughly 10 s; some timeouts arrive only at 30 s.
-- **Compiler.** Without Roslyn installed `eval` silently falls back to a C# 6 compiler (bootstrap §3).
-- **Wrapper.** The body is compiled inside a class with exactly `using System; System.Collections.Generic;
-  System.Linq; System.Reflection; UnityEngine; UnityEditor;`.
-- **Blocked text patterns.** The server refuses any body containing `System.IO.File.Delete`,
-  `System.IO.Directory.Delete`, `FileUtil.DeleteFileOrDirectory`, `AssetDatabase.DeleteAsset`,
-  `AssetDatabase.MoveAssetToTrash`, `EditorApplication.Exit`, `Process.Start`, `Process.Kill`, `while(true)` or
-  `for(;;)` (a substring check, case-insensitive). Delete scratch files from the shell, run exes from the shell or
-  PowerShell, and use bounded loops or an `EditorApplication.update` job. Methods of a compiled editor script are not
-  scanned.
-- **No lock between agents.** Nothing stops two sessions writing at once; §1.3 is the only protection.
-- **Connection.** In stdio mode the bridge auto-starts and revives after "End Session" on the next
-  recompile; a bridge that seems down may have bound a fallback port (`StdioBridgeHost.StartAutoConnect()`
-  rebinds). A server started with `uvx --offline` fails when the package is not in the uv cache; the
-  editor side must show "Session Active".
-- **Its screenshot tool.** `manage_camera` with `view_position`/`view_rotation` renders through a
-  temporary ~60° perspective camera, ignoring the named camera's projection and FOV; frame plans by
-  distance (visible half-height ≈ height above subject × 0.577, view_rotation `[90,0,0]`) and pass
-  `include_image: true`, `max_resolution: 1600` (default 640 px is unreadable).
-- `refresh_unity` reporting `recovered_from_disconnect` means the compile was interrupted (§5).
-- API lookup: the `unity_reflect` tool.
-
-### TunaSync Unity MCP
-
-Unity 2022.3 only (its eval probe refuses other major versions). Facts below were measured on
-version 2.6.10 or read from its package source.
-
-| Action | Tool |
-|---|---|
-| `target` | `project` argument (project name or path) on every call; `unity_health_check` must answer `status: ok`, `connectionState: ready` for that project |
-| `eval` | `execute_editor_command` with `code` (statements are auto-wrapped); the answer carries `result`, `logs`, `executionMs` |
-| `console` | `get_logs` with `level: error` (add `regex: "error CS"` for compile errors) |
-| `refresh` | No tool: `eval` `UnityEditor.AssetDatabase.Refresh();` (add `UnityEditor.Compilation.CompilationPipeline.RequestScriptCompilation();` to force a recompile), then `unity_health_check` with `wait: compile_idle` |
-| `find` | `scene_query` (`query`, `type`, `under`) |
-| `delete-asset` | No tool and no text filter: `AssetDatabase.DeleteAsset` in an `eval` of its own, verified in a later call. Untested here; the MCP for Unity hang may apply |
-
-- **Time limit.** Pass `timeout_ms` on an `eval` that may take more than a few seconds, or
-  `run_as_job: true`: a 20 s body returned its result as a job. The editor is still frozen for the
-  whole body, and every other call during it fails at once with `BUSY_MODAL` (retryable). A job is
-  not a background task: §3 still applies to anything that must not freeze the editor.
-- **Play mode.** `eval` is refused in play mode (`PLAY_MODE_ACTIVE`) unless the call passes
-  `allow_play_mode: true`. Play-mode sampling, ClientSim moves and walk tests need it.
-- **Wrapper.** `using System; System.Collections; System.Collections.Generic; System.IO; System.Linq;
-  System.Reflection; System.Text; Newtonsoft.Json; Newtonsoft.Json.Linq; UnityEditor;
-  UnityEditor.SceneManagement; UnityEngine; UnityEngine.SceneManagement;` and `Debug = UnityEngine.Debug`.
-  Your own top-level `using` lines are hoisted. Compiler: Unity's bundled Roslyn, effective C# 10.
-- **Write lease.** Every `eval` (read-only ones too) takes the editor's write lease for its server
-  session, and the lease lasts until 120 s after that session's last call. Another session's `eval`
-  is refused with `LEASE_HELD`; `find`, `console`, `get_editor_state` and the health check need no
-  lease. So: call `session_lease` with `release` when a burst of editor work ends, before handing the
-  editor to another agent and before any long wait. On `LEASE_HELD`, wait and retry; use `takeover`
-  only when the orchestrator confirms the holder has finished or died. Agents running inside one
-  host session probably share one server session and therefore one lease (not verified), so the
-  lease does not replace §1.3.
-- **Busy editor.** `BUSY_MODAL` names what blocks the main thread (a modal dialog's title and
-  buttons, or "unresponsive for N ms"). Never answer a dialog with `native_dialog` without the user's
-  word. During a domain reload calls fail with `TIMEOUT` or `BUSY_MODAL` for about 10 s, then the
-  same connection works again: retry, don't reconnect.
-- **Its screenshot tool.** Don't use `camera_capture` with `view: camera` or `focus_target`: it
-  renders through a temporary camera and destroys it right after `Render()`, the crash pattern of §6
-  (read from the source; the crash was not reproduced).
-- **Not for agents without the user's go:** `vrc_upload` (the user uploads), `unity_editor` quit.
-  Packages: `vpm_manage` wraps vrc-get and is allowed where the kit allows vrc-get.
-- First run per project: the user approves a one-time consent dialog in the editor; nothing listens
-  before that.
-
-### Unity CLI (Unity 6000.0+)
-
-Unity's own CLI (`unity eval`, `unity command`, `unity mcp`) drives a running editor only through
-`com.unity.pipeline`, which needs Unity 6000.0 or later, so it cannot connect to 2022.3. When the
-VRChat SDK moves to Unity 6, add its mapping here; nothing else in the kit names a bridge product.
 
 ## 1. Connect and pin the instance
 
