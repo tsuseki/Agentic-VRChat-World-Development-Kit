@@ -1,0 +1,151 @@
+# Documentation site of the kit (MkDocs Material). The build output is plain static files.
+# Pages live in website/. Local preview: pip install -r website/requirements.txt, then
+#   python -m mkdocs serve          (live preview)
+#   python -m mkdocs build --strict (the check to run before publishing; output in _site/)
+#
+# Page conventions:
+#   Diagram:  a fenced block with the language "mermaid".
+#   Picture with caption:
+#       ![alt text](img/file.jpg)
+#       /// caption
+#       What the picture shows.
+#       ///
+#   Cards:    <div class="grid cards" markdown> around a bullet list.
+#   Pictures open large on click (glightbox); add { .off-glb } to a picture to switch that off.
+
+site_name: Agentic VRChat World Development Kit
+site_description: A kit that lets AI coding agents build VRChat worlds, from a description to an upload-ready scene.
+# site_url is the ONLY place the site's address appears. Pages use relative links only, so the
+# built files also work under a sub-path; change this one line if the site moves.
+site_url: https://docs.tsuseki.si/
+repo_url: https://github.com/tsuseki/Agentic-VRChat-World-Development-Kit
+repo_name: Agentic-VRChat-World-Development-Kit
+edit_uri: edit/main/website/
+
+docs_dir: website
+site_dir: _site
+exclude_docs: |
+  requirements.txt
+
+theme:
+  name: material
+  logo: assets/logo.svg
+  favicon: assets/favicon.svg
+  palette:
+    - media: "(prefers-color-scheme: light)"
+      scheme: default
+      primary: teal
+      accent: deep orange
+      toggle:
+        icon: material/weather-night
+        name: Switch to dark mode
+    - media: "(prefers-color-scheme: dark)"
+      scheme: slate
+      primary: teal
+      accent: deep orange
+      toggle:
+        icon: material/weather-sunny
+        name: Switch to light mode
+  features:
+    - navigation.tabs
+    - navigation.tabs.sticky
+    - navigation.sections
+    - navigation.indexes
+    - navigation.top
+    - navigation.footer
+    - search.suggest
+    - search.highlight
+    - content.code.copy
+    - content.action.edit
+
+extra_css:
+  - assets/site.css
+
+plugins:
+  - search
+  - glightbox:
+      zoomable: true
+      auto_caption: false
+      skip_classes:
+        - off-glb
+
+markdown_extensions:
+  - admonition
+  - attr_list
+  - md_in_html
+  - tables
+  - footnotes
+  - toc:
+      permalink: true
+  - pymdownx.details
+  - pymdownx.blocks.caption
+  - pymdownx.highlight:
+      anchor_linenums: true
+  - pymdownx.inlinehilite
+  - pymdownx.tabbed:
+      alternate_style: true
+  - pymdownx.emoji:
+      emoji_index: !!python/name:material.extensions.emoji.twemoji
+      emoji_generator: !!python/name:material.extensions.emoji.to_svg
+  - pymdownx.superfences:
+      custom_fences:
+        - name: mermaid
+          class: mermaid
+          format: !!python/name:pymdownx.superfences.fence_code_format
+
+nav:
+  - Home: index.md
+  - How the pipeline works:
+      - pipeline/index.md
+      - Concept: pipeline/concept.md
+      - Structure: pipeline/structure.md
+      - Assets: pipeline/assets.md
+      - Review gates: pipeline/gates.md
+      - Lighting and performance: pipeline/lighting.md
+      - Findings: pipeline/findings.md
+      - Done: pipeline/done.md
+  - Getting started:
+      - start/index.md
+      - I've never used AI before: start/never-used-ai.md
+      - Install: start/install.md
+      - Your first world: start/first-world.md
+      - Talking to the agent: start/talking-to-the-agent.md
+      - Troubleshooting: start/troubleshooting.md
+  - Agents:
+      - agents/index.md
+      - Design:
+          - world-architect: agents/world-architect.md
+      - Build:
+          - world-builder: agents/world-builder.md
+          - asset-finder: agents/asset-finder.md
+          - blender-modeler: agents/blender-modeler.md
+          - blender-optimizer: agents/blender-optimizer.md
+          - perf-optimizer: agents/perf-optimizer.md
+      - Reviewers:
+          - layout-reviewer: agents/layout-reviewer.md
+          - asset-reviewer: agents/asset-reviewer.md
+          - material-reviewer: agents/material-reviewer.md
+          - dressing-reviewer: agents/dressing-reviewer.md
+          - playtest-reviewer: agents/playtest-reviewer.md
+          - final-reviewer: agents/final-reviewer.md
+  - Tools:
+      - tools/index.md
+      - Unity checks: tools/unity-checks.md
+      - Gates: tools/gates.md
+      - Decisions: tools/decisions.md
+      - Findings: tools/findings.md
+      - Generation: tools/generation.md
+  - Rules:
+      - rules/index.md
+      - Hard rules: rules/hard-rules.md
+      - World defaults: rules/world-defaults.md
+      - Review gates: rules/review-gates.md
+  - Showcase:
+      - showcase/index.md
+      - Crescent Lagoon: showcase/crescent-lagoon.md
+      - Sakura Pond: showcase/sakura-pond.md
+      - Olive Coast: showcase/olive-coast.md
+      - Maple Lake: showcase/maple-lake.md
+      - Riviera Penthouse: showcase/riviera-penthouse.md
+      - The Overgrown Arc: showcase/overgrown-arc.md
+      - Comfort Treehouse Village: showcase/treehouse-village.md

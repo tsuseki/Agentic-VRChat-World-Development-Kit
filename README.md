@@ -11,6 +11,10 @@ Pipeline, PC first (optional Android/iOS port). Optional: Bakery, Blender. The a
 Editor through an editor bridge: [MCP for Unity](https://github.com/CoplayDev/unity-mcp) or
 [TunaSync Unity MCP](https://github.com/TunaSync-Studio/UnityMCP-VCC).
 
+**Documentation:** <https://docs.tsuseki.si/> (illustrated pipeline guide, getting started, agents,
+tools, rules, worlds built with the kit). Its source is `website/`, built with MkDocs Material
+(`pip install -r website/requirements.txt`, then `python -m mkdocs build --strict`).
+
 ## Pipeline
 
 ![AWDK pipeline: Concept, Layout, Build, Finish; every step loops plan, build, review until ship it](docs/images/pipeline.png)

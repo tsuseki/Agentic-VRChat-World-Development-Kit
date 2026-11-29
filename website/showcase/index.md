@@ -1,0 +1,85 @@
+# Showcase
+
+Worlds built with the kit. None is called finished here unless its own record shows a passed final
+review for its current state. Most are still being worked on, and each page says so.
+
+<div class="grid cards" markdown>
+
+-   [![Crescent Lagoon thumbnail: a crescent beach with palms at dusk](img/crescent-lagoon-thumbnail.jpg){ .off-glb }](crescent-lagoon.md)
+
+    **[Crescent Lagoon](crescent-lagoon.md)**
+
+    A crescent atoll at dusk with a modern beach resort.
+
+    State: uploaded, work continuing
+
+-   [![Sakura Pond thumbnail: a weeping sakura by a pond](img/sakura-pond-thumbnail.jpg){ .off-glb }](sakura-pond.md)
+
+    **[Sakura Pond](sakura-pond.md)**
+
+    A Japanese garden with a pond, a bamboo grove and a gravel garden.
+
+    State: in progress
+
+-   [![Olive Coast thumbnail: olive trees and cypresses above the sea](img/olive-coast-thumbnail.jpg){ .off-glb }](olive-coast.md)
+
+    **[Olive Coast](olive-coast.md)**
+
+    A dry Mediterranean hillside with olive terraces and a cypress avenue.
+
+    State: in progress
+
+-   [![Maple Lake thumbnail: a cabin by a lake among autumn trees](img/maple-lake-thumbnail.jpg){ .off-glb }](maple-lake.md)
+
+    **[Maple Lake](maple-lake.md)**
+
+    An autumn forest around a lake, with a log cabin and a dock.
+
+    State: in progress
+
+-   [![Riviera Penthouse thumbnail: a garden path at night under a full moon](img/riviera-penthouse-thumbnail.jpg){ .off-glb }](riviera-penthouse.md)
+
+    **[Riviera Penthouse](riviera-penthouse.md)**
+
+    A modern penthouse at night with a roof garden.
+
+    State: in progress
+
+-   [![A fight ring under a steel gallery with orange banners](img/overgrown-arc-arena-ring.jpg){ .off-glb }](overgrown-arc.md)
+
+    **[The Overgrown Arc](overgrown-arc.md)**
+
+    Working title. A roleplay venue in an overgrown industrial megastructure.
+
+    State: in build
+
+-   [![A rope bridge leading to a thatched hall in the trees at night](img/treehouse-arrival-baked.jpg){ .off-glb }](treehouse-village.md)
+
+    **[Comfort Treehouse Village](treehouse-village.md)**
+
+    Working title. A tree village in a flooded jungle at night.
+
+    State: in build
+
+</div>
+
+## What the states mean
+
+| State | Meaning |
+|---|---|
+| Uploaded, work continuing | The world is on VRChat. Fixes and reviews are still open |
+| In progress | Work continues. The current state has no passed final review |
+| In build | Still being built or lit. Not uploaded |
+
+Each state is taken from the world's own `WORLD.md`: its stage table and its review ledger.
+A world counts as reviewed only when that record shows SHIP IT from the final review on its current state.
+How that works: [Review gates](../rules/review-gates.md).
+
+## Two ways a world starts
+
+| Start | Worlds here | Stages used |
+|---|---|---|
+| From a description | The Overgrown Arc, Comfort Treehouse Village | The full pipeline: concept, structure, build-out, lighting |
+| From an existing scene | Crescent Lagoon, Sakura Pond, Olive Coast, Maple Lake | Concept and plan skipped. Interactions, lighting, performance and reviews as usual |
+
+The full pipeline: [How the pipeline works](../pipeline/index.md).
