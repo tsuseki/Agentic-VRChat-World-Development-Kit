@@ -56,7 +56,7 @@ It also lists what it routes to other gates: model gate returns, notes for the m
 
 ## Main criteria
 
-Measured, from its own PropGate run (`PropGate` ships with the next package version, see [Unity checks](../tools/unity-checks.md)):
+Measured, from its own PropGate run (see [Unity checks](../tools/unity-checks.md)):
 
 | Check | Finding |
 |---|---|

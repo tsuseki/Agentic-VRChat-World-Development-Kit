@@ -38,7 +38,7 @@ The orchestrator passes:
 
 ## Before it returns
 
-It cannot return without these. See [Unity checks](../tools/unity-checks.md); `PropGate` ships with the next package version.
+It cannot return without these. See [Unity checks](../tools/unity-checks.md).
 
 | Check | Clean means |
 |---|---|

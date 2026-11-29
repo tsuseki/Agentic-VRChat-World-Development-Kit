@@ -19,7 +19,7 @@ A gate is a review that work must pass before the next step. This page covers th
 
 Before these five, the [layout-reviewer](../agents/layout-reviewer.md) is the gate for structure.
 
-Every gate also re-shoots the [findings ledger](findings.md) cases in its scope. The Unity tools are on [Unity checks](unity-checks.md); `PropGate` and its checks ship with the next package version.
+Every gate also re-shoots the [findings ledger](findings.md) cases in its scope. The Unity tools are on [Unity checks](unity-checks.md).
 
 ## The model gate, step by step
 

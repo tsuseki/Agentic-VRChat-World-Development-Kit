@@ -1,7 +1,14 @@
 # Changelog
 
-## Unreleased
+## 0.4.0
 
+- New measured checks for placed props, each a `Start`/`Status` job that writes a TSV: `MeshScan`
+  (open, inside-out and flipped meshes), `ContactSweep` (floating, sunk, nothing below),
+  `OverhangCheck` (props past their support), `ParticleAudit` (missing materials, effects outside
+  their `ParticleVolume`), `UnlitPropAudit` (unlit or emissive non-lamps), `GeneratedMeshCensus`
+  (meshes with no model file) and `JointCheck` (declared `Joint_<name>` gaps).
+- `PropGate.Start(rootPath, outDir)` runs all seven on one root and writes `propgate_summary.tsv`.
+- EditMode tests `GateTests`: one planted defect per check.
 - `WorldAudit`: a MeshCollider on a GameObject named `ContainShell` outside any prop root (a
   containment guard shell: upright slabs whose thin tops add up to walkable-angle area) is no longer
   a `WALKABLE_MESHCOLLIDERS` finding; such shells are counted on an informational

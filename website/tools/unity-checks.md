@@ -35,7 +35,7 @@ flowchart LR
 
 ## Released in the package
 
-Package version 0.3.0 ships these.
+Package version 0.4.0 ships these and the PropGate checks further down.
 
 | Tool | Measures | Writes |
 |---|---|---|
@@ -136,10 +136,10 @@ It compiles only when the VRChat worlds SDK is installed. `Plan` is read-only. `
 
 An upload is your decision. Agents prepare it; they do not decide it.
 
-## Coming with the next package version
+## PropGate and its checks
 
-!!! warning "Not released yet"
-    `PropGate`, its seven checks and the joint encoding are described in the kit's `docs/unity-tools.md`. Their code is still in `staging/agenttools-gates/` and has not run in an editor. They ship with the next package version. Until then, treat this section as the plan, not as a released tool.
+!!! note "New in package version 0.4.0"
+    `PropGate`, its seven checks and the joint check pass their planted-defect tests. They have not yet been run on a full world, so their thresholds are not calibrated.
 
 `PropGate` runs seven measured checks on one scene root and writes one table (TSV file) per check, plus `propgate_summary.tsv`.
 

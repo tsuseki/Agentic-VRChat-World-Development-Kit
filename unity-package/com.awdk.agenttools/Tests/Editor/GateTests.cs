@@ -215,7 +215,8 @@ namespace AWDK.AgentTools.Tests
             var report = PropGate.RunBlocking("Props", Out);
             StringAssert.Contains("CHECKS=7 ", report, report);
             StringAssert.EndsWith("COMPLETE", report, report);
-            Assert.GreaterOrEqual(TestScene.Count(report, "BLOCKERS"), 1, report);
+            var summary = report.Substring(report.LastIndexOf("PROPGATE ", System.StringComparison.Ordinal));
+            Assert.GreaterOrEqual(TestScene.Count(summary, "BLOCKERS"), 1, report);
             Assert.AreEqual(8, File.ReadAllLines(Path.Combine(Out, PropGate.SummaryFile)).Length);
         }
     }

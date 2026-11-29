@@ -33,7 +33,7 @@ The orchestrator passes:
 
 - A report: `Design/reviews/<World>/MATERIAL_<area>_r<N>.md`.
 - A census: one row per distinct material under the target roots.
-- Its own `UnlitPropAudit` run, compared with the builder's. This check ships with the next package version, see [Unity checks](../tools/unity-checks.md).
+- Its own `UnlitPropAudit` run, compared with the builder's (see [Unity checks](../tools/unity-checks.md)).
 - Close-ups of one instance of every distinct material, at 0.5 m and at its real viewing distance.
 - The coverage line `materials reviewed close up: N of N distinct materials`.
 - Every finding tagged with a route: to the builder, the model gate, the final-reviewer's scope, or the playtest-reviewer.

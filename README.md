@@ -17,7 +17,7 @@ tools, rules, worlds built with the kit). Its source is `website/`, built with M
 
 ## Pipeline
 
-![AWDK pipeline: Concept, Layout, Build, Finish; every step loops plan, build, review until ship it](docs/images/pipeline.png)
+![AWDK pipeline: four phases (Concept, Blueprint, Build, Finish) and the six review gates](docs/images/pipeline.png)
 
 You decide the concept and style up front and the final upload; agents build the rest. Nothing
 counts as done until its reviewer agent returns SHIP IT, and performance is held to measured
