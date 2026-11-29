@@ -1,10 +1,10 @@
 # I've never used AI before. What do I do?
 
-Three steps: subscribe, install one agent program, say one sentence.
+Three steps: subscribe, install one agent program, give it the link to the kit.
 
 ```mermaid
 flowchart LR
-    A["1. Subscribe<br>to Claude"] --> B["2. Install one<br>agent program"] --> C["3. Sign in, start it,<br>type the first sentence"] --> D["Install the kit<br>and tools"]
+    A["1. Subscribe<br>to Claude"] --> B["2. Install one<br>agent program"] --> C["3. Sign in, start it,<br>give it the kit's link"] --> D["It installs the kit<br>and the tools"]
 ```
 
 ## What an AI coding agent is
@@ -83,19 +83,12 @@ First open a terminal, the window where you type commands. On Windows press `Win
     If the terminal cannot find `omp`, follow the PATH instruction the installer printed. Then open
     a new terminal.
 
-## Step 3: sign in, start it, type the first sentence
+## Step 3: sign in, start it, give it the link
+
+You do not download the kit yourself. You give the agent the link and it does the rest.
 
 1. Make a workspace folder for your worlds, for example `C:\VRChatWorlds`.
-2. Put the kit in it as a folder named `.omp`. With Git installed, run this inside the workspace
-   folder:
-
-    ```powershell
-    git clone https://github.com/tsuseki/Agentic-VRChat-World-Development-Kit.git .omp
-    ```
-
-    No Git yet? Download the ZIP from the kit's GitHub page and unpack it as `.omp`.
-
-3. Go to the workspace folder in the terminal and start the agent:
+2. Go to that folder in the terminal and start the agent:
 
     === "Claude Code"
 
@@ -116,24 +109,17 @@ First open a terminal, the window where you type commands. On Windows press `Win
         The first start opens a setup wizard. Choose your provider, sign in through the browser,
         then choose a default model.
 
-4. Type the first sentence:
+3. Paste this as your first message:
 
-    === "Claude Code"
+    ```text
+    Set up https://github.com/tsuseki/Agentic-VRChat-World-Development-Kit in this folder:
+    put the kit in a folder named .omp here and read its AGENTS.md. If you are Claude Code,
+    run `python .omp/scripts/install.py --host claude`. Then follow .omp/docs/bootstrap.md
+    to set up this machine. I'm new to this, explain each step before you do it.
+    ```
 
-        ```text
-        Read .omp/AGENTS.md, run `python .omp/scripts/install.py --host claude`, then set up this
-        machine by following .omp/docs/bootstrap.md. I'm new to this, explain each step before
-        you do it.
-        ```
-
-    === "omp"
-
-        ```text
-        Read .omp/AGENTS.md, then set up this machine by following .omp/docs/bootstrap.md.
-        I'm new to this, explain each step before you do it.
-        ```
-
-        omp needs no `install.py` step, because it reads the kit directly.
+    The agent downloads the kit and installs Git first if it is missing. After the Claude Code
+    wiring step it asks you to restart it once, so it sees the kit's skills and agents.
 
 The agent then walks you through Unity, the VRChat project launcher, Blender, the connection to
 Unity and the image tools. It stops only for things you must click or sign in to yourself.
