@@ -4,9 +4,9 @@ description: >-
   Make custom VRChat world props with image generation + image-to-3D (e.g. Tripo):
   grey-box at real dimensions, capture orthographic views, restyle the front with
   image-to-image, generate consistent multiview references, get human design approval,
-  then generate, import (GLB via glTFast), add lightmap UV2, scale and place correctly.
-  Use when no suitable existing asset is found and a furniture piece or hero prop needs
-  to be created from references.
+  then generate, clean and convert in Blender, pass the model gate, import and place correctly.
+  Use when no suitable existing asset is found and the object needs sculpting (animal, figure,
+  statue, stuffed soft goods, rock, food, plant, knot) or is a hero prop made from references.
 ---
 
 # Image-to-3D props for VRChat worlds
@@ -16,11 +16,13 @@ input with correct proportions gives much better results for furniture and hero 
 The blockout locks dimensions, image generation establishes style, and the 3D service
 reconstructs.
 
-For simple/organic props (a rock, a plant, a cushion) skip straight to step 4 with a single
-image or a text prompt — the full pipeline is for pieces where proportions and style matter.
+**When to use it** (routing rule: `.omp/agents/blender-modeler.md` "What you model, and what you
+never model"): anything that needs sculpting comes from here once `asset-finder` found nothing
+clean ([worldbuilding-assets](../worldbuilding-assets/SKILL.md)); hard-surface and turned objects
+go to `blender-modeler` instead.
 
-Before generating anything, check whether a suitable asset already exists — see
-[worldbuilding-assets](../worldbuilding-assets/SKILL.md).
+For simple organic props (a rock, a plant, a cushion) skip straight to step 4 with a single
+image or a text prompt; the full pipeline is for pieces where proportions and style matter.
 
 A plush or fumo of a character or avatar has its own pipeline:
 [fumo-plushie](../fumo-plushie/SKILL.md).
@@ -85,8 +87,9 @@ accept a charge without explicit authorization.
   Studio run: `studio_smartuv_run.py`; steps and costs in the fumo-plushie skill, step 4).
 
 Tripo also offers an official **DCC Bridge** that sends an already-generated Studio model to
-Unity or Blender. It transfers; it is not a generation API. It recognizes only the first
-launched editor instance — confirm the receiving project. Keep **Generate Colliders = false**.
+an editor. It transfers; it is not a generation API. Send to **Blender only** (§6): a model sent
+straight to Unity skips the model gate. It recognizes only the first launched instance, so
+confirm the receiver. Keep **Generate Colliders = false**.
 
 ### Running it: the `image-to-3d` tool
 
@@ -100,44 +103,55 @@ again. Reference images come from the `image-gen` / `image-edit` tools. Face lim
 modes constrain geometry, not final rigging quality. Avatar clothing needs fitting and skinning on
 a duplicate, not static lightmapping (`.omp/agents/blender-modeler.md` "Avatar work").
 
-## 6. Import into Unity
+## 6. Clean in Blender, pass the model gate, then import
 
-1. Import GLB with the project's installed **glTFast** workflow (FBX imports natively).
-   Drive the open Editor through the editor bridge, never scene YAML.
-2. **Check lightmap UV2.** Generated GLBs may lack it. For static lightmapped props without
-   UV2: duplicate the mesh, run `UnityEditor.Unwrapping.GenerateSecondaryUVSet(mesh)`, save
-   it as a `.asset`, and assign it to the MeshFilter. Verify a long unwrap actually
-   completed before retrying.
-   Better option for organic or multi-part props: author UV2 with xatlas in Blender and import with
-   Generate Lightmap UVs off. Messy topology: PyMeshLab cleanup, or AutoRemesher plus a texture
-   re-bake (trial tools, `.omp/docs/mesh-tools.md`).
-3. Confirm materials match the project's render pipeline and installed shaders; PBR maps
-   may need manual material setup. Magenta = shader/pipeline mismatch. A prop that won't be
-   lightmapped (moving, a pickup, or small with a UV2 that fails the audit) gets an
-   LV-compatible material (`<name>_LV.mat`; `.omp/skills/lightmap-allocation/SKILL.md` §1).
-4. GLB sub-asset textures can ship uncompressed — re-encode them as compressed Unity
-   texture assets before shipping (see
-   [vrchat-world-optimization](../vrchat-world-optimization/SKILL.md)).
-5. No MeshCollider and no prop colliders; strip any imported seat stations.
+The generated GLB never goes into Unity. In headless Blender (`blender-modeler` for cleanup,
+`blender-optimizer` for a heavy mesh):
+
+1. **Clean:** weld, close holes, fix inside-out patches, delete loose shells, flatten the base.
+   Messy topology: PyMeshLab cleanup, or AutoRemesher plus a texture re-bake (trial tools,
+   `.omp/docs/mesh-tools.md`).
+2. **Fix size, pivot and front in the file.** Generated models have centred pivots and an arbitrary
+   forward axis. At identity rotation, scale per axis to the blockout's dimensions (scaling after
+   rotation distorts the model), turn the front to Blender −Y, put the pivot at the base centre,
+   apply transforms.
+3. **UV2** for static lightmapped props: author it with xatlas in Blender (organic or multi-part
+   props) and import with Generate Lightmap UVs off, or leave it to the Unity path in step 7.
+4. **Joints:** add a `Joint_<name>` empty wherever the prop attaches to something.
+5. **Export** one FBX plus PNG textures with the kit's export call (`blender-modeler` "Export for
+   Unity"), write the sidecar `<stem>.model.json` and run `model_gate.py` on the export
+   (`.omp/skills/asset-import/SKILL.md` "Model gate").
+6. **Model gate:** the `asset-reviewer` judges the file; nothing is imported before its SHIP IT.
+   Generated meshes fail most on melted or fused limbs and faces, holes, inside-out patches and
+   blurry or light-baked textures. A failure cleanup cannot fix means regenerating from better
+   references (a paid run needs the user's spend approval again), never a scene workaround.
+7. **Import** after SHIP IT, through the editor bridge, by `asset-import` §1–§7:
+   - Static lightmapped prop without UV2: duplicate the mesh, run
+     `UnityEditor.Unwrapping.GenerateSecondaryUVSet(mesh)`, save it as a `.asset`, assign it to the
+     MeshFilter. Verify a long unwrap actually completed before retrying.
+   - Materials match the Built-in pipeline and the installed shaders; PBR maps may need manual
+     setup; magenta = shader or pipeline mismatch. A prop that won't be lightmapped (moving, a
+     pickup, or small with a UV2 that fails the audit) gets an LV-compatible material
+     (`<name>_LV.mat`; `.omp/skills/lightmap-allocation/SKILL.md` §1).
+   - Textures are compressed Unity texture assets
+     ([vrchat-world-optimization](../vrchat-world-optimization/SKILL.md)).
+   - No MeshCollider and no prop colliders; strip any imported seat stations.
 
 ## 7. Scale and place correctly
 
-Generated models usually have **centered pivots** and an arbitrary forward axis.
+Size, pivot and front are fixed in the file (§6), so in the scene:
 
-1. With the object at **identity rotation**, measure its renderer bounds.
-2. Compute **per-axis local scale** = target dimension / measured dimension. World-ratio scaling
-   after rotation distorts models.
-3. **Rotate last**, after scaling, to the desired facing.
-4. **Position** by bounds: seat the object so `bounds.min.y` sits on the floor (a centered
-   pivot placed at floor height sinks half the object; start at half-height and seat by the
-   bounds delta). Rounded bases may need a small sink after raycast seating.
-5. **Confirm the forward axis with a screenshot** from a known camera angle — generated
-   forward axes vary.
-6. Set appropriate static flags for unmoving props; after any lighting bake, bake
+1. **Never scale per axis.** Apply only the world's uniform factor (furniture ×1, other props ×k).
+2. **Rotate last**, to the desired facing.
+3. **Position** by bounds: seat the object so `bounds.min.y` sits on the floor. Rounded bases may
+   need a small sink after raycast seating.
+4. **Confirm the forward axis with a screenshot** from a known camera angle.
+5. Set appropriate static flags for unmoving props; after any lighting bake, bake
    reflection probes.
 
 ## 8. Review
 
-Get an independent visual review: composition after placement, final-render after
-lighting. A downloaded mesh is not yet a finished world prop. Report separately what was
-actually verified (references, approval, generation, download, import, UV2, placement).
+A downloaded mesh is not yet a finished world prop. The file passes the `asset-reviewer` (§6);
+the placed prop then passes the pipeline's stage reviewers (placement, then materials and
+lighting in the scene). Report separately what was actually verified (references, approval,
+generation, download, cleanup, model gate, import, UV2, placement).

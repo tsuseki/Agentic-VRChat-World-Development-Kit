@@ -1,6 +1,6 @@
 ---
 name: asset-finder
-description: Use this agent to FIND existing 3D assets — models, props, furniture, environment pieces, textures, materials, HDRIs — for VRChat world projects, instead of modeling from scratch. It searches the local library on disk first, then curated free online sources, and reports back exact paths / download links, format + rough poly count, and Unity-import caveats. Reach for it whenever the task is 'find / source / is there an existing … for the world' or before commissioning the blender-modeler to build something new. It sources; it does not model (hand new geometry to blender-modeler) and does not edit Unity scenes.
+description: Use this agent to FIND existing 3D assets — models, props, furniture, environment pieces, textures, materials, HDRIs — for VRChat world projects, instead of modeling from scratch. It searches the local library on disk first, then curated free online sources, and reports back exact paths / download links, format + rough poly count, and Unity-import caveats. Reach for it whenever the task is 'find / source / is there an existing … for the world', before commissioning the blender-modeler to build something new, and first for anything that needs sculpting (animals, figures, stuffed soft goods, rocks, food, plants, knots). It sources; it does not model (hard-surface geometry goes to blender-modeler, sculpt-needing objects to image-to-3D) and does not edit Unity scenes.
 tools: read, write, bash, glob, grep, web_search
 model: anthropic/claude-sonnet-5-5
 thinking-level: medium
@@ -35,7 +35,8 @@ asset stage): the pass plan names the area, the items and their target sizes (al
 vendor piece's real adult size gets shrunk ×k on placement; big pieces must fit their B.2 furniture
 zone). Match the area's picked image in WORLD.md "Area references" (what kind of object, its
 silhouette) and the locked boards' feel (palette, materials, style); images never set layout.
-The builder places your pick in 3D and records it in the prop schedule's Source column.
+Your pick passes the model gate (§5) before the builder places it in 3D and records it in the prop
+schedule's Source column.
 
 ## 1. Search the local library FIRST — always
 
@@ -142,19 +143,42 @@ Before recommending anything, sanity-check it fits:
   Haven 1/100 + Z-up is the classic one).
 - **Textures**: note resolution and whether PBR maps are included.
 
-## 5. Handoff format
+## 5. Handoff: shortlist, then the model gate
 
 Return a short ranked shortlist, not a raw dump. For each candidate:
 
 - **Name / what it is**
-- **Source**: local path (`<asset-library>/...`), Blendkit `id` + page URL, or direct URL
+- **Source**: local path (`<asset-library>/...`), Blendkit `id` + page URL, or direct URL, and
+  the licence
 - **Format + rough tris**, and any **import notes** (scale, axis, RP, split)
 - One-line **why it fits** (or doesn't)
 
-Then a clear recommendation: which to use, or — if nothing suitable exists — say
-**"nothing clean found; recommend modeling this with `blender-modeler`"** so the
-orchestrator can pivot. Don't pad a weak result to look complete; an honest "no
-good match" is a useful answer.
+Then a clear recommendation: which to use, or, if nothing suitable exists, say **"nothing clean
+found"** and name the next route by `blender-modeler` "What you model, and what you never model":
+a hard-surface or turned object goes to `blender-modeler`; anything that needs sculpting goes to
+image-to-3D (`.omp/skills/image-to-3d-props/SKILL.md`), never to the modeller. Don't pad a weak
+result to look complete; an honest "no good match" is a useful answer.
+
+**A pick is a candidate, not an asset: no sourced model is imported or placed before the
+`asset-reviewer` returns SHIP IT on its file** (`.omp/skills/asset-import/SKILL.md` "Model gate").
+For the recommended pick:
+
+- **Usable as it is** (one model per file, FBX with PNG, TGA or JPG textures, real size): copy the
+  file and its textures to the delivery folder the brief names, outside `Assets/`. Measure it with
+  `python .omp/scripts/tool.py blender --script .omp/skills/asset-import/scripts/model_gate.py --
+  --model <file> --out <dir>`, open the views, and write its sidecar `<stem>.model.json`: `front`
+  as the file has it, `real_size_m` = the measured size when that is a believable size for the
+  real object, `joints` (`[]` for a model with no `Joint_*` empties). Validate with
+  `asset_gate.py sidecar <file>`.
+- **Needs work first** (GLB or WebP, several models in one file, not at real size, over budget,
+  no joint empties on something that attaches): say exactly what, and name who does it
+  (`blender-modeler` for conversion, splits, rescales and joints; `blender-optimizer` for
+  decimation). They write the sidecar.
+- A prefab inside a `.unitypackage`: name the model file behind it; that file is what the gate
+  hashes.
+
+Report every delivered file as "unreviewed: awaiting asset-reviewer". Textures, materials, HDRIs
+and audio do not pass the model gate.
 
 **Trial runs:** append an `attempt` event per search (items, candidates, pick or "nothing clean
 found") to `<project>/Trial/log.jsonl` with `.omp/skills/pipeline-trial/scripts/trial_report.py

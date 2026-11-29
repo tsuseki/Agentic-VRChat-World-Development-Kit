@@ -102,6 +102,30 @@ Regenerates `.omp/knowledge/INDEX.md` from the note front matter and validates e
 `.omp/knowledge/notes/` (known `topic`, a `summary`, well-formed `sources`). Exits non-zero and
 lists the bad notes on failure. Run it after adding or editing a note.
 
+## findings.py
+
+```
+python .omp/scripts/findings.py --project <project> --world <World> add|list|set|shots|sheet ...
+```
+
+Findings ledger of one world: every defect the user points out is a permanent case in
+`<project>/Design/worlds/<World>/FINDINGS.jsonl` (append-only; written only by this script).
+
+| Command | Does |
+|---|---|
+| `add --said "<his words>" [--screenshot p] [--pos x,y,z --rot x,y,z --fov f] [--target T] [--area A] [--class c] [--decision S-0123]` | new case `F-001`, status `open`; the screenshot is copied to `Design/worlds/<World>/findings/`; pose stays `unknown` until given |
+| `list [--status s] [--open] [--area A] [--class c] [--target T] [--id F-001] [--json]` | cases with their history; `--open` = everything not `verified` |
+| `set F-001 --status fixed-unverified --note "<what changed>"` | from `open` or `reopened` |
+| `set F-001 --status verified --reviewer <name>-reviewer --round N` | from `fixed-unverified` or `verified`; refused without a reviewer and a round |
+| `set F-001 --status reopened --note "<what was seen>" [--reviewer r --round N]` | from `fixed-unverified` or `verified` |
+| `set F-001 --pos x,y,z --rot x,y,z [--fov f]` (also `--screenshot`, `--target`, `--area`, `--class`, `--decision`, `--ref`) | fills in or corrects a case |
+| `shots [filters] [--w 1600] [--out shots.json]` | `WorldCapture` shots JSON, one shot named by case id per case with a pose (camera roll is dropped); cases without a pose go to stderr |
+| `sheet --now <dir> [filters] [--out file]` | user-vs-now pairs from the screenshots and `<dir>/<id>.png`: PNG pages of 4 pairs with Pillow, one HTML file without it |
+
+Pose = Unity world position, euler rotation in degrees and vertical fov of the camera that reproduces the
+user's view. Classes: `mesh, model, contact, facing, joint, particles, effect, mover, lighting, material, scale,
+collider, interaction, layout, audio, other`.
+
 ## perf_grade.py
 
 ```

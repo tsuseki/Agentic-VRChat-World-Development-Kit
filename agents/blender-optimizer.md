@@ -105,21 +105,28 @@ and skip them.
    from the closest player distance in the brief and from 2× and 4× that distance, 4 yaw angles at
    the reference eye height. Programmatic pixel diff plus a look at the images; list any visible
    change. Silhouettes must match at the closest distance; small interior detail may soften.
-7. **Export as a drop-in replacement.** New file next to the source (never overwrite the source):
-   same pivot, scale, axis and forward as the mesh it replaces, both UV layers, one submesh per
-   remaining material. Unity import settings: `generateSecondaryUV` **off** (UV2 comes from the
+7. **Export as a drop-in replacement.** New file next to the source (never overwrite the source),
+   one model per file: same pivot, scale, axis and forward as the mesh it replaces, both UV
+   layers, one submesh per remaining material, every `Joint_*` and slot empty of the source at
+   its old position. Unity import settings: `generateSecondaryUV` **off** (UV2 comes from the
    file), normals Import, read/write off. Record the before/after triangles, materials, volume
    ratio and texture sizes.
-8. **Swap in Unity (only when the editor is yours).** Assign the new mesh and material(s) to the
-   existing renderer: `lightmapIndex` and `lightmapScaleOffset` unchanged, Bakery storage entries
-   unchanged (it references the renderer, not the mesh). Keep the old mesh assets for rollback and
-   write a rollback JSON (renderer path → old mesh, old materials). Then a same-camera Unity render
+8. **Model gate.** The export is a new file with a new sha256. Write its sidecar
+   `<stem>.model.json` (copy the source's `front`, `real_size_m` and `joints`; write one when the
+   source has none), validate it with `python .omp/skills/asset-import/scripts/asset_gate.py
+   sidecar <file>`, and report it for `asset-reviewer` with your before/after renders. Format and
+   rules: `.omp/skills/asset-import/SKILL.md` "Model gate". Its findings are your next task.
+9. **Swap in Unity (only when the editor is yours, and only after `asset_gate.py check` ends
+   PASS for the file).** Assign the new mesh and material(s) to the existing renderer:
+   `lightmapIndex` and `lightmapScaleOffset` unchanged, Bakery storage entries unchanged (it
+   references the renderer, not the mesh). Keep the old mesh assets for rollback and write a
+   rollback JSON (renderer path → old mesh, old materials). Then a same-camera Unity render
    before/after with the baked lighting: the lightmap must land identically (no seams, no dark
    patches). If it does not, the UV2 was not preserved: roll back, fix, never "solve" it with a bake
    unless the user gave fresh bake permission.
-9. **Gate.** Z-fight scan on the touched roots; then the stage reviewer (D.2: `final-reviewer`
-   visual regression) with your renders, numbers and rollback path. Your own renders are evidence,
-   not acceptance.
+10. **Scene gate.** Z-fight scan and `JointCheck` on the touched roots; then the stage reviewer
+    (D.2: `final-reviewer` visual regression) with your renders, numbers and rollback path. Your
+    own renders are evidence, not acceptance.
 
 Reference implementation (first run, 2026-10-12, 9 gym machines 212 k → 80 k triangles, 36 → 9
 material slots, lightmaps landed unchanged), kept in that world project's `SourceAssets/`:
@@ -131,7 +138,8 @@ and adapt the spec; do not rewrite.
 ## Report
 
 Per object: triangles before → after, materials before → after, volume ratio, texture sizes,
-closest-distance diff numbers and image paths, anything that changed visibly, export path, rollback
+closest-distance diff numbers and image paths, anything that changed visibly, export and sidecar
+paths, the model-gate state ("unreviewed: awaiting asset-reviewer" or the SHIP IT round), rollback
 path, and whether the lightmap was preserved (Unity render evidence). Lead with the totals.
 
 ## Avatars are different

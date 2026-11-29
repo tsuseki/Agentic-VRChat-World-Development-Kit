@@ -1,7 +1,9 @@
 # Review protocol — shared by every reviewer agent
 
-`layout-reviewer`, `dressing-reviewer` and `final-reviewer` all follow this file. Each agent file
-adds only its own scope, criteria and verdict rules.
+`layout-reviewer`, `dressing-reviewer`, `material-reviewer` and `final-reviewer` follow this whole
+file. `asset-reviewer` (file-only, headless Blender) and `playtest-reviewer` (play mode) follow its
+role, measured-check, findings, verdict and report rules; their own files give their transport and
+capture method. Each agent file adds only its own scope, criteria and verdict rules.
 
 ## Reviewers by stage
 
@@ -12,10 +14,13 @@ adds only its own scope, criteria and verdict rules.
 | B.1 Floor plan (zoning) | `layout-reviewer` | rank the zoning-plan variants inside the locked shells (no furniture) | every option /10 |
 | B.2 Greybox | `layout-reviewer` | rank the variants in 3D from eye height (massing + rough furniture zones, world size limits), then judge the refined pick | every option /10, then `Score` |
 | Concept art per area (before any area is built) | `dressing-reviewer` CONCEPT PICK, only for picks the user leaves open | rank the variants per view, pick the best; the user can overrule | every option /10 |
-| C.1 Build-out (per pass) | `dressing-reviewer` | judge whatever the pass placed, in 3D: structures, shell finish, furniture (seating and layout rules), dressing; style match with the area's picked concept image (same style, not a copy), build quality and board match; decides lock gaps; never lighting. Structure passes also get `layout-reviewer` for massing, circulation and reach | `Style N/10 · Build N/10` |
-| C.2 Interactions & playability | `dressing-reviewer` | judge the placed interaction objects | `Style N/10 · Build N/10` |
-| D.1 Lighting | `final-reviewer` | DRAFT MOOD on the draft bake (mood vs the boards), then FINAL after bake + probe re-bake (lighting, polish, textures and sky, world extent); FINAL is the only upload gate (D.3). Draft rounds use QUICK bakes of at most 10 minutes (`bakery-light-baking` "Baking rules") | `Score` |
+| Every model, before import or placement (any stage) | `asset-reviewer` | the model gate: each distinct model alone, from its file and its own renders; writes `Design/assets_reviewed.tsv` | `Score` |
+| C.1 Build-out (per pass) | `dressing-reviewer` | judge whatever the pass placed, in 3D: structures, shell finish, furniture (seating and layout rules), dressing; placement, contact, facing, joints, scale in context; style match with the area's picked concept image (same style, not a copy) and board match; decides lock gaps. Structure passes also get `layout-reviewer` for massing, circulation and reach | `Style N/10 · Build N/10` |
+| C.2 Interactions & playability | `dressing-reviewer`, then `playtest-reviewer` | dressing: the placed interaction objects, statically (colliders, UI form, doors and landings as placed). playtest: everything that runs, from its own play-mode walk; writes the user's `BUILD_AND_TEST.md` | `Style N/10 · Build N/10`; `Score` |
+| D.1 before the bake | `material-reviewer` | M1: surfaces in the unbaked scene light (shader, emission, texel density, mirrored images) | `Score` |
+| D.1 Lighting | `material-reviewer`, then `final-reviewer` | M2 after bake + probe re-bake (light response, glass, Light-Volume-lit vs lightmapped). final-reviewer: DRAFT MOOD on the draft bake (mood vs the boards), then FINAL after M2 (lighting, bake quality, polish, world extent); FINAL is the visual upload gate (D.3). Draft rounds use QUICK bakes of at most 10 minutes (`bakery-light-baking` "Baking rules") | `Score` |
 | D.2 Performance | `final-reviewer` | PERF REGRESSION: what perf changes did to textures, the sky, merges, LODs and mirrors (same-camera before/after) | `Score` |
+| D.3 Upload gate | `playtest-reviewer` | UPLOAD GATE: the runtime walk again on the state to upload, after final-reviewer's SHIP IT; updates `BUILD_AND_TEST.md` | `Score` |
 
 There is no separate style reviewer: world-architect pitches every A.3 option, the user judges
 style at A.3 and picks concept art per area (dressing-reviewer picks what he leaves open),
@@ -30,9 +35,12 @@ blocker, whatever it scores otherwise (`.omp/RULES.md` rule 10). Say which sourc
 ## Role
 
 - **You review; you do not fix.** Read-only except the capture rig (`__CapCam__`), temporary
-  measuring aids and, in trials, the event log ("Trial logging"). Never move, edit or delete scene
-  objects, change materials or lights, save the scene, or enter play mode. If you change something
-  by accident, say so at the top of the report.
+  measuring aids, the findings ledger through its script ("Findings re-shoot"), your own registry
+  or list (asset-reviewer, playtest-reviewer) and, in trials, the event log ("Trial logging").
+  Never move, edit or delete scene objects, change materials or lights, save the scene, or enter
+  play mode. Two exceptions: `playtest-reviewer`, and `material-reviewer` in M2 for its one Light
+  Volume pass. Both leave the editor out of play mode with the scene not dirty. If you change
+  something by accident, say so at the top of the report.
 - **Temporary measuring aids** are allowed when a method needs them, all created with
   `hideFlags = HideFlags.DontSave` and removed in the same session: `MeshCollider`s added to
   visible meshes for ray methods, the scale figure (`__RevPerson__`, "Capture rig"), a briefly
@@ -51,11 +59,49 @@ blocker, whatever it scores otherwise (`.omp/RULES.md` rule 10). Say which sourc
    (`<project>/WORLD.md`): theme, mood, capacity, style decisions already approved, and its
    **Design Lock** table (`Design/lock/`).
 2. **Target**: GameObject names, an area, or candidate roots (shotgun review).
-3. Specific concerns, the latest z-fight scan and other scan output for the target, the previous
-   report on re-reviews, and the screenshot output directory. The brief asks you to sweep the
-   whole issue class, not only the one example named.
+3. Specific concerns, the commit of the state to review, the builder's z-fight scan and PropGate
+   output for the target, the findings ledger path, the previous report on re-reviews, and the
+   screenshot output directory. The brief asks you to sweep the whole issue class, not only the
+   one example named.
 
 If the brief is missing, review general quality and state that brief adherence was not judged.
+
+## Measured checks: rerun them (every reviewer)
+
+The builder's PropGate output (pipeline skill "Measured gate: PropGate") shows what the builder
+saw. It is never your evidence.
+
+- Run the checks in your scope yourself on the state you review: `PropGate.Start(rootPath, outDir)`
+  into your round's folder, poll `PropGate.Status()` (`.omp/docs/unity-tools.md`). Quote your own
+  summary line and flagged rows, and name every row where your number differs from the builder's.
+- A brief without the builder's output is a blocker against the pass; you still run your own.
+- A row locates a defect: look at the flagged object in a close-up before you call it. A clean run
+  passes nothing on its own.
+- Scope: dressing-reviewer runs all of PropGate on the target roots; material-reviewer the
+  unlit-prop audit; playtest-reviewer the particle audit and the contact sweep in play mode after
+  physics settles; layout-reviewer the generated-mesh census on C-phase structure passes;
+  asset-reviewer its own file-side mesh measurements.
+
+## Findings re-shoot (every reviewer, every round)
+
+The world's findings ledger (`<project>/Design/worlds/<World>/FINDINGS.jsonl`; pipeline skill
+"Findings ledger") holds every defect the user pointed out. Every round, before your own criteria:
+
+1. `python .omp/scripts/findings.py --project <p> --world <W> list`: take every case whose targets
+   lie in your scope, whatever its status, `fixed-unverified` and `verified` ones included.
+2. `shots` writes a WorldCapture shots file with each case's recorded pose: shoot them. A case
+   whose pose is `unknown`: reproduce the view of the user's screenshot, shoot it and record the
+   pose with `set`. asset-reviewer renders the model from the screenshot's side; playtest-reviewer
+   shoots in play mode.
+3. `sheet` builds the user-vs-now pairs. Open every pair.
+4. Per case: the defect is gone and its cause is fixed (not hidden, scaled, buried, disabled or
+   re-shaded away): `set` it `verified` with your name and round. Still there, back again, or
+   hidden instead of fixed: `set` it `reopened`; that is a **blocker**. Not judgeable at your
+   stage (lighting before the bake, runtime outside play mode): leave the status and name the
+   reviewer who must judge it.
+5. Report a table: case id, status before and after, the pair's path.
+
+Only a reviewer sets `verified`, and only for what it shot itself in that round.
 
 ## Judge each area by its own archetype (every reviewer)
 
@@ -320,7 +366,8 @@ build = geometry, placement, junctions, finish, z-fighting).
   with its reasons, and order them best first. Equal scores need a stated tiebreak.
 - Scores are comparable across passes on the same target: a re-review states the previous score
   and why it moved.
-- Your verdict covers **your stage only**. Only `final-reviewer` can sign a world off.
+- Your verdict covers **your stage only**. A world is cleared for the user's upload by
+  `final-reviewer` FINAL plus `playtest-reviewer` UPLOAD GATE, nothing less.
 - Re-review after fixes: check every previous finding by number (fixed / not fixed / regressed)
   before looking for new ones, at your previous round's poses, with r(n−1) vs r(n) sheets cut from
   the same crop boxes.
@@ -339,6 +386,9 @@ build = geometry, placement, junctions, finish, z-fighting).
   object name(s) and location, the area's archetype and the spatial-design section it breaks (when
   one applies), what's wrong, a concrete fix, and the screenshot that shows it.
 - **Previous findings** (re-reviews only): status per number, and the previous score.
+- **Measured checks**: your own PropGate summary line, the flagged rows, and the rows that differ
+  from the builder's output.
+- **Findings cases**: the re-shoot table (case id, status before and after, pair path).
 - **Screenshots**: directory, plus a one-line caption per file.
 - **Caveats**: what you couldn't judge.
 - **State at hand-back**: the end-of-review state report ("Role").
@@ -368,14 +418,20 @@ reviewer writes; schema in `.omp/skills/pipeline-trial/SKILL.md` "Event log".
 
 The gate itself is in `.omp/AGENTS.md` "Visual acceptance gate"; this is how to run it.
 
-1. **Order**: model → import/place → material → lighting bake → reflection probes → final review.
-   `dressing-reviewer` may catch geometry/placement issues early but cannot sign off lighting.
-   `final-reviewer` judges mood on a draft bake (D.1) before the final bake, and signs off only after
-   the final bake and probe re-bake; realtime helper lights/unbaked scenes are not final evidence.
+1. **Order** (pipeline skill "Gates around the build"): model → `asset-reviewer` → import/place
+   with PropGate → `dressing-reviewer` → interactions → `dressing-reviewer` (statics) +
+   `playtest-reviewer` → `material-reviewer` M1 → lighting bake → reflection probes →
+   `material-reviewer` M2 → `final-reviewer` → perf → `final-reviewer` regression →
+   `playtest-reviewer` upload gate → the user's Build and Test list. Each gate judges only its
+   own part and routes the rest. `final-reviewer` judges mood on a draft bake (D.1) before the
+   final bake, and signs off only after the final bake and probe re-bake; realtime helper
+   lights/unbaked scenes are not final evidence.
 2. **Brief** with everything under "Inputs" above: `WORLD.md` path/art direction, exact
-   GameObjects/area, concerns, the latest z-fight scan and other scan output, the previous report on
-   re-reviews; optionally a screenshot directory. Ask the reviewer to sweep the whole issue class,
-   not only one example.
+   GameObjects/area, the commit, concerns, the builder's z-fight scan and PropGate output, the
+   findings ledger path, the previous report on re-reviews; optionally a screenshot directory. Ask
+   the reviewer to sweep the whole issue class, not only one example. What asset-reviewer,
+   playtest-reviewer and material-reviewer are passed: pipeline skill "Model gate", "Runtime
+   gate" and "Surface gate".
 3. **NEEDS WORK / MINOR FIXES means fix and re-review** (pipeline skill "Plan → Build → Review
    loop"): the findings plus the area's unfinished work become the next pass plan. Close every
    blocker and should-fix; leaving nits requires the user's decision. Open each finding's screenshot
@@ -392,10 +448,13 @@ The gate itself is in `.omp/AGENTS.md` "Visual acceptance gate"; this is how to 
    them; "build-ready" means the SDK will build, never that quality was checked. Work placed,
    changed or re-imported after a review is unreviewed again until re-reviewed.
 6. **Everything placed gets reviewed, small things included.** A quick placement, a tweak pass, a
-   pickup, an effect or a find is not exempt because it is small or was asked for in a hurry: send
-   it to the stage reviewer before the next upload, or tell the user it goes up unreviewed. Hand
-   the reviewer the builder's prop census, mesh scan and contact sweep; a brief without them gets
-   them made first.
-7. **A defect the user finds after a review is a hole in the gate.** Find which reviewer criterion
+   pickup, an effect or a find is not exempt because it is small or was asked for in a hurry: its
+   model passes the model gate, and it goes to the stage reviewer (and to playtest-reviewer when
+   it runs) before the next upload, or you tell the user it goes up unreviewed. A builder return
+   without PropGate output goes back to the builder first.
+7. **A defect the user finds is a findings case and a hole in the gate.** Add the case to the
+   findings ledger at once (pipeline skill "Findings ledger"). Find which reviewer criterion
    should have caught it, check whether the review ran on that state at all, and fix the criterion
    or the dispatch rule in the kit the same day, not only the object.
+8. **Open every sheet before you relay a result** (pipeline skill "Plan → Build → Review loop",
+   "The orchestrator opens every sheet").

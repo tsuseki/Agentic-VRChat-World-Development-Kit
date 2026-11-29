@@ -15,9 +15,19 @@ Covered elsewhere, not repeated here:
 - Emissive fixtures in a bake (light meshes, spill vs fixture glow, SSS): `.omp/skills/bakery-light-baking/SKILL.md`.
 - Fog density vs far clip, skybox backdrops, z-fight separation: `.omp/skills/clip-planes/SKILL.md`.
 
-Stages (`.omp/skills/world-pipeline/SKILL.md`): C.1 Build-out applies §1–§2 to shell finish, placed
-furniture and dressing; D.1 re-judges metals, glass and emitters after the bake and probe re-bake; D.2
-texture-memory changes follow texture-decisions.md and still need §4.
+Who applies and who reviews (`.omp/skills/world-pipeline/SKILL.md`):
+
+| When | Who | What |
+|---|---|---|
+| Before import | `asset-reviewer` | a model's materials and textures on the model alone |
+| C.1 Build-out | the builder | §1–§2 on shell finish, placed furniture and dressing, then §4 |
+| C.1, C.2 | `dressing-reviewer` | only whether the right material is on it per the board |
+| After the dressing SHIP IT, before the bake | `material-reviewer` M1 | shader, culling, emission, texel density, tiling, mirrored images, values per class |
+| After the bake and probe re-bake, before `final-reviewer` | `material-reviewer` M2 | light response, metals, glass, lamp fixtures, lightmapped against Light-Volume-lit neighbours, water |
+| D.2 texture-memory changes | `final-reviewer` PERF REGRESSION | reductions per texture-decisions.md, with §4 pairs |
+
+A material, shader or texture changed after a `material-reviewer` SHIP IT is unreviewed again. A
+change to albedo, emission or reception after the bake needs a re-bake and probes, then M2.
 
 ## 1. Decisions in order
 
@@ -53,11 +63,12 @@ texture-memory changes follow texture-decisions.md and still need §4.
    bright source).
 7. **Runtime state.** If Udon or a toggle changes the look through MaterialPropertyBlocks, plan block
    ownership, submeshes and keywords now (§2 E). A bake sees only the material assets.
-8. **Verify** per §4, then the stage reviewer.
+8. **Verify** per §4, then `material-reviewer` (table above).
 
 ## 2. Trap checklist
 
-The builder checks every row that applies to the pass; the reviewer can verify each "Rule / pass".
+The builder checks every row that applies to the pass; `material-reviewer` verifies each "Rule / pass"
+(`.omp/agents/material-reviewer.md` holds the review thresholds).
 
 ### A. Asset choice: swap, don't tune
 | Trap | Rule / pass |
@@ -162,6 +173,6 @@ For "looks wrong" or "my edit does nothing", cheapest exonerating check first:
   Trilinear, mips, compressed; `WorldAudit.Run` flags uncompressed scene textures); mesh/texture
   pairing; metallic > 0.6 with low albedo; `HasPropertyBlock()` owners; `_EMISSION` and GI flags on
   every emitter.
-- Then the stage reviewer with the before/after pairs and the §2 rows applied: `dressing-reviewer`
-  in C.1, `final-reviewer` in D.1/D.2.
+- Then hand `material-reviewer` the before/after pairs, the §2 rows applied and the `UnlitPropAudit`
+  output for the touched roots.
 - A new trap becomes a knowledge note per `.omp/knowledge/README.md`, and a row here.

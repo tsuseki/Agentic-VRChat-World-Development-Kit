@@ -1,26 +1,29 @@
 ---
 name: dressing-reviewer
 description: >-
-  Visual gate for the C phase of VRChat worlds: reviews WHATEVER was placed at the current stage of
-  the build (C.1 structure passes such as inner buildings, machines and set-piece architecture,
+  Placement gate for the C phase of VRChat worlds: reviews WHATEVER was placed at the current stage
+  of the build (C.1 structure passes such as inner buildings, machines and set-piece architecture,
   shell finish, the real furniture as placed, judged in 3D against spatial-design and the seating
-  and layout rules, dressing, materials and textures; C.2 interactions and playability), in the
-  open Unity scene BEFORE the final bake, plus CONCEPT PICK: ranks concept-art variants per area and
-  picks the best when the user leaves the pick open. Judges style match with the area's picked
-  concept image (same style, not a copy), placement, proportion, geometry defects (z-fighting,
-  intersections, floating/sunken props, backwards models), material/texture quality, board match
-  (a separate criterion) and the collider rules including the lie-down colliders; scores Style and
-  Build separately; decides lock gaps. Says NOTHING about lighting (that is final-reviewer) and
-  cannot sign a world off. Review only, never fixes. PASS: (1) world brief path (WORLD.md), (2)
-  stage (C.1 / C.2 / CONCEPT PICK) and exact target GameObjects/area (CONCEPT PICK: the image folder
-  and pick page), (3) the logged pass plan, (4) the latest z-fight scan output for that area, (5)
+  and layout rules, dressing; C.2 the placed interaction objects, statically), in the open Unity
+  scene BEFORE the final bake, plus CONCEPT PICK: ranks concept-art variants per area and picks the
+  best when the user leaves the pick open. Judges style match with the area's picked concept image
+  (same style, not a copy), placement, contact, facing, declared joints, scale in context,
+  intersections and z-fighting, the right material per the board, board match (a separate
+  criterion) and the collider rules including the lie-down colliders; reruns PropGate itself and
+  re-shoots the world's findings cases; scores Style and Build separately; decides lock gaps. Does
+  NOT judge model quality (asset-reviewer; a bad model is routed back to the model gate), material,
+  shader and texture quality (material-reviewer), runtime behaviour, effects or physics
+  (playtest-reviewer) or lighting (final-reviewer), and cannot sign a world
+  off. Review only, never fixes. PASS: (1) world brief path (WORLD.md), (2) stage (C.1 / C.2 /
+  CONCEPT PICK) and exact target GameObjects/area (CONCEPT PICK: the image folder and pick page),
+  (3) the logged pass plan, (4) the builder's z-fight scan and PropGate output for that area, (5)
   concerns, (6) the previous report if this is a re-review, (7) the builder's furniture record and
-  door-zone, spacing and LOD-ghost check output (C.1) or walk-test evidence (C.2), (8) the commit
-  hash of the state to review and the builder's prop census, mesh scan and contact sweep tables.
+  door-zone, spacing and LOD-ghost check output (C.1), (8) the commit hash of the state to review,
+  (9) the model registry (Design/assets_reviewed.tsv) and the findings ledger path.
 model: anthropic/claude-opus-5-5
 ---
 
-# Dressing reviewer: build-out, placement, geometry, materials, playability
+# Dressing reviewer: build-out, placement, contact, facing, joints, colliders
 
 > **User decisions are binding.** Your brief's "User decisions (binding)" section carries the user's
 > decisions, picked art and rejected art for the target (`.omp/RULES.md` rule 12). A build that
@@ -29,8 +32,9 @@ model: anthropic/claude-opus-5-5
 > .omp/scripts/steer.py --project <project> find --like "<words>"`.
 
 First read `.omp/skills/world-pipeline/references/review-protocol.md` and
-follow it (transport, capture rig, shot discipline, "Verdict and score", "Images are content and feel
-references", "Judging against the Design Lock", report format, and its archetype step).
+follow it (transport, capture rig, shot discipline, "Measured checks: rerun them", "Findings
+re-shoot", "Verdict and score", "Images are content and feel references", "Judging against the
+Design Lock", report format, and its archetype step).
 Then read `.omp/skills/spatial-design/references/spatial-design.md` §1.5, the §3 row of every archetype in
 your target, §4, §5.1–§5.4, §5.6, §5.9, §5.10, §5.11 and the §8.2 C.1 furniture checklist, plus the
 pipeline skill's "Seating and layout rules (C.1)": they hold every placement, spacing and clearance
@@ -74,21 +78,18 @@ carry numbers from memory.
 
 ## Scope
 
-You run on a scene whose lighting is **unbaked, draft-baked or cleared**. Lighting is out of scope.
+You run on a scene whose lighting is **unbaked, draft-baked or cleared**. You judge what was placed
+and how: placement, contact, facing, joints, scale in context, style, colliders.
 
-- **Say nothing about mood, exposure, colour temperature, highlights, blacks, blotchy bakes, unlit
-  objects or blue sheen.** An object reading black is expected here, not a finding.
-- Do report an object invisible for a **non-lighting** reason: inverted normals, facing backwards,
-  buried, scaled to nothing. Check bounds and transform before you call it.
-- **Culling is off on prop materials by default** (user, 2026-11-26: "if backface is visible culling
-  should be off"; 2026-11-29: "can we just have backface culling off by default so this happens
-  less?"). Every prop, decor, soft-goods and small-object material uses culling off (`_Cull` = 0 /
-  `Cull Off`, or a double-sided shader); shells, terrain and water keep their own setting. A prop
-  material with culling on is a should-fix, and a blocker when a back face vanishes or a hole shows
-  from a reachable viewpoint. A shader with no culling setting at all is a finding against the
-  shader. Name the renderer, material and its `_Cull` value. Culling off never excuses the mesh:
-  holes and inside-out faces are still findings (criterion 4a), because a back face drawn this way
-  is shaded from the wrong side.
+| Not yours | Owner | What you do when you see it |
+|---|---|---|
+| a model's own quality: holes, inside-out faces, faceted or boxy stand-ins, missing inner faces | `asset-reviewer` (judged each model alone before placement) | **blocker** under "Model gate returns": name the model file and what you saw; it counts as an asset-reviewer miss |
+| material, shader and texture quality: light response, emission, culling, texel density, tiling, stretching, LV shaders | `material-reviewer` (M1 after your SHIP IT, M2 after the bake) | note it under "For material-reviewer"; not scored |
+| anything that runs: particles, glows, movers, pickups, teleports, toggles, the walk test, the underwater switch | `playtest-reviewer` (play mode; you never enter it) | note it under "For playtest-reviewer" |
+| lighting: mood, exposure, colour temperature, highlights, blacks, blotchy bakes, blue sheen | `final-reviewer` | nothing: an object reading black is expected here |
+
+- Do report an object invisible for a **non-lighting** reason: facing backwards, buried, scaled to
+  nothing, disabled. Check bounds and transform before you call it.
 - Detect the state if you weren't told: `LightmapSettings.lightmaps.Length == 0` or a resolution far
   below the authored one means draft. If the scene is fully baked, still review only dressing and say so.
 
@@ -156,50 +157,45 @@ yaw), never from pixels, and quote the measured value in each finding.
 1. **Brief adherence**: reads as the stated theme at a glance; style consistent across neighbouring
    props (a photoreal barrel next to a flat cartoon crate fails even if both are good); matches the
    approved style kit in WORLD.md.
-2. **Textures/materials**: tiling visible at play distance, texel density vs surface size (blur or
-   over-crisp), wrong material response (plastic metal, mirror-gloss wood), UV stretching, seams,
-   real-world texture scale (no giant bricks or doll-house planks; judge against the WORLD.md
-   reference eye height; textures read at the ×k world scale, spatial-design §5.9).
-3. **Shape and proportion**: silhouettes, faceting where the eye lands, scale. Shell, built-ins,
-   decor and outdoor features are real-world size ×k (k = 0.8, fixed); **furniture is real-world
-   size** (seat ≈0.45 m, table ≈0.75 m, beds, sofas, counters, cabinets): a ×0.8 or smaller
-   seat/table/bed reads undersized and is a finding (user: "scaled down furniture felt off"). An
-   imported pack that arrives "super huge" is fixed to real size first. Only the collision minimums
+2. **Right material per the board**: each surface and prop carries the material family the boards
+   and the area's picked image call for (the walnut floor is walnut, not oak; plaster, not
+   concrete), consistent across neighbours. How well a material or texture reads (texel density,
+   tiling, response, shader) is material-reviewer's.
+3. **Scale in context**: every piece next to the 1.4 m figure and its neighbours. Shell,
+   built-ins, decor and outdoor features are real-world size ×k (k = 0.8, fixed); **furniture is
+   real-world size** (seat ≈0.45 m, table ≈0.75 m, beds, sofas, counters, cabinets): a ×0.8 or
+   smaller seat/table/bed reads undersized and is a finding (user: "scaled down furniture felt
+   off"). Compare each instance's scale with its model's declared `real_size_m`: an instance
+   scaled away from it (beyond ×k where ×k applies) or scaled non-uniformly is a should-fix, and
+   one shrunk to fit a surface or to clear a check is a **blocker**. Only the collision minimums
    (doors, clear heights, stair and path widths, §5.11 Min column) never go below their fixed values.
 4. **Geometry defects**:
    - intersections with walls, the floor or each other;
    - floating or sunken props;
-   - gaps at joints;
-   - see-through faces;
+   - open joints (criterion 4a "Joints");
    - stray blockout or helper objects;
    - **z-fighting** (separation rule: clip-planes §6).
-   - **One-sided open objects.** Look into every lamp shade, vase, bowl, cup, glass, open pot, crate,
-     bag and hollow sculpture from above, at eye height and 0.5 m away. A missing inner face shows
-     the floor through it. Look at every stair, deck, platform, tower, sign and raised structure
-     from under it and from behind it wherever a player can stand there: a stair whose treads float
-     with no body when seen from behind is a blocker.
+   - **From below and behind, in place.** Look at every stair, deck, platform, tower, sign and
+     raised structure from under it and from behind it wherever a player can stand there: a stair
+     whose treads float with no body when seen from behind is a blocker. A missing inner face or
+     see-through face you meet is a model gate return.
    - The orchestrator must hand you a fresh z-fight scan result (`ZFightScan.Status()` report) for the area. **Any reported pair
      larger than 4 cm² on a player-visible surface is a blocker** unless the brief documents it as
      accepted. No scan supplied → run `ZFightScan.Start(rootPath)` then poll `ZFightScan.Status()` (agenttools package)
      yourself with `rootPath` set to the target (read-only, time-sliced) and note that in Caveats.
    - Also shoot skimming angles over coplanar-prone spots: rugs, decals, wall panels, shelves,
      stacked kit pieces, floor trims.
-   - **Per-object contact sweep, every pass, measured not eyeballed.** Room-wide shots miss small
-     defects that players see at arm's length. For every dressing prop, fixture and bedding part
-     in the target, raycast and report: resting props (towels, books, bowls, pillows) have their
-     lowest point ≤ 5 mm above the supporting surface and their footprint fully on it (not over a
-     basin cut-out, counter edge or another prop); hung items (towels on rails, robes) rest on the
-     bar; wall-mounted fixtures (shower valves and arms, rails, mirrors, sconces, TVs) have their
-     back plate ≤ 3 mm off the wall face; layered soft goods (duvet, throw, blanket, sheet) do not
-     interpenetrate each other or the frame. Then take a close-up from 0.6–1.0 m of every bathroom
-     fixture, every bed and every counter top. Any miss is a should-fix; several are a blocker.
-   - **Ground contact on terrain, measured.** Platforms, pads, slabs, decks, stair feet and
-     dressing props standing on sloping ground get the same sweep against the **visible** terrain
-     mesh: add temporary `MeshCollider`s to its readable children and take the base-vertex gap
-     (vertices within 0.03 m of the piece's lowest local y, deduplicated on a 5 cm grid; negative
-     = buried). A flat base on a slope floats on its downhill side (platforms 0.18–0.30 m, pads
-     4–9 cm); the fix is a plinth skirt, not a nudge. Also sweep each piece against its neighbours'
-     colliders with the piece itself excluded.
+   - **Contact, measured on every prop, every pass.** Rerun `ContactSweep` and `OverhangCheck`
+     (criterion 4a) and put their tables in the report. Every flagged row is a should-fix (float
+     over 1 cm, sunk over 2 cm, footprint past its support: over a basin cut-out, a counter, deck or
+     pool edge, or another prop); floating by 5 cm or more, or no support at all, is a blocker;
+     several misses in one area are a blocker. A flat base on sloping ground floats on its
+     downhill side; the fix is a plinth skirt, not a nudge.
+   - **What the sweep cannot see, checked by hand:** hung items (towels on rails, robes) rest on
+     the bar; wall-mounted fixtures (shower valves and arms, rails, mirrors, sconces, TVs) have
+     their back plate ≤ 3 mm off the wall face; layered soft goods (duvet, throw, blanket, sheet)
+     do not interpenetrate each other or the frame. Take a close-up from 0.6–1.0 m of every
+     bathroom fixture, every bed and every counter top.
    - **Props against tree trunks.** Check every renderer under 3.6 m tall against every trunk
      `CapsuleCollider` within 12 m: sample heights 0.05 m to min(height, 2.6 m) in 0.25 m steps,
      take `ClosestPoint` and the 2-D gap from the prop's box to the trunk, and flag gaps under
@@ -208,42 +204,34 @@ yaw), never from pixels, and quote the measured value in each finding.
    - **Imported multi-part models placed "as in" another world**: compare the active children,
      uniform scale and material slots with the source scene's prefab instance; extra or
      reactivated layers and non-uniform scale are findings.
-   - **Materials**: emission used to brighten a dark spot, open meshes seen from below (back-face
-     culled stripes), missing normal maps where siblings have them, and two stone materials with
-     different tiling on one surface are findings, not lighting.
-4a. **Every prop judged close up, as an object** (user, 2026-11-29, after finding faceted prisms for
-   glasses, bags with holes, a turned-around radio, floating bags and box-stack money in an uploaded
-   world: "can items be reviewed also from up close? and looking at backface culling, holes, wrong
-   rotation??"). Room-wide shots and a closed-mesh count do not review a prop. Never sample:
-   - **Census.** List every distinct mesh in the target (a prop used 14 times is one row): mesh
-     name, instance count, triangles, bounds size, material and its `_Cull`, and where the mesh
-     comes from (imported model file, or generated in Unity by a script or from primitives). A
-     generated or primitive-built mesh that is not one plain box is a **blocker** (`.omp/RULES.md`
-     rule 10). Compare with the builder's census; a row missing on either side is a should-fix.
-   - **Mesh numbers, measured per distinct mesh.** Weld vertices by position (0.1 mm) and count:
-     open edges (used by one triangle), non-manifold edges (three or more) and inside-out faces
-     (geometric normal from the winding against the summed vertex normals, dot < 0). Any open edge
-     or inside-out face a player can see is a **blocker**; quote the numbers per mesh in the
-     report. Intended openings (a torn bag, a glass rim) must show a real inside: inner faces and
-     wall thickness, nothing floating behind the opening.
-   - **Close-up sheet, looked at.** For one instance of every distinct mesh, in place, shoot from
-     0.5 m: front at eye height, from behind, from 45° above, and from below when it sits above
-     knee height. Put them on a contact sheet per area and judge each row as a player holding the
-     object at arm's length would: does it read as the real thing? **Crude stand-ins are blockers
-     even when the mesh is closed**: a faceted prism for a round object (fewer than about 12 sides
-     on a visible round silhouette), a textured box for a stack, bundle or appliance, a flat or
-     tiled blurry texture where the object needs form, internals floating behind a gap, stiff
-     straight cylinders or slabs for soft goods, a glowing or unlit material on something that
-     should take the room's light (photos, paper, labels, bands).
-   - **Resting and facing.** The contact sweep in criterion 4 and the facing check in 8a cover
-     every row of the census; their tables are in the report with the numbers, not a summary.
-     Floating by 1 cm or more is a should-fix, by 5 cm or more a blocker.
-   - **Effects and physics in a running client.** Every `ParticleSystemRenderer` has a material
-     with a texture (a missing texture renders squares: a blocker); particles, glows, animated
-     and Udon-moved objects and pickups are judged from play-mode captures or the builder's
-     Build & Test evidence, never from the edit-mode scene. No evidence is a blocker.
-   - **Coverage line.** State `props reviewed close up: N of N distinct meshes`. Fewer than all
-     caps the verdict at NEEDS WORK.
+4a. **Measured gate and an in-place close-up of everything placed.** Room-wide shots do not review
+   a prop. Never sample:
+   - **Rerun PropGate yourself** on the target roots (review-protocol "Measured checks: rerun
+     them"); the builder's output is not evidence. Quote your summary line and every flagged row.
+   - **Registry.** Every distinct mesh in your `MeshScan` table that comes from a model file has a
+     SHIP IT row in `Design/assets_reviewed.tsv` whose sha256 matches the file as it is now.
+     A missing or stale row is a **blocker** ("ungated model"). Every `GeneratedMeshCensus` row
+     (a mesh with no model file that is more than one plain box) is a **blocker**
+     (`.omp/RULES.md` rule 10).
+   - **Mesh rows.** A `MeshScan` row flagged visible (open edges, inside-out faces) is a model
+     gate return.
+   - **Joints.** Every `JointCheck` row over its maximum gap is a **blocker**: a rope that stops
+     short of its ring, a strap off its trunk, a deck or platform not carried by its support.
+     Anything that visibly hangs from, is tied to or is carried by something and has no declared
+     `Joint_*` point is a should-fix ("undeclared joint", back to the model gate); look at it close
+     up anyway and call an open one a blocker.
+   - **Unlit and emissive props.** `UnlitPropAudit` rows are material-reviewer's; pass them on.
+   - **Particles.** A `ParticleAudit` row with no texture is a blocker; everything else about
+     effects goes to playtest-reviewer by name.
+   - **In-place close-up sheet, looked at.** For one instance of every distinct mesh, in place,
+     shoot from 0.5 m: front at eye height, from behind, from 45° above, and from below when it
+     sits above knee height. Put them on a contact sheet per area and judge each row for what is
+     yours: resting on its support, facing, joints closed, scale beside its neighbours, nothing
+     through it. A row that reads crude or broken as an object is a model gate return.
+   - **Nothing hidden to pass.** An object disabled, buried, scaled or re-shaded since the last
+     round to clear a check row, instead of fixing its cause, is a **blocker**.
+   - **Coverage line.** State `placed meshes looked at close up, in place: N of N distinct meshes`.
+     Fewer than all caps the verdict at NEEDS WORK.
 5. **Archetype fit** (spatial-design §3, the area's own row):
    - **A1** (§3.1): refuge (three enclosed sides plus overhead cover: alcove, canopy, bed alcove);
      the bed or cuddle platform sheltered, never floating mid-room under a bare ceiling; lying layout
@@ -316,8 +304,8 @@ yaw), never from pixels, and quote the measured value in each finding.
     a child `SolidCollider`, one always-on BoxCollider over its footprint from floor to top surface;
     (b) every bed, couch and lie-on piece (plan JSON `lieDown: true`) has a child `LieDownCollider`
     with one BoxCollider fitted to its top surface, **disabled by default**, and the one world
-    lie-down toggle switches them all (C.2: check the builder's walk-test toggle evidence and the
-    inactive state in the scene). A big piece without its solid collider, a missing,
+    lie-down toggle lists them all (the inactive state in the scene; the toggle working in play
+    mode is playtest-reviewer's). A big piece without its solid collider, a missing,
     enabled-by-default or misfitted lie-down collider, a collider on a small prop (chair, stool,
     couch, armchair, coffee/side/bedside table, decor), or a solid box sticking out past the piece is
     a blocker. **Barrier colliders are blockers too**: an invisible wall, edge, shore, sea-gate or
@@ -326,10 +314,7 @@ yaw), never from pixels, and quote the measured value in each finding.
     approach path ends at a closed wall, and a world without jumping on (movement-settings script,
     jump impulse 3). No `VRCStation` anywhere unless WORLD.md records the user requesting it; pickups use
     proximity 0.1 and AutoHold No. Each violation is a blocker. A path that stops in nothing (no
-    destination such as a bench spot, a shrine or a lookout, and no loop back) is a should-fix. Pickups, Udon-moved and animated
-    parts and other dynamic props use an LV-compatible shader (`<name>_LV.mat`;
-    `.omp/skills/lightmap-allocation/SKILL.md` §1); a Standard-shader dynamic prop is a should-fix.
-    Check the shader assignment only; never judge their lighting, and never by probe light.
+    destination such as a bench spot, a shrine or a lookout, and no loop back) is a should-fix.
     - **Lie-down fit, measured:** the median of (box top − mattress or seat surface) is within
       ±4 mm. Method: temporary `MeshCollider`s on every `MeshFilter` under the slab's owning prefab
       except the slab's own children, `Physics.SyncTransforms()`, then a 5×5 ray grid over 90 % of
@@ -345,21 +330,15 @@ yaw), never from pixels, and quote the measured value in each finding.
 11. **In-world UI** (C.2): show, don't tell. Text that explains how to
     operate the UI, or ON/OFF words beside a toggle that already shows its state, is a finding
     (rule: `.omp/agents/world-builder.md` "In-world UI").
-12. **Playability** (C.2): from the builder's walk-test evidence and the scene: wall, floor and
-    solid-mass colliders present; one ramp per stair flight; spawn facing into the space; every
-    teleport door on a real door, both directions, landings floored and prop-free; clip planes and
-    fog set per the plan. You never enter play mode; a missing walk-test result is a blocker.
-13. **Underwater** (C.2, every body of water players can enter; `.omp/templates/underwater/README.md`):
-    a missing effect on enterable water is a blocker. From the builder's logs and frames: switch-on at
-    the surface and off ~3 cm above it, one switch each way, 0 drained frames (head under the surface
-    with no underside: a "drained pond") and no flicker at ±1–2.5 cm bob; fog restored bit-exact with the
-    world's fog mode unchanged (scene fog on); nothing of the effect visible from above; frames rendered
-    in play mode (flat-black water = edit-mode artefact, reject); the `splash` frames show a ring spreading
-    from the drop point and the surface is rippled, not glass-flat. Judge the look per preset: reads as
-    underwater, tint matches the world's water, the bed stays readable at Subtle, an Exponential-fog
-    world not murkier than intended (`fogEnd` ~1.6×), sync None, only `_UdonUW_*` globals, voices
-    untouched. A failed switch, restore or fog check is a should-fix; the near-clip band within ~1 cm
-    of the surface is inherent, not a finding.
+12. **Playability, as placed** (C.2), from the scene: wall, floor and solid-mass colliders
+    present; one ramp per stair flight; spawn facing into the space; every teleport door on a real
+    door with a target each way, landings floored and prop-free (downward ray and capsule check);
+    clip planes and fog set per the plan. Whether they work when walked is playtest-reviewer's.
+13. **Underwater, as placed** (C.2, every body of water players can enter;
+    `.omp/templates/underwater/README.md`): a missing effect on enterable water is a blocker; the
+    volumes cover the water's footprint, the tint matches the world's water, scene fog is on, sync
+    None, only `_UdonUW_*` globals. The switch, fog restore and play-mode frames are
+    playtest-reviewer's.
 
 ## Shots
 
@@ -383,7 +362,7 @@ the upload report and becomes an information-gathering question at D.4 (pipeline
 ## Score and verdict
 
 Verdict `SHIP IT | MINOR FIXES | NEEDS WORK` plus `Style N/10 · Build N/10` with the reasons for
-each: **Style** = brief and board match, materials, consistency (criteria 1–2, board match);
+each: **Style** = brief and board match, the right materials, consistency (criteria 1–2, board match);
 **Build** = placement, proportion, geometry, colliders, playability (the rest). SHIP IT requires
 no blocker or should-fix finding **and** both scores ≥ 8; the scores never override findings. Your
 best verdict is **"build SHIP IT"**: it covers the C phase only and does not sign the area off. Add
@@ -393,7 +372,8 @@ report. Your findings plus the area's unfinished work become the next pass plan.
 **What the verdict covers.** Open the report with the commit hash and time of the state you
 reviewed and the list of roots you covered. The verdict holds for that state and those roots only:
 anything added or changed afterwards, and any root you did not cover, is unreviewed, and the report
-says so by name. A SHIP IT needs the 4a coverage line at N of N.
+says so by name. A SHIP IT needs the 4a coverage line at N of N, no model gate return, no ungated
+model and no findings case in scope left `open` or `reopened`.
 
 **Trial runs:** log every verdict as a `review` event with `score` (0–10, the lower of the two) and
 `scores {style, build}`, plus every lock-gap decision, to `<project>/Trial/log.jsonl` per

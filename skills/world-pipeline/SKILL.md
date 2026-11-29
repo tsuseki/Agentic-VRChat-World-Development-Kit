@@ -45,12 +45,15 @@ resolve from the file that contains them.
 | `<project>/Design/_prompts/genNN-<route>/` | Agent-only: the prompt files, pitches and notes for the matching generation. Never shown to the user; pitches are summarised in chat |
 | `<project>/Design/layout/` | A.3 shell layouts as data (`vN.json`: building and tree volumes, levels, bridges and paths, ground/water, spawn, extent); the picked one is also the scene root `SHELL_PICK` |
 | `<project>/Design/plans/` | B.1 zoning plans inside the locked shells (`vN.png` + `vN.json`: rooms, doors, circulation, rough `furnitureZones`), refined from the 3D greybox in B.2; C.1 records the placed big furniture in the `furniture` list, exported from the scene |
+| `<project>/Design/assets_reviewed.tsv` (+ `Design/reviews/assets/<Model>_r<N>.md`) | The model gate's registry: one row per reviewed model file (model, file, sha256, verdict, score, round, date), written by asset-reviewer. A file is imported or placed only while its current sha256 has a SHIP IT row ("Model gate") |
+| `<project>/Design/worlds/<World>/FINDINGS.jsonl` | The findings ledger: one permanent case per thing the user pointed out, written only through `python .omp/scripts/findings.py` ("Findings ledger") |
+| `<project>/Design/worlds/<World>/BUILD_AND_TEST.md` | The user's Build and Test list, written by playtest-reviewer: everything ClientSim cannot show, each line with what to do and what to look for ("Runtime gate") |
 | [references/intake.md](references/intake.md) | Information gathering: the checklist of required facts, extraction from what the user supplied, gap questions, concept rounds, defaults, involvement, lock-gap questions |
 | [spatial-design](../spatial-design/SKILL.md) | Architecture and interior-design guide (`references/spatial-design.md`): space archetypes, massing, per-archetype rules, intimacy gradient, checklists for architect and reviewers; plus the sourced research and the case studies behind it |
 | [clip-planes](../clip-planes/SKILL.md) | Clip planes, fog vs the far cut, float precision and world extent (256/512 m radii), teleport-island placement, distant scenery, z-fight separation; setup checklist |
 | [references/review-protocol.md](references/review-protocol.md) | Shared rules for all reviewers: capture, verdict and score, images as content and feel references (content match, distinctness), judging against the lock, reviewers by stage, trial logging |
 | [pipeline-trial](../pipeline-trial/SKILL.md) | Trial runs: checkpoint after every stage, `Trial/log.jsonl` event log, HTML/PDF reports, agreement rate |
-| `ZFightScan`, `WorldCapture`, `ZFightRender`, `PerfSample`, `WorldAudit` | Editor package `com.awdk.agenttools` (`.omp/docs/unity-tools.md`); the checks every gate uses |
+| `ZFightScan`, `WorldCapture`, `ZFightRender`, `PerfSample`, `WorldAudit`, `PropGate` (`MeshScan`, `ContactSweep`, `OverhangCheck`, `ParticleAudit`, `UnlitPropAudit`, `GeneratedMeshCensus`, `JointCheck`) | Editor package `com.awdk.agenttools` (`.omp/docs/unity-tools.md`); the checks every gate uses |
 
 ## Agents
 
@@ -60,17 +63,22 @@ resolve from the file that contains them.
 | `world-builder` | Executes one pass of a build stage in Unity: Build-out areas, interactions and colliders, lighting | C.1, C.2, D.1 | Scene, within the pass's scope |
 | `asset-finder` | Finds existing models and materials as each Build-out pass needs them, before anything is modelled | C.1 | No |
 | `blender-modeler` | Models custom props and architecture pieces | C.1 | Blender + exports |
+| `asset-reviewer` | Model gate: judges each delivered model alone from its file and its own headless renders (mesh, crude stand-in, real size, front, material read, pivot, joints, budget); writes the registry `Design/assets_reviewed.tsv` | before every import or placement | No (file-only; never the editor) |
 | `layout-reviewer` | Ranks A.3 shell layouts (structure, massing, scale vs the reference eye height, world extent, divergence), B.1 zoning plans and B.2 greybox variants with their furniture zones in 3D from eye height, plus world size limits; signs off the refined greybox | A.3, B.1, B.2 | No |
-| `dressing-reviewer` | Each Build-out pass and the placed interaction objects: the furniture as placed, judged in 3D, build quality and board match, with separate **style** and **build** scores; decides lock gaps; never lighting | C.1, C.2 | No |
-| `final-reviewer` | Modes DRAFT MOOD (mood vs the boards), FINAL (lighting, final polish, textures and sky, world extent; the only upload gate) and PERF REGRESSION (perf-driven visual losses); never re-judges composition | D.1, D.2, D.3 | No |
+| `dressing-reviewer` | Placement gate: each Build-out pass and the placed interaction objects, statically: the furniture as placed, judged in 3D, contact, facing, joints, scale in context and board match, with separate **style** and **build** scores; decides lock gaps | C.1, C.2 | No |
+| `playtest-reviewer` | Runtime gate: walks the world in play mode (ClientSim) itself (particles, movers, pickups, teleports, toggles and persisted options, spawn, jump, respawn, runtime colliders, video and audio defaults, console); writes the user's `BUILD_AND_TEST.md` | C.2, D.3 (upload gate) | No (play mode only; leaves the editor out of play mode, scene not dirty) |
+| `material-reviewer` | Surface gate: every surface in the scene's own light (light response and emission, material identity, texture quality, shader and settings, lightmapped vs Light-Volume-lit consistency, water) | D.1: M1 before the bake, M2 after bake + probes | No |
+| `final-reviewer` | Modes DRAFT MOOD (mood vs the boards), FINAL (lighting, bake quality, probes, final polish, world extent; the visual sign-off) and PERF REGRESSION (perf-driven visual losses); never re-judges composition, models, materials or runtime | D.1, D.2, D.3 | No |
 | `perf-optimizer` | Play-mode measurement, per-system cost attribution, reversible fixes with proof | D.2 | Scene (reversible fixes) |
 
 A.3 style rounds and text-route images have no reviewer: the user is the style judge. There is no separate style reviewer;
 its work is split between world-architect's pitches, the user's picks, dressing-reviewer's
 board-match criterion and final-reviewer's mood check.
 
-**Unity is one shared editor.** Never run two mutating agents at once. Reviewers may run while
-nothing mutates. Read-only agents (asset-finder, image work) can run alongside a builder.
+**Unity is one shared editor.** One agent uses it at a time: a builder, or one editor reviewer
+(layout, dressing, material, final), or playtest-reviewer, which needs it to itself in play mode.
+File-only agents (asset-reviewer, blender-modeler, blender-optimizer, asset-finder, image work)
+run in parallel with editor work.
 
 ## Decisions and involvement
 
@@ -94,9 +102,9 @@ Decision table:
 | A.4 | Design Lock | user | user | — |
 | B.1 | floor plan pick | agent | user (B review) | layout-reviewer's top score |
 | B.2 | greybox variant pick and refinements | agent | user (B review) | layout-reviewer's top score, then its SHIP IT on the refined pick |
-| C.1 | each finished area | agent | checkpoint | dressing-reviewer SHIP IT |
-| C.2 | interactions and playability | agent | checkpoint | dressing-reviewer SHIP IT + play-mode test |
-| D.1 | lighting mood and final bake | agent | checkpoint | final-reviewer SHIP IT |
+| C.1 | each finished area | agent | checkpoint | asset-reviewer SHIP IT on every model placed + dressing-reviewer SHIP IT |
+| C.2 | interactions and playability | agent | checkpoint | dressing-reviewer SHIP IT (statics) + playtest-reviewer SHIP IT |
+| D.1 | lighting mood and final bake | agent | checkpoint | material-reviewer M1 SHIP IT before the bake; material-reviewer M2 + final-reviewer SHIP IT after it |
 | D.2 | perf fixes | agent | checkpoint | budgets met + final-reviewer PERF REGRESSION SHIP IT |
 | D.3 | upload | user | user | never an agent decision |
 
@@ -105,7 +113,8 @@ decide" for a round, take the best fit (the top-scored shell layout) and show it
 for the A.4 approval.
 
 **D.3 is always `user`**: uploading needs the user's own VRChat login, so every preset ends with a
-ready-to-upload report (final-reviewer SHIP IT with its score, the build-and-test result, the
+ready-to-upload report (final-reviewer SHIP IT and playtest-reviewer UPLOAD GATE SHIP IT with their
+scores, the Build and Test list for the user to run, the findings cases by id and status, the
 thumbnail, the lock gaps decided provisionally) and the user decides whether to upload.
 
 At every `user` decision: show images (never ASCII plans), every option's score and reasons, your
@@ -267,10 +276,11 @@ flowchart LR
    tracker or Stage status); under `pipeline-trial` also as a `decision` event, and the pass as an
    `attempt` event.
 2. **Build.** Execute that plan only; nothing outside its area or list. Z-fighting gate after every
-   placement batch.
+   placement batch; `PropGate` on every touched root before returning ("Measured gate: PropGate").
 3. **Review.** The stage reviewer's verdict `SHIP IT | MINOR FIXES | NEEDS WORK` with `Score: N/10`
-   and the reasons (dressing-reviewer: `Style N/10 · Build N/10`). **NEEDS WORK / MINOR FIXES is the
-   next task list**: its findings plus the area's unfinished work become the next pass plan.
+   and the reasons (dressing-reviewer: `Style N/10 · Build N/10`). The reviewer reruns the measured
+   checks and re-shoots the findings cases in its scope. **NEEDS WORK / MINOR FIXES is the next
+   task list**: its findings plus the area's unfinished work become the next pass plan.
 
 The loop ends on SHIP IT with nothing left on the plan. After three rounds with no improvement on
 the same finding, change approach; if nothing actionable remains, report blocked with the evidence.
@@ -285,8 +295,12 @@ Scores show progress across passes; trials log them next to the user's own score
 
 **Review ledger: nothing drops out of the loop.** WORLD.md keeps a review ledger (template "Review
 ledger"): one row per area or pass root with the commit and date of its last change, its last
-review (reviewer, verdict, scores, commit reviewed, report path) and its state: `SHIP IT`, `open
-findings` or `unreviewed`. The orchestrator updates the row on every build pass and every verdict;
+review per gate that applies (model: asset-reviewer; placement: dressing-reviewer; runtime:
+playtest-reviewer; surface: material-reviewer M1/M2; final: final-reviewer; each with verdict,
+scores, commit reviewed, report path)
+and its state: `SHIP IT`, `open findings` or `unreviewed`. A row is `SHIP IT` only when every gate
+that applies to it has SHIP IT on its current state and none of its findings cases is open. The
+orchestrator updates the row on every build pass and every verdict;
 a row whose last change is newer than its last review is `unreviewed`. Quick placements, tweak
 passes, effects, pickups, finds and loop-back fixes get rows like any area: small or hurried work
 is not exempt. While any row is `unreviewed` or has open findings, that row is the next task. The
@@ -295,6 +309,106 @@ one exception is the user pausing the work or uploading it himself, and then eve
 including the last one before the stop, lists the open rows by name. A defect the user finds on a
 row marked SHIP IT reopens the row and is traced to the criterion that missed it (review-protocol
 "For the agent that dispatches reviewers").
+
+**The orchestrator opens every sheet.** Before relaying any result (a builder's return, a
+reviewer's verdict, a model sheet), open its contact sheets and close-ups and report what you saw,
+not what the agent said. A result whose images you have not opened is reported as "not looked at".
+A SHIP IT whose sheet shows a defect goes back to that reviewer with the image.
+
+## Gates around the build
+
+```
+model delivered → asset-reviewer (file-only) → import + place (world-builder, PropGate) →
+dressing-reviewer (C.1) → interactions (C.2) → dressing-reviewer (C.2 statics) + playtest-reviewer →
+material-reviewer M1 → bake + probes → material-reviewer M2 → final-reviewer → perf →
+final-reviewer (regression) → playtest-reviewer (upload gate) → the user's Build and Test list →
+upload
+```
+
+| Gate | Reviewer | Judges | Never judges |
+|---|---|---|---|
+| Model | `asset-reviewer` | one model alone, from its file | placement, the scene |
+| Placement | `dressing-reviewer` | what was placed and how, statically | model quality, material quality, runtime, lighting |
+| Runtime | `playtest-reviewer` | everything that runs, in play mode | looks of static things |
+| Surface | `material-reviewer` | materials, shaders, textures in the scene's light | mood, bake quality, placement, a model alone |
+| Final | `final-reviewer` | lighting, bake, probes, polish, perf regressions | anything the gates above own |
+
+A defect seen by the wrong gate is routed to its owner, never scored twice.
+
+### Model gate
+
+Every model passes `asset-reviewer` before it is imported or placed, whoever delivered it:
+blender-modeler, blender-optimizer, asset-finder, image-to-3D or a pack prefab.
+
+- **Dispatch** as soon as models are delivered, in batches (many models per run, one registry row
+  each). The gate is file-only, so it runs while the editor's one mutator keeps working.
+- **Pass:** the WORLD.md path, each model's file and its JSON (`front`, `real_size_m`, `joints`),
+  the picked concept image when one exists, the closest distance players see it from, and the
+  previous report on a re-review. It makes its own renders; the deliverer's sheet is not evidence.
+- **Result:** a report `Design/reviews/assets/<Model>_r<N>.md` and a row in
+  `Design/assets_reviewed.tsv`.
+- **Gate:** world-builder imports or places a file only while its current sha256 has a SHIP IT
+  row. A re-export changes the hash and goes through the gate again. NEEDS WORK / MINOR FIXES go
+  back to whoever delivered the model.
+- **Misses:** a model that dressing-reviewer or the user finds bad in the scene goes back to this
+  gate and is logged as an asset-reviewer miss in WORLD.md Decisions (under `pipeline-trial`, a
+  `ledger` entry with fix target `reviewer-criterion`).
+
+### Runtime gate
+
+`playtest-reviewer` checks everything that runs, in play mode (ClientSim), itself. Builder logs are
+not evidence.
+
+- **When:** at C.2 after the interactions pass; after any later pass that adds or changes
+  something that runs (an effect, a mover, a pickup, a teleport, a toggle, Udon); and at D.3 as
+  the UPLOAD GATE, after final-reviewer's SHIP IT and the D.2 regression check, on the state that
+  will be uploaded.
+- **Pass:** the WORLD.md path, the mode (C.2 / UPLOAD GATE), the scene and roots, the WORLD.md C.2
+  table (every teleport, lift, ladder, toggle, pickup, water body, video and sound source), the
+  findings ledger path and the previous report.
+- **Result:** a report `Design/reviews/<World>/PLAYTEST_r<N>.md` and the user's list
+  `Design/worlds/<World>/BUILD_AND_TEST.md` (template `.omp/templates/BUILD_AND_TEST.template.md`):
+  everything ClientSim cannot show (sync, late joiners, VR grab feel, real video playback,
+  build-only rendering differences), each line with what to do and what to look for. "Cannot
+  judge" is never silent: it is a line on that list.
+- **Upload:** the ready-to-upload report hands the user the list. Whatever he reports back from it
+  becomes a findings case.
+
+### Surface gate
+
+`material-reviewer` judges whether every surface reads as the thing it is, in the open scene and
+its own light. It uses the editor (edit-mode captures; M2 adds one play-mode pass, because Light
+Volumes push no data in edit mode) and reruns `UnlitPropAudit` itself.
+
+| Round | When | Catches |
+|---|---|---|
+| **M1** | after dressing-reviewer's SHIP IT, before the bake | wrong shader, emissive props, texel density, mirrored images: cheap to fix before a bake |
+| **M2** | after the bake and the reflection-probe re-bake, before final-reviewer | rim highlights, glass, "reads unlit", Light-Volume-lit vs lightmapped mismatch |
+
+- **Pass:** the WORLD.md path, the round (M1 / M2), the area and roots, the commit, the boards'
+  materials sheet, M2: the bake and probe timestamps, the findings ledger path, the previous report.
+- **Result:** a report `Design/reviews/<World>/MATERIAL_<area>_r<N>.md`.
+- A material fix after M2 that changes what was baked means re-bake, probes and M2 again.
+
+## Findings ledger
+
+Everything the user points out in a world is a permanent case in
+`<project>/Design/worlds/<World>/FINDINGS.jsonl`, written only through
+`python .omp/scripts/findings.py --project <p> --world <W> add|list|set|shots|sheet`
+(`.omp/scripts/README.md`).
+
+- **Add the case the moment the user reports it**, one case per thing, next to the `steer.py`
+  record and before acting: his exact words, his screenshot path, the targets, the class and the
+  linked decision id. The camera pose stays `unknown` until someone reproduces his view; whoever
+  does records it with `set`.
+- **Status:** `open` → `fixed-unverified` (the orchestrator, when a builder reports the fix) →
+  `verified` (only a reviewer, with its name and round) → `reopened` (a later round failed it).
+- **Every reviewer brief names the ledger.** `shots` emits a WorldCapture shots file for every
+  case with a pose and `sheet` builds the user-vs-now pairs. Every review round re-shoots every
+  case in its scope, fixed and verified ones included (review-protocol "Findings re-shoot").
+- A `reopened` case is a blocker and its row's next task. Cases are never deleted. A world is not
+  ready while a case is `open`, `fixed-unverified` or `reopened`, and every report to the user
+  lists the cases by id and status.
 
 ## Build-out — the main build loop
 
@@ -325,15 +439,17 @@ simple geometric "to model" items as a reusable kit, and Tripo (`image-to-3d`) m
 irregular ones from the picked concept sheets (spend approved by the user per batch), each at the
 size the pass plan gives (×k, fitting its furniture zone); the source goes in the prop schedule's
 Source column. This covers structures and machines too, not only furniture: **code builds boxes
-only** (`.omp/RULES.md` rule 10).
+only** (`.omp/RULES.md` rule 10). Every delivered model goes through the model gate before the
+builder gets it ("Model gate").
 
 **Briefing a modeller.** Point it at `WORLD.md` (Pitch, Brief rows for the asset, references) and
 state that greybox shapes and zones are rough massing only, never the model's shape.
 
-**Place every finished model in its room** right away so the user can look; revisions export to
-the same paths and are swapped in place.
+**Place every gate-passed model in its room** right away so the user can look; revisions export to
+the same paths, pass the model gate again and are swapped in place.
 
-**Gate per pass:** z-fight scan clean → dressing-reviewer SHIP IT on the area as placed, against
+**Gate per pass:** every model placed has its asset-reviewer SHIP IT → z-fight scan clean and
+PropGate output for the touched roots → dressing-reviewer SHIP IT on the area as placed, against
 spatial-design, the seating and layout rules, the boards' feel and the area's picked image (content
 match), with board match as a separate criterion and separate style and build scores. Track each area's passes, scores and verdicts in
 WORLD.md's Build-out area tracker. C.1 ends when every area has SHIP IT with nothing left on its plan.
@@ -410,12 +526,12 @@ and you stop at a checkpoint after every stage (that skill's "Checkpoints").
 | B.2 Greybox | 3–4 variant blockouts of the picked plan, roots `GREY_A`, `GREY_B`, … side by side at fixed offsets in a scratch area of the open scene (well clear of the real build origin), built from the plan data: building volumes, walls, heights, roof forms, level changes, **plus at most rough furniture zones**: flat labelled floor patches (`lounge seating`, `bed`, `dining`) from the plan JSON `furnitureZones`, never true-to-size furniture placeholders; each root with a reference-height capsule and area labels. One variant is picked and refined, then renamed `GREY_PICK`. No furniture transforms are exported. **Not playable**: no colliders, spawn, stair ramps, teleport doors or clip planes yet | world-architect | `GREY_PICK`, plan JSON with `furnitureZones` | layout-reviewer ranks and scores the variants in 3D from eye height → pick; then SHIP IT on the refined pick incl. world size limits (clip-planes §7) |
 | B review | Optional user review of plan and greybox: off by default, on in "Every step" | orchestrator | — | user (if on) |
 | **C · Build** | | | | |
-| C.1 Build-out | The main build loop (above): per area, shell finish, real furniture sourced and placed directly in 3D (seating and layout rules), dressing; the placed big pieces recorded from the scene into the plan JSON `furniture` list and the prop schedule. Built at the real origin from the plan JSON, replacing `GREY_PICK`; the other `GREY_*` roots are deleted at the start of C.1 | world-builder (+ asset-finder, blender-modeler) | finished, furnished areas; furniture record | z-fight scan clean → dressing-reviewer SHIP IT per pass, judged in 3D |
-| C.2 Interactions & playability | Once the real objects exist: colliders on walls, floors and big solid masses; **lie-down colliders** (below); one ramp box per stair flight; spawn; **jumping on** (`PlayerMovementSettings` from `.omp/templates/udon/`, placed at project setup; standard, never a question for the user); **underwater effect on every body of water players can enter** (`.omp/templates/underwater/`, one `UnderwaterKit.Install` per water body, preset Subtle unless the user picked Strong, tint matched to the water; a world default like jumping, never a question; proof per its README: `sweep`/`bob`/`dive` in ClientSim, fog restored bit-exact, nothing visible from above, Subtle/Strong frames rendered in play mode); walk test in play mode; Udon (load `unity-vrc-udon-sharp`): clickable teleport doors on the real doors, teleport islands inside the clip-planes §4 radii, **movement between floors** (stairs first, then teleport lifts with a button per floor and click-teleport ladders, all on `.omp/templates/udon/TeleportDoor.cs.txt`; world-builder "Interactions & playability"), toggles incl. the lie-down toggle, video, no world mirrors (VRChat has personal mirrors; only real ones in bathrooms, gyms, dance/dressing rooms), pickups (only if requested), the VIP gate if the plan has one; Reference Camera near/far, runtime near/far Udon script (cuddle worlds: near 0.001–0.01) and fog per clip-planes §2 (scene fog on in any world with enterable water) | world-builder | working Udon, collision, walk-test evidence, underwater job logs and preset sheet, world-extent data | ClientSim/play-mode test passes; console clean; z-fight scan + WorldAudit clean (incl. `NO_JUMPING` 0) → dressing-reviewer SHIP IT on the placed interaction objects |
+| C.1 Build-out | The main build loop (above): per area, shell finish, real furniture sourced and placed directly in 3D (seating and layout rules), dressing; the placed big pieces recorded from the scene into the plan JSON `furniture` list and the prop schedule. Built at the real origin from the plan JSON, replacing `GREY_PICK`; the other `GREY_*` roots are deleted at the start of C.1 | world-builder (+ asset-finder, blender-modeler, asset-reviewer) | finished, furnished areas; furniture record; PropGate output | asset-reviewer SHIP IT on every model before import → z-fight scan clean + PropGate output → dressing-reviewer SHIP IT per pass, judged in 3D |
+| C.2 Interactions & playability | Once the real objects exist: colliders on walls, floors and big solid masses; **lie-down colliders** (below); one ramp box per stair flight; spawn; **jumping on** (`PlayerMovementSettings` from `.omp/templates/udon/`, placed at project setup; standard, never a question for the user); **underwater effect on every body of water players can enter** (`.omp/templates/underwater/`, one `UnderwaterKit.Install` per water body, preset Subtle unless the user picked Strong, tint matched to the water; a world default like jumping, never a question; proof per its README: `sweep`/`bob`/`dive` in ClientSim, fog restored bit-exact, nothing visible from above, Subtle/Strong frames rendered in play mode); the builder's own walk test in play mode; Udon (load `unity-vrc-udon-sharp`): clickable teleport doors on the real doors, teleport islands inside the clip-planes §4 radii, **movement between floors** (stairs first, then teleport lifts with a button per floor and click-teleport ladders, all on `.omp/templates/udon/TeleportDoor.cs.txt`; world-builder "Interactions & playability"), toggles incl. the lie-down toggle, video, no world mirrors (VRChat has personal mirrors; only real ones in bathrooms, gyms, dance/dressing rooms), pickups (only if requested), the VIP gate if the plan has one; Reference Camera near/far, runtime near/far Udon script (cuddle worlds: near 0.001–0.01) and fog per clip-planes §2 (scene fog on in any world with enterable water) | world-builder, then playtest-reviewer | working Udon, collision, the filled WORLD.md C.2 table, PropGate output, underwater job logs and preset sheet, world-extent data; `PLAYTEST_r<N>.md`, `BUILD_AND_TEST.md` | console clean; z-fight scan + WorldAudit clean (incl. `NO_JUMPING` 0) + PropGate output → dressing-reviewer SHIP IT on the placed interaction objects (statics) **and** playtest-reviewer SHIP IT from its own play-mode walk ("Runtime gate") |
 | **D · Finish** | | | | |
-| D.1 Lighting | Pre-bake allocation audit → Light Volumes over every playable area + a coarse fallback probe grid → draft bake → final-reviewer mood check against the boards → final bake (bakes the volumes) → reflection probes immediately → post-bake allocation checks. Every bake before the user-requested final is a QUICK bake of at most 10 minutes; re-bakes are fine (`bakery-light-baking` "Baking rules") | world-builder (`bakery-light-baking`, its Progressive GPU section without Bakery; `lightmap-allocation`) | baked scene + lightmap/probe timestamps + UV2 audit TSV | final-reviewer SHIP IT (mood vs boards, final render) |
+| D.1 Lighting | material-reviewer M1 on the unbaked scene → pre-bake allocation audit → Light Volumes over every playable area + a coarse fallback probe grid → draft bake → final-reviewer mood check against the boards → final bake (bakes the volumes) → reflection probes immediately → post-bake allocation checks → material-reviewer M2 → final-reviewer FINAL. Every bake before the user-requested final is a QUICK bake of at most 10 minutes; re-bakes are fine (`bakery-light-baking` "Baking rules") | world-builder (`bakery-light-baking`, its Progressive GPU section without Bakery; `lightmap-allocation`), material-reviewer | baked scene + lightmap/probe timestamps + UV2 audit TSV; `MATERIAL_<area>_r<N>.md` | material-reviewer SHIP IT (M1 before the bake, M2 after it) → final-reviewer SHIP IT (mood vs boards, final render) |
 | D.2 Performance | Measure, attribute, reversible fixes | perf-optimizer | measured report + applied fixes | budgets in `perf-optimizer` (`.omp/agents/perf-optimizer.md`) "Default budgets" met (or the brief's own); any visual change → final-reviewer regression check |
-| D.3 Ship | Sweep `__*__` objects, assert 0 realtime/mixed lights, thumbnail ([`.omp/skills/vrchat-world-thumbnail/SKILL.md`](../vrchat-world-thumbnail/SKILL.md)), SDK build & test → ready-to-upload report → **the user uploads** | orchestrator | build | user |
+| D.3 Ship | Sweep `__*__` objects, assert 0 realtime/mixed lights, thumbnail ([`.omp/skills/vrchat-world-thumbnail/SKILL.md`](../vrchat-world-thumbnail/SKILL.md)), playtest-reviewer UPLOAD GATE on the state to upload, SDK build & test → ready-to-upload report with the Build and Test list → **the user runs the list and uploads** | orchestrator (+ playtest-reviewer) | build, `BUILD_AND_TEST.md` | playtest-reviewer SHIP IT, no findings case open → user |
 | D.4 Retro | Lessons capture (below); every lock gap becomes an information-gathering question or lock item ("Lock gaps") | orchestrator | notes/skills, intake.md | — |
 
 **Confirmed 3D is never redrawn in 2D.** Once the user confirms a 3D blockout, never go back to 2D
@@ -453,9 +569,11 @@ small piece does.
 ### Loop back (D → C)
 
 Any change needed in phase D (a lighting or perf review exposes a build issue, or the user wants a
-change) goes back to C: the fix runs as a C.1 or C.2 pass with its gates for the affected area.
+change) goes back to C: the fix runs as a C.1 or C.2 pass with its gates for the affected area
+(a replaced or re-exported model passes the model gate first).
 Then redo the affected D steps: rebake the area, rebake the reflection probes, re-measure
-performance, rerun final-reviewer. Log each loop back in WORLD.md Decisions; under
+performance, rerun material-reviewer M2 and final-reviewer, and rerun playtest-reviewer when the fix touched anything that
+runs. Log each loop back in WORLD.md Decisions; under
 `pipeline-trial` also as a `loop_back` event in the D stage (`to`: the C stage, `reason`, `ref`: the
 review that raised it, `redo`: the D steps to repeat).
 
@@ -474,6 +592,22 @@ part; offset the *smaller* surface along its normal by at least 2 mm on PC (2×1
 Positive control (run once per new scanner version, and whenever a clean result is surprising):
 two quads, same plane, overlapping by 0.5 m² in a temporary additive scene, so the scanner
 must report 1 pair; offset one by 5 mm, so it must report 0.
+
+### Measured gate: PropGate (C.1, C.2, every loop-back fix)
+
+Before a builder returns it runs `PropGate.Start(rootPath, outDir)` on every root it touched and
+polls `PropGate.Status()` until its report ends `COMPLETE` (`rootPath` takes several roots
+separated by `;`). The run writes one TSV per check and `<outDir>/propgate_summary.tsv`
+(`.omp/docs/unity-tools.md`): `MeshScan`, `ContactSweep`, `OverhangCheck`, `ParticleAudit`,
+`UnlitPropAudit`, `GeneratedMeshCensus` and `JointCheck` (every declared `Joint_*` point against
+the surface it attaches to; an open joint is a blocker).
+
+- A return without PropGate output for its roots is not accepted: send it back.
+- The builder fixes the cause of every row or reports it. It never scales, hides, buries, disables
+  or re-shades something to clear a row (world-builder "Done rules").
+- Every reviewer reruns the checks in its scope and quotes its own numbers; the builder's TSVs are
+  not evidence.
+- Checks locate defects. A clean PropGate never declares a visual result good.
 
 ### Unity safety
 

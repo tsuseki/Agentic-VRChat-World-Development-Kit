@@ -46,15 +46,24 @@ user, exit code 4 means ask the user to approve the spend.
 
 ## Visual acceptance gate
 
-**Anything built, generated, placed, textured or lit in Unity or Blender needs the matching stage reviewer's SHIP IT before completion.** Own screenshots and numerical audits do not replace this gate. The old single `scene-reviewer` is retired; the reviewers are:
+**Anything built, generated, modelled, placed, textured, lit or made interactive in Unity or Blender needs the matching reviewer's SHIP IT before completion.** Own screenshots and numerical audits do not replace this gate. The reviewers are:
 
 | Reviewer | Judges | Stages |
 |---|---|---|
 | `layout-reviewer` | shell-layout blockouts (the concept's geometry), zoning plans, greybox variants with their rough furniture zones in 3D, world size limits | A.3, B.1, B.2 |
-| `dressing-reviewer` | Build-out passes and placed interaction objects: furniture as placed, judged in 3D (seating and layout rules), build quality and board match (separate style and build scores), geometry (z-fighting); decides lock gaps; never lighting | C.1, C.2 |
-| `final-reviewer` | lighting mood vs the boards, final render, visual regressions after perf fixes; the only sign-off for a finished area/world and for upload | D.1 (draft, then after bake + probe re-bake), D.2 |
+| `asset-reviewer` | **model gate**: each distinct model alone, from its file (closed mesh and normals, crude stand-in or real construction, real size, declared front, material read, pivot, declared joints, budget). File-only, so it runs beside editor work. Nothing is imported or placed unless its file's sha256 has a SHIP IT row in `<project>/Design/assets_reviewed.tsv` | before every import or placement (any stage) |
+| `dressing-reviewer` | **placement gate**: Build-out passes and placed interaction objects, statically: furniture as placed, judged in 3D (seating and layout rules), contact, facing, joints, scale in context, style and board match (separate style and build scores), colliders, z-fighting; decides lock gaps | C.1, C.2 |
+| `playtest-reviewer` | **runtime gate**: walks the world in play mode (ClientSim) itself: particles, movers, pickups, teleports, toggles and persisted options, spawn, jump, respawn, colliders at runtime, video and audio defaults, console. Writes what ClientSim cannot show into the user's Build and Test list `<project>/Design/worlds/<World>/BUILD_AND_TEST.md` | C.2 (after the interactions pass), D.3 (upload gate, after final-reviewer) |
+| `material-reviewer` | **surface gate**: every surface in the scene's own light: light response and emission, material identity, texture quality, shader and settings (culling, transparency), lightmapped vs Light-Volume-lit consistency, water | M1 before the bake (after dressing SHIP IT), M2 after bake + probes (before final-reviewer) |
+| `final-reviewer` | lighting mood vs the boards, bake quality, shadows, probes, Light Volumes, final polish, visual regressions after perf fixes; the visual sign-off for a finished area/world | D.1 (draft, then after bake + probe re-bake and M2), D.2 |
+
+Each reviewer judges only its own row: a defect that belongs to another gate is routed there, never scored twice. A world is ready for the user's upload only with final-reviewer FINAL SHIP IT **and** playtest-reviewer UPLOAD GATE SHIP IT on the same state, and the Build and Test list handed to the user.
 
 Every review gives `SHIP IT | MINOR FIXES | NEEDS WORK` plus `Score: N/10` with reasons (dressing: `Style N/10 · Build N/10`); SHIP IT needs no blocker or should-fix finding and a score ≥ 8, and the score never overrides findings. A.3 style rounds have no reviewer: the user picks.
+
+**Measured checks are hard gates.** `PropGate` (`com.awdk.agenttools`: mesh scan, vertex contact sweep, overhang, particle audit, unlit-prop audit, generated-mesh census, joint check; [`.omp/docs/unity-tools.md`](docs/unity-tools.md)) runs on every root a builder touched before it returns, and every reviewer reruns the checks in its scope and quotes its own numbers. Checks locate defects; they never declare a visual result good.
+
+**Findings ledger.** Everything the user points out in a world becomes a permanent case in `<project>/Design/worlds/<World>/FINDINGS.jsonl` (`python .omp/scripts/findings.py`), added by the orchestrator the moment he reports it, next to the steer record. Every reviewer round re-shoots every case in its scope, fixed and verified ones included; a case that fails again is reopened and is a blocker. Only a reviewer sets `verified`. Procedure: pipeline skill "Findings ledger".
 
 **NEEDS WORK / MINOR FIXES means fix and re-review**; never waive findings or lower acceptance to claim completion. Order, briefing, the fix loop and when to report blocked: [review-protocol.md](skills/world-pipeline/references/review-protocol.md) "For the agent that dispatches reviewers".
 
@@ -76,7 +85,11 @@ The reviewer may leave `__CapCam__` **and an active realtime directional `__CapL
 | Clip planes, fog vs far clip, float precision, world extent, teleport-island placement, distant scenery/skybox backdrops, z-fight separation | [`.omp/skills/clip-planes/SKILL.md`](skills/clip-planes/SKILL.md) |
 | Separate rooms as teleport islands | agent `world-architect` "Separate rooms: teleport islands" (design); `world-builder` "Unity rules" (doors, landings) |
 | Execute a build stage (Build-out, interactions, lighting); collision fitting, lie-down colliders, geometry standard, in-world UI ("show, don't tell"), underwater effect on enterable water | agent `world-builder`; kit `.omp/templates/underwater/` |
-| Review anything visual; dispatching reviewers and the fix loop | agents in "Visual acceptance gate"; [`.omp/skills/world-pipeline/references/review-protocol.md`](skills/world-pipeline/references/review-protocol.md) |
+| Review anything visual; dispatching reviewers and the fix loop; rerunning measured checks; the findings re-shoot | agents in "Visual acceptance gate"; [`.omp/skills/world-pipeline/references/review-protocol.md`](skills/world-pipeline/references/review-protocol.md) |
+| Gate a delivered model before import or placement (modelled, optimized, found, image-to-3D or a pack prefab) | agent `asset-reviewer`; pipeline skill "Model gate" |
+| Check runtime behaviour (particles, movers, pickups, teleports, toggles, persistence); the user's Build and Test list | agent `playtest-reviewer`; pipeline skill "Runtime gate" |
+| Judge materials, shaders, emission and textures in the scene (before and after the bake) | agent `material-reviewer`; pipeline skill "Surface gate" |
+| The user reports a defect in a world | `python .omp/scripts/findings.py --project <p> --world <W> add` and `steer.py add`; pipeline skill "Findings ledger" |
 | Prove your own work: renders vs metrics, positive controls, before/after, handoffs | [`.omp/skills/agent-verification/SKILL.md`](skills/agent-verification/SKILL.md) |
 | Find existing models/textures; local library and owned packs | agent `asset-finder`; [`.omp/skills/worldbuilding-assets/SKILL.md`](skills/worldbuilding-assets/SKILL.md) (licences, `.unitypackage` import, prop shader default) |
 | Import a model or prefab (FBX/GLB/unitypackage, Blender or image-to-3D output): scale, axes, UV2, mesh and prefab hygiene | [`.omp/skills/asset-import/SKILL.md`](skills/asset-import/SKILL.md) |
@@ -97,7 +110,7 @@ The reviewer may leave `__CapCam__` **and an active realtime directional `__CapL
 | Multi-player behaviour ClientSim can't show (sync, other players, personal mirror, ownership): autonomous tests with several local Build & Test clients | [`.omp/skills/vrc-e2e-multiplayer/SKILL.md`](skills/vrc-e2e-multiplayer/SKILL.md) |
 | Something behaves oddly | [`.omp/skills/vrchat-world-gotchas/SKILL.md`](skills/vrchat-world-gotchas/SKILL.md), then grep `.omp/knowledge/notes/` |
 | Unity won't launch from ALCOM, UPM ignores packages, HTTP 413 screenshots | [`.omp/docs/troubleshooting.md`](docs/troubleshooting.md) |
-| Unity check tools (z-fight, capture, perf, audit) | [`.omp/docs/unity-tools.md`](docs/unity-tools.md) |
+| Unity check tools (z-fight, capture, perf, audit, `PropGate` and its measured checks, joints) | [`.omp/docs/unity-tools.md`](docs/unity-tools.md) |
 | Machine setup / host wiring | [`.omp/docs/bootstrap.md`](docs/bootstrap.md), [`.omp/docs/hosts.md`](docs/hosts.md) |
 | Trial-run or wear-test the pipeline itself | [`.omp/skills/pipeline-trial/SKILL.md`](skills/pipeline-trial/SKILL.md) |
 

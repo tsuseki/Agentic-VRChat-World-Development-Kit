@@ -1,9 +1,9 @@
 """Offline Unity scene YAML summary, read-only: top-level roots, and per second-level path the prefab-instance counts
 by source prefab (names resolved through the project's .prefab.meta / .fbx.meta GUID map). ~2 s per scene.
 
-Use it to plan while another agent owns the live editor; never edit scene YAML (drive the editor through the editor bridge).
+Use it to plan while another agent owns the live editor; never edit scene YAML (drive the editor through MCP).
 
-    python .omp/skills/unity-editor-bridge/scripts/scene_tree.py <project>/Assets/<path>/<Scene>.unity
+    python .omp/skills/unity-mcp-scripting/scripts/scene_tree.py <project>/Assets/<path>/<Scene>.unity
 """
 import re, sys, collections, pathlib
 

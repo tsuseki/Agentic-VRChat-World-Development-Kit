@@ -8,22 +8,71 @@ description: Bring a 3D model into a VRChat world — FBX, GLB, a .unitypackage 
 Scope: Unity 2022.3, Built-in Render Pipeline, VRChat Worlds SDK. This skill starts when a file is
 chosen and ends when the prop sits in the scene, measured and clean. Finding and licensing the file:
 [`.omp/skills/worldbuilding-assets/SKILL.md`](../worldbuilding-assets/SKILL.md). Generating a prop
-from approved references: [`.omp/skills/image-to-3d-props/SKILL.md`](../image-to-3d-props/SKILL.md)
-(its §6–§7 are the GLB-specific version of §3–§4 here). Modelling in Blender: the `blender-modeler`
-agent. Decimating an existing rigid model: the `blender-optimizer` agent.
+from approved references: [`.omp/skills/image-to-3d-props/SKILL.md`](../image-to-3d-props/SKILL.md).
+Modelling hard-surface objects in Blender: the `blender-modeler` agent (its "What you model, and
+what you never model" decides who makes what). Decimating an existing rigid model: the
+`blender-optimizer` agent.
 
-Stage: C.1 Build-out (furniture placed in 3D and dressing, see `.omp/skills/world-pipeline/SKILL.md`). The
-gate is the `dressing-reviewer`'s SHIP IT, not this checklist. Drive the open Editor through the Unity
-bridge `eval`, never by editing scene or prefab YAML.
+Stage: C.1 Build-out (furniture placed in 3D and dressing, see `.omp/skills/world-pipeline/SKILL.md`).
+Two gates, neither replaced by this checklist: the `asset-reviewer`'s SHIP IT on the model file
+before import ("Model gate"), and the `dressing-reviewer`'s SHIP IT on the placement afterwards.
+Drive the open Editor through the Unity bridge `eval`, never by editing scene or prefab YAML.
+
+## Model gate (before §1, no exceptions)
+**A model file enters a scene only when its sha256 has a SHIP IT row** in
+`<project>/Design/assets_reviewed.tsv`, written by the `asset-reviewer`
+(`.omp/agents/asset-reviewer.md`). This holds for every source: modelled, optimized, sourced, pack
+prefab, generated. `G` = `.omp/skills/asset-import/scripts`.
+
+1. **One model per file**, in the form Unity imports: FBX plus PNG, TGA or JPG textures. Convert GLB,
+   WebP and `.blend` first; split a file holding several models in headless Blender (geometry, UVs
+   and normals untouched). A family is N files sharing one atlas.
+2. **Whoever delivers the file writes its sidecar** `<stem>.model.json` beside it:
+   ```json
+   {"front": "+Z", "real_size_m": [0.42, 0.40, 0.85], "size_factor": 1.0, "pivot": "base",
+    "joints": [{"name": "RingEnd", "point": [0.0, 1.62, 0.0], "attaches_to": "ring on the post",
+                "max_gap_m": 0.002, "embed_m": 0.02}]}
+   ```
+   | Key | Required | Meaning |
+   |---|---|---|
+   | `front` | yes | `+Z`, `-Z`, `+X`, `-X` or `none`: the local axis the front faces. Kit-made files use `+Z`. `none` only for things with no front (ball, round vase, rock). |
+   | `real_size_m` | yes | `[w, d, h]` of the real object in metres: width across the front, depth, height. |
+   | `joints` | yes, `[]` when it attaches to nothing | One entry per thing the model attaches to (rope to ring, strap to trunk, hook to beam, deck to trunk, lamp to chain): `name`, `point` (the contact point on the model's own surface), `attaches_to` (plain words), `max_gap_m` (default 0.002), `embed_m` (how far it may sit inside the other object, default 0.02). |
+   | `size_factor` | no, 1.0 | File size ÷ real size: 1.0 for furniture and any file at real size, the world's k for a file modelled at ×k. |
+   | `pivot` | no, `base` | `base` (base centre), `mount` (mounting face), `hang` (hanging point) or `center`. |
+   | `min_view_m`, `min_view_reason` | no, 0.5 | The closest a player can get, with the reason when above 0.5. |
+
+   All values are in the Unity frame of the imported file: metres, Y up, +Z forward. From Blender
+   with the kit's export call: Unity (x, y, z) = Blender (−x, z, −y), so a Blender front on −Y is `+Z`.
+3. **Each joint is also an empty in the file** named exactly `Joint_<name>`, at the joint's point
+   on its own part's surface (the end-cap centre of a rope, the inner face of a strap), child of
+   that part. Joint names are unique per model.
+4. **Validate, then hand over:** `python G/asset_gate.py sidecar <file>...`, then the
+   `asset-reviewer` with its PASS list. MINOR FIXES and NEEDS WORK are the deliverer's next task;
+   resubmit until SHIP IT.
+5. **Import refuses without the row.** Before a file is copied into `Assets/` and again before it is
+   placed: `python G/asset_gate.py check --project <project> <file>...` must end `ASSET_GATE ... PASS`
+   (valid sidecar and a SHIP IT row for that sha256). `BLOCKED` stops the import; never place
+   "for now".
+6. **Copy the file, its textures and its sidecar together, byte for byte.** Never re-export,
+   re-save or rename between the gate and the import. Any change to the file gives a new sha256
+   and needs a new round; importer settings and `.meta` files are not part of the hash.
+7. **Packs:** extract a raw pack outside `Assets/` and copy in only gated files. A `.unitypackage`
+   imports whole; its models stay unplaced until the model file behind each prefab passes `check`.
+   Never use an editor command that generates or downloads a model straight into `Assets/`:
+   fetch the file to disk first.
+8. **In the scene the `Joint_*` empties stay** as children of the instance, tagged `EditorOnly`;
+   `JointCheck` measures them (`.omp/docs/unity-tools.md`). Never delete, move or re-declare one to
+   pass the check.
 
 ## 1. Get the file into the project
 | Source | Do |
 |---|---|
 | `.unitypackage` | Import through Unity, never copy into `Assets/`. GUID identity beats folder location, so a bundled old copy of a library overwrites the installed VPM package: run `git status Packages/` and restore modified files with `git checkout --`. Delete a duplicate `UdonSharpProgramAsset` it drops in `Assets/`; keep the package's. Recolour packs whose `.meta` GUIDs collide with originals: import the images without their `.meta` into a separate folder. |
 | Vendor world package | Missing-script components mean the `.cs` was not shipped; disable what depends on it (dropping the `.cs` in later with its original GUID heals every instance). lilToon-only materials go magenta without lilToon; untextured ones convert to Standard nearly losslessly. |
-| Raw FBX / OBJ pack | Extract to `Assets/<PackName>/`. 3ds Max OBJ in inches needs `globalScale = 0.0254`; a missing `.mtl` means binding textures by hand on new materials. Check the texture set is complete. Keep `.blend`, `.spp` and layered PSDs outside `Assets/`. |
-| Blender export | Copy a known-good export call verbatim: `apply_unit_scale=True, apply_scale_options='FBX_SCALE_ALL', bake_space_transform=True, object_types={'MESH'}` (`FBX_SCALE_NONE` looks right in Blender and imports at 1/100). Convert curves/text to mesh first (silently skipped otherwise). Unity orders submeshes by first face reference, so `sort_elements(type='MATERIAL')` before export. |
-| GLB (image-to-3D, Sketchfab) | Imports through glTFast; its embedded textures bypass compression (RGB24 2048² ≈ 37 MB each, readable copies). Convert to FBX + texture files (Blender) or re-encode, then delete the shipping GLB. |
+| Raw FBX / OBJ pack | Extract outside `Assets/`; copy gated files to `Assets/<PackName>/`. 3ds Max OBJ in inches needs `globalScale = 0.0254`; a missing `.mtl` means binding textures by hand on new materials. Check the texture set is complete. Keep `.blend`, `.spp` and layered PSDs outside `Assets/`. |
+| Blender export | Copy a known-good export call verbatim: `apply_unit_scale=True, apply_scale_options='FBX_SCALE_ALL', bake_space_transform=True, object_types={'MESH', 'EMPTY'}` (`FBX_SCALE_NONE` looks right in Blender and imports at 1/100; without `EMPTY` the joint and slot empties are dropped). Convert curves/text to mesh first (silently skipped otherwise). Unity orders submeshes by first face reference, so `sort_elements(type='MATERIAL')` before export. |
+| GLB (image-to-3D, Sketchfab) | Never imported as GLB: its embedded textures bypass compression (RGB24 2048² ≈ 37 MB each, readable copies). Convert to FBX + texture files in Blender; the FBX is what goes to the model gate. |
 | Poly Haven FBX | Authored in cm: set `globalScale = 100`. Models can import Z-up face-down with mid-height or back-edge pivots; vegetation is Z-up with centred pivots. |
 
 After writing or reimporting files from a script, measure in a **later** bridge `eval` call: the same
@@ -156,16 +205,18 @@ destroys the mesh it owns.
   need `MarkSceneDirty` before saving, or `SaveScene` returns true without writing.
 
 ## 8. Replacing a model that is already placed
-Copy the new FBX **over the old asset path** so every instance keeps transform, flags and colliders.
-Before the copy: same submesh count and slot order (else `NULL` material slots), comparable bounds and
-`minY`, same unit convention (a cm→m change doubles the import correction). Afterwards set
-`sharedMaterials` on the instances. Swapping instances to a different asset instead: strip the old
-root's scale/rotation and re-apply the new asset's root, and remove any per-instance −90° X fix the
-new export doesn't need.
+The new file has a new sha256: it passes the model gate first. Then copy it **over the old asset
+path** so every instance keeps transform, flags and colliders. Before the copy: same submesh count
+and slot order (else `NULL` material slots), comparable bounds and `minY`, same unit convention (a
+cm→m change doubles the import correction), the same `Joint_*` empties. Afterwards set
+`sharedMaterials` on the instances and re-run `JointCheck`. Swapping instances to a different asset
+instead: strip the old root's scale/rotation and re-apply the new asset's root, and remove any
+per-instance −90° X fix the new export doesn't need.
 
 ## 9. Verification (builder runs, reviewer judges)
 | # | Check | Pass |
 |---|---|---|
+| 0 | Model gate | `asset_gate.py check` ends `PASS` for every model file behind a placed renderer (list them from the scene, one path per line, `--list`) |
 | 1 | Units | one sample's `Renderer.bounds.size` matches the real object in metres after the import fix, and the placed instance is real × k (measured in a later call than the import) |
 | 2 | Upright | `bounds.min.y ≥ floor − 0.05` after every rotate/scale pass; upright props `size.y > 0.55 × max(size.x, size.z)`, rosettes excepted |
 | 3 | Front | a contact-sheet or 3/4 render shows the detailed face toward the room |
@@ -179,7 +230,8 @@ new export doesn't need.
 | 11 | Packages | `git status Packages/` clean after any `.unitypackage` |
 | 12 | Render | a rendered before/after from player eye height; numbers locate problems, only renders prove fixes |
 
-Then sweep `__*__` capture objects and hand the pass to the `dressing-reviewer` with the z-fight
-output and the list of imported assets.
+Then sweep `__*__` capture objects and hand the pass to the `dressing-reviewer` with the model-gate
+`check` output, the z-fight output and the list of imported assets. A model that reads bad in the
+scene goes back to the `asset-reviewer`, not to a scene fix.
 
 Blender and mesh/UV lessons checklist: [references/lessons-blender-and-geometry.md](references/lessons-blender-and-geometry.md).

@@ -177,16 +177,17 @@ lock gaps. The PDF is printed by headless Chrome
 
 Grading is done by a **separate** agent that did not run the pipeline:
 
-1. **World**: `final-reviewer` on the whole world (its verdict and findings go in the ledger), and
-   `perf-optimizer` measure-only (worst viewpoint ms, visible tris, VRAM).
+1. **World**: `final-reviewer` on the whole world and `playtest-reviewer` UPLOAD GATE (their
+   verdicts and findings go in the ledger), and `perf-optimizer` measure-only (worst viewpoint ms,
+   visible tris, VRAM).
 2. **Brief and lock fit**: the grader compares the world against WORLD.md, the A.2 answers and
    every A.3 concept and style image and `SHELL_PICK`, and lists every place the agent guessed wrong. For a live trial, ask the
    person: "what would you have chosen differently?". Their answers are the most valuable ledger
    entries.
 3. **Process**: stages that needed more than three review rounds, gates that passed something the
-   user or final reviewer later rejected (a gate that "cannot see its defect"), D → C loop-backs,
-   tool failures, editor freezes or timeouts, unclear docs the agent misread, questions A.2 should
-   have asked, lock gaps.
+   user or a later reviewer rejected (a gate that "cannot see its defect": model gate returns,
+   reopened findings cases), D → C loop-backs, tool failures, editor freezes or timeouts, unclear
+   docs the agent misread, questions A.2 should have asked, lock gaps.
 
 ## Close
 

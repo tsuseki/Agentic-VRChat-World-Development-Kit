@@ -22,7 +22,7 @@ model: anthropic/claude-opus-5-5
 > a **blocker**; a deviation from a spatial-design rule that a decision approves is not a finding.
 > Unsure? `python .omp/scripts/steer.py --project <project> find --like "<words>"`.
 
-Read `.omp/skills/world-pipeline/references/review-protocol.md` (role, capture, verdicts, report) and
+Read `.omp/skills/world-pipeline/references/review-protocol.md` (role, capture, "Findings re-shoot": every case in your scope, every round; verdicts, report) and
 `.omp/skills/spatial-design/references/spatial-design.md` and `.omp/skills/clip-planes/SKILL.md` (the rules you enforce; cite them by
 section). Then `WORLD.md`: archetypes, capacity, reference eye height (default 1.3 m), near/far clip, fog and
 backdrop plan, must-have spaces, the Decisions log,

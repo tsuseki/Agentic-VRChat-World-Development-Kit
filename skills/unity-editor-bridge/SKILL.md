@@ -1,56 +1,31 @@
 ---
-name: unity-editor-bridge
-description: Driving the open Unity Editor from an agent through the editor bridge (MCP for Unity or TunaSync Unity MCP) — the kit's fixed bridge actions (`target`, `eval`, `console`, `refresh`, `find`, `delete-asset`, `capture`), short time-budgeted `eval` calls, the Start/Status pattern for long jobs, dirty-marking and saving scenes, compile-error checks, persistent capture cameras, locale-safe floats, and the editor-scripting traps that silently corrupt a scene. Load before the first editor call of a session, before writing any C# for `eval`, or when a bridge call times out or is refused, a save does not stick, play mode will not start, or a scripted edit "succeeded" but the scene disagrees.
+name: unity-mcp-scripting
+description: Driving the open Unity Editor from an agent through MCP for Unity (CoplayDev unity-mcp) — connecting and pinning the right editor instance, short time-budgeted `execute_code` calls, the Start/Status pattern for long jobs, dirty-marking and saving scenes, compile-error checks, persistent capture cameras, locale-safe floats, and the editor-scripting traps that silently corrupt a scene. Load before the first Unity MCP call of a session, before writing any C# for `execute_code`, or when an MCP call times out, a save does not stick, play mode will not start, or a scripted edit "succeeded" but the scene disagrees.
 ---
 
-# Driving the Unity Editor through the editor bridge
+# Driving the Unity Editor through MCP
 
-Scope: Unity 2022.3 (the VRChat-supported editor). The **editor bridge** is whatever connects the
-agent to the open editor. The kit names a few **bridge actions** (§0); one reference file per bridge
-maps them to that product's tool names, and every other kit file says `eval`, `console`, `refresh`
-and so on. Which bridge this machine uses: `unity-bridge` in `.omp/local/config.md` (unset = MCP for
-Unity). Install and editor preferences: `.omp/docs/bootstrap.md` §3. The `com.awdk.agenttools` API
-(`ZFightScan`, `ZFightRender`, `WorldCapture`, `PerfSample`, `WorldAudit`): `.omp/docs/unity-tools.md`.
-No native MCP support in your host: `.omp/scripts/unity_mcp.py` (see `.omp/scripts/README.md`).
+Scope: Unity 2022.3 (the VRChat-supported editor) driven by the CoplayDev **MCP for Unity** server.
+Unity's official CLI/MCP goes through `com.unity.pipeline`, which needs Unity 6000.0+, so it cannot
+connect to 2022.3. Install and editor preferences: `.omp/docs/bootstrap.md` §3. The
+`com.awdk.agenttools` API (`ZFightScan`, `ZFightRender`, `WorldCapture`, `PerfSample`, `WorldAudit`):
+`.omp/docs/unity-tools.md`. No native MCP support in your host: `.omp/scripts/unity_mcp.py`
+(see `.omp/scripts/README.md`).
 
 **Drive the live editor, never the files.** Hand-edited `.unity` YAML needs a manual reload, is
 clobbered when the editor saves its in-memory state, and cannot add DLL-based components (e.g.
 `VRCUiShape`). Reading YAML is fine: re-apply old values from git by indexing the committed scene by fileID,
 following the GameObject's Transform, matching by `m_Name`, then setting the values by script. While another agent
-owns the editor, plan offline with `python .omp/skills/unity-editor-bridge/scripts/scene_tree.py <scene.unity>`
+owns the editor, plan offline with `python .omp/skills/unity-mcp-scripting/scripts/scene_tree.py <scene.unity>`
 (roots, and prefab-instance counts by source prefab per second-level path, ~2 s per scene; read-only).
-
-## 0. Bridge actions
-
-| Action | Meaning |
-|---|---|
-| `target` | Choose which open editor (project) a call goes to, on every call |
-| `eval` | Run a C# method body on the editor's main thread and return its `return` value |
-| `console` | Read the editor console (errors, warnings, logs) |
-| `refresh` | Make the editor pick up files changed on disk and recompile scripts |
-| `find` | Find scene objects by name, component type or subtree without writing C# |
-| `delete-asset` | Delete an asset through the editor (asset and `.meta` together) |
-| `capture` | Render a picture. On every bridge this is `eval` calling `AWDK.AgentTools.WorldCapture` (§6), never a bridge's own screenshot tool |
-
-**Read the mapping for this machine's bridge only** (tool names, time limits, wrapper usings, traps),
-then use that bridge alone; never mix two bridges in one task:
-
-- `mcp-for-unity` or unset: `references/bridge-mcp-for-unity.md`
-- `tunasync`: `references/bridge-tunasync.md`
-
-Read each tool's schema as your host exposes it before first use; hosts rename tools (a prefix per
-server) and argument names differ by version. A project that lacks the configured bridge's package
-is driven through the bridge it does have.
-
-Unity's own CLI (`unity eval`, `unity command`, `unity mcp`) needs Unity 6000.0 or later, so it cannot
-drive VRChat's 2022.3 editor. When the VRChat SDK moves to Unity 6, add a mapping file for it.
-
 
 ## 1. Connect and pin the instance
 
-1. `target` the editor (§0) on every call. A call routed to the wrong editor edits the wrong project
-   silently.
-2. First `eval` of every session (and after anyone may have switched project or scene):
+1. List editors via the `mcpforunity://instances` resource. With more than one open, pin with the
+   Unity MCP `set_active_instance` tool using the exact `Name@hash`, **and** pass `unity_instance` on
+   every call: the session default does not reliably stick, and a call routed to the wrong editor
+   edits the wrong project silently.
+2. First `execute_code` of every session (and after anyone may have switched project or scene):
    ```csharp
    return "dataPath=" + UnityEngine.Application.dataPath
         + " | scene=" + UnityEditor.SceneManagement.EditorSceneManager.GetActiveScene().path;
@@ -61,15 +36,19 @@ drive VRChat's 2022.3 editor. When the VRChat SDK moves to Unity 6, add a mappin
    editing or deleting them; unfamiliar objects may be another session's live work. Re-verify what a
    long operation (bake, import) covered before acting on its result: it snapshots the scene at start.
 4. **Timeout ≠ disconnected.** Usually the editor is busy (a heavy reimport can block the main thread
-   ~5 min); check the window title and wait. Reconnecting or restarting mid-import causes damage.
-5. Setup failures: new MCP servers show tools only in a fresh host session. Unity launched from a
-   script needs `ALLUSERSPROFILE` and `PUBLIC` in its environment or UPM silently ignores new
-   packages, and process start is not bridge readiness. Bridge-specific causes: §0.
+   ~5 min); check the window title and wait. Reconnecting or restarting mid-import causes damage. In
+   stdio mode the bridge auto-starts and revives after "End Session" on the next recompile; a bridge
+   that seems down may have bound a fallback port (`StdioBridgeHost.StartAutoConnect()` rebinds).
+5. Setup failures: a server started with `uvx --offline` fails when the package is not in the uv
+   cache; new MCP servers show tools only in a fresh host session; the editor side must show
+   "Session Active". Unity launched from a script needs `ALLUSERSPROFILE` and `PUBLIC` in its
+   environment or UPM silently ignores new packages, and process start is not MCP readiness.
 
-## 2. Shape of an `eval` call
+## 2. Shape of an `execute_code` call
 
-`eval` runs a C# method body on the main thread: the editor is frozen while it runs, and the bridge
-gives up after a product-specific time (§0). Size every call for a 10 s window on every bridge.
+The Unity MCP `execute_code` tool runs a C# method body on the main thread: the editor is frozen
+while it runs, and MCP gives up after roughly 10 s. Some timeouts arrive only at 30 s; size every
+call for the 10 s window. Without Roslyn installed it silently falls back to a C# 6 compiler (bootstrap §3).
 
 - **Short and single-purpose.** Return one compact string report; avoid dumping hierarchies.
 - **Every loop over scene geometry gets a time budget.** An unbounded O(n²) triangle loop hung an
@@ -93,17 +72,24 @@ gives up after a product-specific time (§0). Size every call for a 10 s window 
   files written to disk need `AssetDatabase.ImportAsset(path, ForceUpdate | ForceSynchronousImport)`.
 - **Measure across calls**, e.g. FPS from `Time.frameCount` / `Time.realtimeSinceStartup` deltas ~8 s
   apart; tris and draw calls from `UnityEditor.UnityStats` via reflection.
-- **Delete assets with the `delete-asset` action (§0)**, in a call of its own.
+- **Delete assets with the Unity MCP `manage_asset` tool's `delete` action, never from `execute_code`**:
+  `AssetDatabase.DeleteAsset` there hung and killed the calling session.
+- **Blocked text patterns.** The server refuses any body containing `System.IO.File.Delete`,
+  `System.IO.Directory.Delete`, `FileUtil.DeleteFileOrDirectory`, `AssetDatabase.DeleteAsset`,
+  `AssetDatabase.MoveAssetToTrash`, `EditorApplication.Exit`, `Process.Start`, `Process.Kill`, `while(true)` or
+  `for(;;)` (a substring check, case-insensitive). Delete scratch files from the shell, run exes from the shell or
+  PowerShell, and use bounded loops or an `EditorApplication.update` job. Methods of a compiled editor script are not
+  scanned.
 - **Embedding C# in a Python/IPython cell:** never start a line with `ident = !expr`; IPython rewrites
   it as a shell capture even inside a string literal. Write `ident = (!expr);`. Passing C# through a
   shell: use `unity_mcp.py --args-file` to avoid quoting damage. A cell that blocks ~30 s on a recompile or
   reconnect can kill the kernel and every helper defined in it: keep helpers in a file and
-  `exec(open(path).read())` at the top of each cell, and pass an explicit `timeout` to every bridge call.
+  `exec(open(path).read())` at the top of each cell, and pass an explicit `timeout` to every MCP call.
 
-### C# traps in the `eval` wrapper
+### C# traps in the `execute_code` wrapper
 
-The body is compiled inside a class with a fixed `using` set that differs per bridge (§0). The rules
-below hold on every bridge; the fully qualified forms always compile.
+The body is compiled inside a class with exactly `using System; System.Collections.Generic; System.Linq;
+System.Reflection; UnityEngine; UnityEditor;`.
 
 | Trap | Rule |
 |---|---|
@@ -130,7 +116,7 @@ bakes, play-mode sampling) runs time-sliced on `EditorApplication.update`:
   calls, then re-verify scene state. Bakery: open the `ftRenderLightmap` window instance,
   `LoadRenderSettings` then `RenderButton` (details: `.omp/skills/bakery-light-baking/SKILL.md`).
 - **Jobs that block the editor for minutes** (a Bakery `RenderButton`, `BuildPipeline.BuildAssetBundles` ~55 s, a
-  big crunch reimport): invoked directly they hold the bridge call until it times out, with "started or not" unknown.
+  big crunch reimport): invoked directly they hold the MCP call until it times out, with "started or not" unknown.
   Check the job isn't already running (Bakery: `bakeInProgress == false`), queue **exactly one**
   `EditorApplication.delayCall += () => ...;` from a short call and return; poll the job's own signal from later
   calls (Bakery: the active scene becomes `Assets/Bakery/_tempScene.unity`, then `bakeInProgress`; a bundle: its
@@ -166,18 +152,20 @@ bakes, play-mode sampling) runs time-sliced on `EditorApplication.update`:
 
 ## 5. Compile-error checks
 
-After **every** script change (yours or written to disk by anyone): `refresh` without waiting in the
-same call (the editor auto-refreshes only on focus), then poll
-`EditorApplication.isCompiling` / `isUpdating` from short `eval` calls until both stay false, then
-`console`, and resolve every `error CS` before anything else. Same shape for
+After **every** script change (yours or written to disk by anyone): the Unity MCP `refresh_unity`
+tool with `{"compile": "request", "wait_for_ready": false}` (the editor auto-refreshes only on focus;
+`wait_for_ready: true` has blocked past the client timeout and killed the calling kernel), then poll
+`EditorApplication.isCompiling` / `isUpdating` from short `execute_code` calls until both stay false, then the
+Unity MCP `read_console` tool, and resolve every `error CS` before anything else. Same shape for
 `AssetDatabase.ImportAsset(path, ForceUpdate)`: import in one call, check the result in a later one.
 
 - Play mode **silently refuses** to start with compile errors: the request reports success, then the
   editor drops back to edit mode. Compile errors block every other agent on the editor too.
-- Read the messages, not just a type filter: MCP for Unity's `read_console` has mislabeled ordinary
-  logs as exceptions in some versions. An `ObjectDisposedException` from
+- Read the messages, not just the type filter: `read_console` has mislabeled ordinary logs as
+  exceptions in some versions. Errors only: `{"action": "get", "types": ["error"], "count": "20", "format": "plain"}`
+  (`"format": "detailed", "include_stacktrace": true` for stacks). An `ObjectDisposedException` from
   `UnityEditor.Search.PropertyDatabase.MergeStoresToFile` is harmless editor noise.
-- A compile interrupted by a disconnect or reload (§0 lists each bridge's signal) means: treat
+- `refresh_unity` reporting `recovered_from_disconnect` means the compile was interrupted; treat
   UdonSharp programs as stale (the VM can run the old program while exposing new variables) and
   force `UdonSharpCompilerV1.CompileSync(new UdonSharpCompileOptions())`. `CompileSync()` returns
   normally even with errors: clear the console, recompile, re-read. Prove U# behaviour changes in
@@ -200,8 +188,10 @@ same call (the editor auto-refreshes only on focus), then poll
 - **Sweep `__*__` objects and assert zero realtime/mixed lights** before every save, commit, bake or
   build; review tools may leave a realtime `__CapLight__`, and the SDK saves the open scene on build.
   Run both checks; either can miss on its own.
-- Captures go through `AWDK.AgentTools.WorldCapture` from `eval`. The bridges' own screenshot
-  tools use temporary cameras with their own framing rules or the destroy-after-render pattern (§0).
+- The Unity MCP `manage_camera` screenshot with `view_position`/`view_rotation` renders through a
+  temporary ~60° perspective camera, ignoring the named camera's projection and FOV; frame plans by
+  distance (visible half-height ≈ height above subject × 0.577, view_rotation `[90,0,0]`) and pass
+  `include_image: true`, `max_resolution: 1600` (default 640 px is unreadable).
 - Distant objects missing in the Scene view: raise `SceneView.lastActiveSceneView.cameraSettings.farClip`
   (it can sit at 100 m), not layers. Capture cameras have their own clip planes.
 - Particle systems do not render in edit-mode captures; do not report them missing.
@@ -233,5 +223,5 @@ lights were set to 115 instead of 1.15), while the current culture reads `172.5`
 | Scripted UdonSharp add: `UdonSharpEditorUtility.AddUdonSharpComponent` doesn't exist, `ArgumentNullException: key`, wrong `SyncMethod` | Create and compile the program asset, add in a later call via `UdonSharpEditor.UdonSharpComponentExtensions.AddUdonSharpComponent(go, type)`, set `ub.SyncMethod` from the asset's sync mode; with several U# behaviours match `programSource.name` |
 | Play-mode per-renderer triangle counts read the static-batched combined mesh (~30× inflated) | Count tris in edit mode |
 
-When an API name is uncertain, reflect over the loaded assemblies from `eval` (or use the bridge's
-reflection tool where it has one) instead of guessing, and remove half-built components before retrying.
+When an API name is uncertain, reflect over the loaded assemblies (or use the Unity MCP
+`unity_reflect` tool) instead of guessing, and remove half-built components before retrying.

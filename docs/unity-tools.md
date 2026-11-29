@@ -17,7 +17,8 @@ worlds SDK), so it compiles in any 2022.3 project.
   until it returns the final report. A timed-out bridge call is re-polled, never re-started (the idea
   comes from [Atelier](https://github.com/Ryan6-VRC/atelier)'s two-phase tools).
 - Read-only unless stated. Numbers are parsed and printed with `InvariantCulture`.
-- Paths: `rootPath` is a hierarchy path (`Building/Floor1`); `null` = whole loaded scene.
+- Paths: `rootPath` is a hierarchy path (`Building/Floor1`); `null` = whole loaded scene. The PropGate checks
+  take several paths separated by `;`.
 
 ## ZFightScan: geometric z-fighting gate
 
@@ -163,6 +164,161 @@ Two prop colliders are allowed, both recognised by name:
   informational `[SOLID_FURNITURE_COLLIDERS]` line. A disabled or inactive one, a trigger, or a
   non-Box collider with that name is a `PROP_COLLIDERS` finding. The audit can't tell big furniture
   from small; the dressing-reviewer checks that.
+
+## PropGate: measured prop checks
+
+```
+PropGate.Start(string rootPath, string outDir, string supportRoots = null)   // → "STARTED ..."
+PropGate.Status()    // one line per check, then "PROPGATE ... CHECKS=7 FINDINGS=<n> BLOCKERS=<n> COMPLETE"
+<Check>.Start(rootPath, outDir) / <Check>.Status() / <Check>.Cancel()      // one check alone, same file name
+```
+
+Runs the seven checks below on one root and writes their TSVs plus `<outDir>/propgate_summary.tsv`
+(`check, state, findings, blockers, rows, seconds, file, counts`).
+
+- `rootPath` `null`: whole scene. For ContactSweep, OverhangCheck and UnlitPropAudit `null` means everything
+  under a `Props` / `Dressing` / `Furniture` / `Decor` / `Clutter` ancestor (the WorldAudit name rule).
+- `supportRoots`: what props may rest on, `;`-separated; `null` = whole scene.
+- Every TSV starts with a `class` column. `FINDINGS` counts rows to fix or explain, `BLOCKERS` the classes
+  marked **bold** below. Fix the cause, or name the row with its reason in the hand-off.
+- Only a last line ending `COMPLETE` counts. `INCOMPLETE (...)`, `PARTIAL (...)`, `ERROR ...` or `STATE=idle`: re-run.
+- The checks locate defects. Zero findings never says the result looks right.
+- Read-only: no camera, no object created, nothing saved. Run in edit mode; in play mode static-batched
+  renderers are skipped (only ParticleAudit is meant for play mode).
+- **Prop** = the nearest prefab instance root of a renderer, else its LODGroup, else the renderer itself.
+  An unpacked multi-part prop is measured part by part: keep props as prefab instances.
+- **Visible surface** = the triangles of drawn MeshRenderers (enabled, active, not EditorOnly, not
+  ShadowsOnly, LOD0) plus Terrain heights. No colliders, no bounding boxes, no skinned meshes, no terrain holes.
+- Tests with planted defects: `Tests/Editor/GateTests.cs`.
+
+### MeshScan → `meshscan.tsv`
+
+One row per distinct mesh (MeshFilter and SkinnedMeshRenderer, inactive included).
+
+- Columns: `class, visible, mesh, asset, instances, tris, size, parts, closed_parts, open_edges, nonmanifold,
+  winding_edges, degenerate_tris, inverted_parts, inward_tris, inward_sampled, normal_flip, exposed, example,
+  example_pos, note`.
+- Classes: `A` (inverted closed part, winding edge, inward-facing triangle, or vertex normals against the
+  winding), `B` (open edges), `C` (non-manifold only), `OK`, `SKIPPED`, **`ERROR`**. **`A` or `B` with
+  `visible=yes`** is a blocker.
+- `visible`: the culled side of a defect triangle (the lit side for a normal flip) has 0.75 m of clear air in
+  some direction and a surface to stand on within 3 m below that air, at one of the first 3 drawn instances.
+  `exposed` = probes that passed / probes made. `n/a` = no drawn MeshRenderer instance. Materials with
+  `_Cull`, `_CullMode` or `_Culling` set to Off show no hole and are not probed.
+- Thresholds: weld grid 0.1 mm in mesh space; up to 300 parity rays per closed part; `MeshScan.MaxTriangles`
+  300000 (larger meshes are `SKIPPED`).
+- Cannot see: a crude or faceted shape that is closed, a missing rim or thickness, holes too narrow for the
+  25 probe directions, defects on meshes drawn only by skinned renderers, two-sided shaders that use another
+  property name. `visible=no` means not exposed where probed, not proven hidden.
+
+### ContactSweep → `contact.tsv`
+
+```
+ContactSweep.Start(rootPath, outDir, supportRoots = null, floatTol = 0.01f, sinkTol = 0.02f, maxSupport = 0.6f)
+```
+
+One row per prop: up to 24 points on its underside (vertices and face points within 3 cm of its lowest
+vertex) probed straight down and up against the visible surface.
+
+- Columns: `class, gap_m, gap_max_m, sink_m, samples, unsupported, min_y, scale, prop, mesh, support, position`.
+- Classes: **`FLOAT`** (closest contact more than 1 cm above its support), **`SUNK`** (a point more than 2 cm
+  under an opaque top-facing surface), **`NOSUPPORT`** (nothing top-facing within 0.6 m below), `JOINT`
+  (`FLOAT` or `NOSUPPORT` on a prop that declares `Joint_*` points: JointCheck measures it), `OK`.
+- `scale` is the prop root's lossy scale; the summary counts `scaled=<n>` props that are not 1,1,1.
+- Transparent surfaces (queue above 2500) carry props but are never something a prop is sunk into.
+- Cannot see: burial deeper than 0.3 m (shows as `NOSUPPORT` or a wrong support), a prop leaning on a wall,
+  one-sided sheets hanging over a prop within 0.3 m (false `SUNK`), contact on skinned meshes, whether the
+  support is the intended one (read the `support` column).
+
+### OverhangCheck → `overhang.tsv`
+
+```
+OverhangCheck.Start(rootPath, outDir, supportRoots = null, supportGap = 0.05f, minShare = 0.10f)
+```
+
+One row per prop: up to 40 underside points; a point is supported when a top-facing surface lies within 5 cm below.
+
+- Columns: `class, unsupported_share, samples, unsupported, min_y, prop, mesh, support, hangs_at, position`
+  (`hangs_at` = centre of the unsupported points).
+- Classes: **`OVERHANG`** (10 % or more of the points unsupported, but not all), `HANGING` (none supported;
+  `JOINT` when the prop declares joints), `OK`.
+- Cannot see: an overhang over water or glass flush with its rim (transparent surfaces carry), a footprint
+  narrower than the 2 cm point spacing.
+
+### ParticleAudit → `particles.tsv`
+
+```
+ParticleAudit.Start(rootPath, outDir, maxSize = 0.5f, areaSize = 2f, outsideTol = 0.02f)
+```
+
+One row per ParticleSystem (inactive included); classes are joined with `|`.
+
+- Columns: `class, system, active, render_mode, material, shader, texture, max_size_m, emit_center, emit_size,
+  reach_m, volume, outside_m, live_outside_m, max_particles`.
+- Classes: **`NO_MATERIAL`**, **`ERROR_SHADER`**, **`NO_TEXTURE`** (billboard with no texture: squares),
+  **`OPAQUE`** (billboard on a material with queue below 2450: squares), **`EMITS_OUTSIDE`** (emission shape
+  leaves its volume by more than 2 cm), **`LIVE_OUTSIDE`** (play mode: live particle bounds leave it),
+  `OVERSIZE` (start size × size-over-lifetime × scale above 0.5 m), `UNDECLARED_AREA` (emission shape 2 m or
+  wider with no volume), `NOT_RENDERED`, `OK`.
+- **Declaring the volume:** an empty child named `ParticleVolume` (tag EditorOnly) on the system or on the
+  nearest ancestor that groups the effect. Its transform is the box: centre = position, size = scale.
+- `reach_m` = start speed × lifetime, for the reviewer; it is not tested.
+- Cannot see: a texture that is itself a square or has no alpha, particles on the wrong surface inside the
+  volume, travel in edit mode (run it in play mode for `LIVE_OUTSIDE`), Sprite shapes, sub-emitters, VFX Graph.
+
+### UnlitPropAudit → `unlit.tsv`
+
+One row per material that has a finding, over drawn MeshRenderers and SkinnedMeshRenderers (3D text skipped).
+
+- Columns: `class, material, shader, lightmodes, emission, uses, not_lamp_uses, probes_off_uses, example,
+  material_asset`.
+- Classes: **`ERROR_SHADER`**, **`UNLIT`** (no pass with a Built-in lit LightMode, or `unlit` in the shader
+  name), **`EMISSIVE_NOT_LAMP`** (emission on, brightest channel 0.02 or more, used by a renderer with no lamp
+  evidence), `EMISSIVE_LAMP` (info), `PROBES_OFF` (renderer neither lightmapped nor probe-lit: ambient only).
+- Lamp evidence: `lamp, light, lantern, bulb, torch, candle, flame, fire, neon, screen, glow, ember, lava` in
+  the object, prop or material name, or a Light component inside the prop.
+- Emission switch: `_UseEmission` or `_EnableEmission` where the shader has one, else the `_EMISSION` keyword,
+  else on; colour from `_EmissionColor`.
+- Cannot see: a lit shader that looks flat (no normals, wrong probes, black lightmap), emission under other
+  property names, a black emission map under a bright colour, whether a named lamp really is one.
+
+### GeneratedMeshCensus → `generated.tsv`
+
+One row per distinct scene mesh with no model file behind it and more than a box's 12 triangles.
+
+- Columns: `class, mesh, tris, origin, instances, size, example`.
+- Classes: **`SCENE_MESH`** (stored in the scene), **`PROBUILDER`**, **`PRIMITIVE`** (Unity sphere, capsule,
+  cylinder), `MESH_ASSET` (a `.asset`/`.mesh` written by a script or tool: name the generator),
+  `BOX_ASSEMBLY` (3 or more box meshes under one parent: `example` is the parent).
+- Not listed, only counted: model imports (ModelImporter, glTF, VRM, USD, Alembic), single boxes, Unity Plane and Quad.
+- Cannot see: a complex shape someone exported to FBX from generated geometry, an object assembled from
+  boxes under different parents, whether a listed mesh is an allowed box-like piece.
+
+### JointCheck → `joints.tsv`
+
+One row per transform named `Joint_<name>`: the point where its parent part must touch something else.
+Measured from the point to the nearest visible surface that is not on or under the joint's parent.
+
+- Columns: `class, joint, gap_mm, embed_mm, max_gap_mm, max_embed_mm, target, attaches_to, spec, own_dist_mm,
+  editor_only, active, owner, position, model`.
+- Classes: **`OPEN`** (gap above the maximum), **`DEEP`** (embedded deeper than allowed), **`NO_TARGET`**
+  (nothing within `JointCheck.SearchRadius` 0.25 m), **`DETACHED`** (the point is more than 10 mm from its own
+  part), **`MISSING`** (declared in the sidecar, absent under a scene instance of the model), **`BAD_SPEC`**,
+  `INACTIVE` (not measured), `OK`.
+- Cannot see: whether the nearest surface is the intended target (read `target`, or pin it with `__to_`),
+  joints of unpacked models against their sidecar, skinned targets, a joint nobody declared.
+
+**Joint encoding.**
+
+| Where | Form | Rule |
+|---|---|---|
+| Model file | empty `Joint_<name>`, child of the part it belongs to | the point lies on that part's surface at the contact; everything on or under the parent is "self" |
+| Scene | the same empty, tagged EditorOnly | never deleted, renamed only to add a suffix |
+| Sidecar `<Model>.model.json` next to the model file | `"joints": [{"name", "point": [x,y,z], "attaches_to", "max_gap_m", "embed_m"}]` | read by joint name through the prefab link; `attaches_to` is shown, not matched |
+| Name suffix (scene-side override) | `Joint_<name>__g<mm>__e<mm>__to_<Target>` | each part optional; decimals as `p` (`g0p5` = 0.5 mm); `__to_` keeps only renderers whose hierarchy path contains `<Target>` |
+
+Limits per joint: name suffix, else sidecar, else 2 mm gap and 20 mm embed (the `spec` column says which). A
+trailing `.001` or ` (1)` on the object name is ignored, so joint names are unique per model.
 
 ## WorldUploader: batch build + upload of worlds
 

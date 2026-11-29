@@ -11,8 +11,8 @@ and what SHIP IT requires: `.omp/AGENTS.md` "Visual acceptance gate". Briefing, 
 and the fix loop: `.omp/skills/world-pipeline/references/review-protocol.md`; this skill does not
 restate them. Self-verification never replaces the reviewer's verdict: scripted passes "succeed"
 while burying chairs 99% inside tables. It stops the reviewer spending rounds on defects you could
-have caught. Editor tooling (`WorldCapture`, `ZFightScan`, `ZFightRender`, `WorldAudit`):
-`.omp/docs/unity-tools.md`.
+have caught. Editor tooling (`WorldCapture`, `ZFightScan`, `ZFightRender`, `WorldAudit`, `PropGate`
+and its measured checks): `.omp/docs/unity-tools.md`.
 
 ## 1. The rule: metrics locate, renders prove
 
@@ -24,6 +24,9 @@ have caught. Editor tooling (`WorldCapture`, `ZFightScan`, `ZFightRender`, `Worl
 - A mask or pixel set you have not looked at is a hypothesis: render it as an overlay first.
 - Questions about appearance (facing, stretch, colour, "reads as lit") are answered by a render;
   geometry answers only geometric questions such as overlap or flush-to-wall.
+- **Done rules** (a looked-at close-up of that exact thing; never scale, hide, bury, disable or
+  re-shade to satisfy a check; re-check what a fixed part connects to; delete one-shot generator
+  scripts): `.omp/agents/world-builder.md` "Done rules". They bind every agent that builds.
 
 ## 2. Proving a fix
 
@@ -136,6 +139,8 @@ What the brief contains and the order of reviews: review-protocol "Inputs the or
 give you" and "For the agent that dispatches reviewers". On top of that, the builder:
 
 - Runs §2 on its own work first, so the reviewer finds design problems, not trivia.
+- Runs `PropGate` on every root it touched and attaches the output folder (pipeline skill
+  "Measured gate: PropGate"); places only models with a model-gate SHIP IT.
 - **Quotes** the art direction from the project's design document, re-read before each brief, and
   passes reference image paths, never a paraphrase from memory: the reviewer has no other source
   and will grade confidently against an invented target for several rounds.
@@ -210,9 +215,13 @@ review-protocol. Per finding:
 - Same-camera before/after image pairs, file paths and the pose used.
 - Every number as a pair: result and positive control (or broken and good sibling), same poses,
   mask and threshold.
-- Scan output with its final status line (`PAIRS=0 COMPLETE` for the z-fight gate).
+- Scan output with its final status line (`PAIRS=0 COMPLETE` for the z-fight gate) and the
+  PropGate summary for the touched roots.
+- Per visual item: the close-up you opened, or the words "changed, not looked at".
 - Findings closed, already-closed (with the proving measurement), pre-existing (with numbers from
   the other state), and deviations from reviewer numbers with the reason.
-- The stage reviewer's verdict. Without SHIP IT the work is not done.
+- Findings-ledger cases worked on, by id; only a reviewer marks them verified.
+- The verdict of every gate that applies (`.omp/AGENTS.md` "Visual acceptance gate"). Without
+  SHIP IT the work is not done.
 
 Verification lessons checklist: [references/lessons-verification.md](references/lessons-verification.md).

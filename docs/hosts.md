@@ -80,10 +80,14 @@ image skill) plug in as `agent` hand-offs, so the skills stay the same on every 
 | `perf-optimizer` | read/write/edit, shell, file search, Unity MCP | strong, medium |
 | `layout-reviewer` | read, shell, file search, Unity MCP | strong (vision), low |
 | `dressing-reviewer` | read, shell, file search, Unity MCP | strong (vision), low |
+| `material-reviewer` | read, shell, file search, Unity MCP | strong (vision), low |
 | `final-reviewer` | read, shell, file search, Unity MCP | strong (vision), low |
+| `playtest-reviewer` | read, shell, file search, Unity MCP (play mode) | strong (vision), low |
+| `asset-reviewer` | read, shell, file search, Blender (headless); no Unity MCP | strong (vision), low |
 | `asset-finder` | read, file search, shell, web search; no MCP | mid-size, medium |
 | `blender-modeler` | read/write, file search, shell, Blender MCP | strong, low |
 | `blender-optimizer` | read/write, file search, shell, Blender (headless) | strong, low |
 
-Reviewers need the bridge's `eval` for captures but must not write project files; deny edit tools if the
-host allows per-agent tool lists.
+Reviewers need the bridge's `eval` for captures but must not write project files (exceptions: the
+findings ledger through its script, asset-reviewer's registry and reports, playtest-reviewer's
+Build and Test list); deny edit tools if the host allows per-agent tool lists.

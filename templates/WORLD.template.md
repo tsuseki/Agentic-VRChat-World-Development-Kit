@@ -20,10 +20,10 @@ A–D (`.omp/skills/world-pipeline/SKILL.md`).
 | B.1 Floor plan | | |
 | B.2 Greybox | | |
 | C.1 Build-out | | see Build-out area tracker |
-| C.2 Interactions & playability | | |
-| D.1 Lighting | | |
+| C.2 Interactions & playability | | dressing-reviewer (statics) + playtest-reviewer |
+| D.1 Lighting | | material-reviewer M1, M2; final-reviewer |
 | D.2 Performance | | |
-| D.3 Ship | | user uploads |
+| D.3 Ship | | playtest-reviewer UPLOAD GATE; Build and Test list handed over; user uploads |
 | D.4 Retro | | |
 
 <!-- ===================== A · Concept ===================== -->
@@ -70,9 +70,9 @@ Preset: Design lock, then autopilot (or: Every step / Custom: <named stops>)
 | A.3 | concept pick (layout + look), style rounds | user (layout-reviewer ranks the shell layouts) |
 | A.4 | Design Lock | user (once) |
 | B.1 / B.2 | floor plan and greybox picks | agent (layout-reviewer) — Every step: user (B review) |
-| C.1 / C.2 | each area, interactions | agent (dressing-reviewer) |
-| D.1 / D.2 | lighting, perf | agent (final-reviewer, perf-optimizer) |
-| D.3 | upload | user (always) |
+| C.1 / C.2 | each area, interactions | agent (asset-reviewer per model, dressing-reviewer, playtest-reviewer) |
+| D.1 / D.2 | lighting, perf | agent (material-reviewer, final-reviewer, perf-optimizer) |
+| D.3 | upload | user (always; after playtest-reviewer's upload gate and his Build and Test run) |
 
 ## Concept (A.3)
 Picked YYYY-MM-DD: look <letter> "<idea>" (style track, text → image) — `Design/concepts/genNN-text/`; layout <letter> (layout track, plain captures) — `Design/concepts/genNN-3d/` (images only; prompts in `Design/_prompts/`). Shell blockout `SHELL_PICK` + `Design/layout/vN.json` (layout-reviewer N/10); concept art binds mood and style only.
@@ -150,12 +150,20 @@ become the next plan. An area is done on SHIP IT with nothing left on its plan.
 | Lounge | 1 | shell finish + sofa group, dining set | NEEDS WORK | 7 | 4 | d1 zone: daybed 0.4 m in; sofa ends 0.1 m | replace sofa group as one, dress shelves |
 
 ## Review ledger (every area and pass root, all stages)
-One row per area or pass root, updated on every build pass and every verdict. A row is `unreviewed`
-whenever its last change is newer than its last review; quick placements, tweaks, effects and
-pickups get rows too. Open rows are the next work and are named in every report.
-| Root / area | Last change (commit, date, what) | Last review (reviewer, verdict, scores, commit, report) | State |
-|---|---|---|---|
-| Lounge | a1b2c3d 2026-01-05 dressing pass 2 | dressing-reviewer NEEDS WORK 7/5 on 9f8e7d6, `Design/reviews/.../REPORT.md` | open findings |
+One row per area or pass root, updated on every build pass and every verdict. Each gate cell holds
+`verdict score @commit, report`, or `n/a` when the gate does not apply. A cell is `unreviewed`
+whenever the row's last change is newer than that review; quick placements, tweaks, effects and
+pickups get rows too. State is `SHIP IT` only when every applying gate has SHIP IT on the current
+state and no findings case of the row is open. Open rows are the next work and are named in every
+report.
+| Root / area | Last change (commit, date, what) | Models (asset-reviewer) | Placement (dressing-reviewer) | Runtime (playtest-reviewer) | Surface (material-reviewer M1 / M2) | Final (final-reviewer) | Findings cases | State |
+|---|---|---|---|---|---|---|---|---|
+| Lounge | a1b2c3d 2026-01-05 dressing pass 2 | 14 of 14 SHIP IT (`Design/assets_reviewed.tsv`) | NEEDS WORK 7/5 @9f8e7d6, `Design/reviews/.../REPORT.md` | unreviewed | unreviewed / unreviewed | unreviewed | F-003 fixed-unverified | open findings |
+
+## Findings and Build and Test
+- Findings ledger: `Design/worlds/<World>/FINDINGS.jsonl` (`python .omp/scripts/findings.py --project <project> --world <World> list`). Every user finding is a case; every review round re-shoots its cases.
+- Build and Test list for the user: `Design/worlds/<World>/BUILD_AND_TEST.md` (written by playtest-reviewer; the user's results go back into the findings ledger).
+- Reports: models `Design/reviews/assets/`, runtime `Design/reviews/<World>/PLAYTEST_r<N>.md`, surface `Design/reviews/<World>/MATERIAL_<area>_r<N>.md`.
 
 ## Interactions & playability (C.2)
 | Item | Where | Status | Notes |
@@ -163,7 +171,7 @@ pickups get rows too. Open rows are the next work and are named in every report.
 | Colliders: walls, floors, big solid masses | all areas | | no colliders on small props |
 | Solid colliders | every `Solid: yes` item | | child `SolidCollider`, BoxCollider, always on, floor to top surface |
 | Stair ramps (one box per flight) | | | |
-| Spawn + walk test | | | play-mode evidence path |
+| Spawn + walk test | | | builder's own play-mode check; playtest-reviewer report path |
 | Jumping (`PlayerMovementSettings`, scene root; jump 3, walk 2, run 4, strafe 2, gravity 1) | scene root | done at project setup | standard in every world; ClientSim `GetJumpImpulse()` = 3 |
 | Underwater effect (`.omp/templates/underwater/`, root `UnderwaterFX`; one volume per footprint) | every body of water players can enter | | surface y, footprints, bedY, preset (0 Subtle default), tint, fog mode + `fogEnd`; sweep / bob / dive logs, preset sheet path |
 | Lie-down colliders | every `Lie-down: yes` item | | child `LieDownCollider`, BoxCollider, inactive by default |
@@ -178,8 +186,8 @@ pickups get rows too. Open rows are the next work and are named in every report.
 <!-- ===================== D · Finish ===================== -->
 
 ## Lighting (D.1)
-| Area | Draft bake mood vs boards | Final bake | Light Volumes baked | Probes rebaked | final-reviewer |
-|---|---|---|---|---|---|
+| Area | material-reviewer M1 | Draft bake mood vs boards | Final bake | Light Volumes baked | Probes rebaked | material-reviewer M2 | final-reviewer |
+|---|---|---|---|---|---|---|---|
 
 ## Approved levels (never raise without asking)
 - e.g. lounge lamp intensity 0.35 approved YYYY-MM-DD

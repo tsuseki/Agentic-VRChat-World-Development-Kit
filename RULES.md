@@ -31,10 +31,14 @@ These stay in force for the whole session. Background and rationale live in `.om
    on any chair, sofa, bench, stool, bed, jacuzzi or prop, in any world. Strip stations off
    imported prefabs. Never re-add one that was removed. See `.omp/AGENTS.md`.
 
-4. **The stage reviewers are the gate, not a courtesy.** Nothing built, generated, placed, textured
-   or lit is "done" until the matching reviewer (`layout-` / `dressing-` / `final-reviewer`)
-   returns SHIP IT (no blocker or should-fix finding, score ≥ 8). Your own screenshots and numbers
-   do not count. Brief it with the stage, art direction, exact target and concerns. NEEDS WORK /
+4. **The reviewers are the gate, not a courtesy.** Nothing modelled, built, generated, placed,
+   textured, lit or made interactive is "done" until the matching reviewer returns SHIP IT (no
+   blocker or should-fix finding, score ≥ 8): `asset-reviewer` for every model before it is
+   imported or placed, `layout-` / `dressing-` / `final-reviewer` for their stages,
+   `material-reviewer` for surfaces before and after the bake, `playtest-reviewer` for runtime
+   behaviour at C.2 and before upload. Your own screenshots and numbers do not count; reviewers
+   rerun the measured checks (`PropGate`) and never accept logs.
+   Brief it with the stage, art direction, exact target and concerns. NEEDS WORK /
    MINOR FIXES is your next task list, not a report to relay. Whole worlds follow the
    `world-pipeline` skill. Exception: A.3 shell layouts, A.3 style-track images and style rounds are accepted by the
    **user's pick**; layout-reviewer only ranks them, and there is no SHIP IT loop before A.4.
@@ -44,6 +48,10 @@ These stay in force for the whole session. Background and rationale live in `.om
    hand over or call a world ready while anything is unreviewed or has failed its review, unless
    the user stops the work, and then list the open items by name (user, 2026-11-29: "you stopped
    working before but half of the stuff either wasn't reviewed or failed reviews").
+   **Every user finding is a permanent case** in the world's findings ledger
+   (`python .omp/scripts/findings.py`), re-shot in every review round, fixed ones included.
+   **Done needs a looked-at close-up of that exact thing; never scale, hide, bury, disable or
+   re-shade something to satisfy a check.** Details: `.omp/AGENTS.md` "Visual acceptance gate".
 
 5. **Drive the open Unity Editor through the editor bridge, never the files.** Use the bridge's
    `eval` action (and friends; skill `unity-editor-bridge`). Never hand-edit an open scene's YAML — the

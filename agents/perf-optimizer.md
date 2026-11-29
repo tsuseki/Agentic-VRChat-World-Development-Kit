@@ -228,6 +228,11 @@ Never quote editor FPS as a verdict; it is capped near 90 on the workstation.
 Lead with the part-off table and in-game FPS (ms and draw calls only as supporting columns). Any fix that changed pixels beyond speckle goes back to
 `final-reviewer` (D.2 visual regression check).
 
+**Findings cases.** After your fixes, re-shoot every findings-ledger case whose targets you
+changed (merged, LOD-ed, re-textured or culled), with the recorded poses
+(`python .omp/scripts/findings.py --project <p> --world <W> shots` and `sheet`), and put the pairs
+in the report. A case that shows again is reported as such; you never set a status.
+
 **Loop back to C.** A cost whose fix is a build change (replacing or remodelling an asset,
 re-dressing an area, changing geometry or materials' look) is not yours to make: report it as a
 → C item (area, cause, proposed fix, expected saving) for a world-builder C pass; after it lands,

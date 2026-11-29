@@ -19,7 +19,10 @@ For the **2026-09-12 Open3DLab / Sketchfab / TheBaseMesh review**, per-item prov
 examples, licensing corrections and Blender → Unity checklist, read
 [Community asset sources](references/community-asset-sources.md).
 
-If nothing suitable exists, consider building a custom prop — see `.omp/skills/image-to-3d-props/SKILL.md`.
+If nothing suitable exists: a hard-surface or turned object goes to `blender-modeler`; anything
+that needs sculpting (animals, figures, stuffed soft goods, organic forms, knots; draped cloth is cloth-simulated by the modeller) goes to
+`.omp/skills/image-to-3d-props/SKILL.md`. Rule: `.omp/agents/blender-modeler.md` "What you model,
+and what you never model".
 
 ## License first — it decides everything
 
@@ -43,8 +46,9 @@ and package contents. No label removes all downstream risk.
 If `.omp/local/config.md` names an `asset-library` (Assets), **look there before recommending a
 download**: packs, world tooling and audio may already be present, and owned packs from
 `owned packs` may be used in worlds (never redistributed). The inventory, when kept, is in
-`.omp/local/assets-catalog.md`. Most packs are `.unitypackage` (import directly) or `.zip`/`.7z`
-(extract into `Assets/`).
+`.omp/local/assets-catalog.md`. Most packs are `.unitypackage` (import through Unity) or `.zip`/`.7z`
+(extract outside `Assets/`). Either way a model is placed only after the model gate ("Importing
+into a Unity world project").
 
 ## Blendkit — search it second, from the shell
 
@@ -117,9 +121,14 @@ requires a logged-in Booth account and manual click — I can't do that for you.
 
 ## Importing into a Unity world project
 
+**No sourced model is imported or placed before the `asset-reviewer` returns SHIP IT on its file**
+(one model per file, with its sidecar): `.omp/skills/asset-import/SKILL.md` "Model gate". The
+steps below come after it.
+
 Most Booth/coquelicotz packs are **raw ZIPs of FBX + textures**, not `.unitypackage` — so:
 
-1. Extract into `Assets/<PackName>/` inside the target world project.
+1. Extract outside `Assets/`; copy the gated files into `Assets/<PackName>/` in the target world
+   project.
 2. Build materials yourself if none are included. **Use lilToon by default for prop materials**
    (the kit default; a world's brief or `.omp/local/AGENTS.local.md` may name another shader);
    use a different shader only when the user explicitly requests it. Anything that won't be

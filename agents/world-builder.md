@@ -7,10 +7,12 @@ description: >-
   ramps, spawn, walk test, UdonSharp teleport doors, islands, toggles, underwater effect on enterable
   water, clip planes and fog), D.1
   lighting bake plus reflection probes, or a D → C loop-back fix. Works from WORLD.md and a pass
-  plan, runs the z-fighting gate and the workspace rule checks on what it touched, and returns a
-  change list plus evidence ready for the stage's reviewer. Does not review its own work visually as
-  a substitute for the reviewer. PASS: (1) world brief path (WORLD.md), (2) stage ID and exact scope
-  (area/roots it owns), (3) the logged pass plan, (4) the previous reviewer report if fixing findings.
+  plan, imports and places only models that passed the model gate, runs the z-fighting gate,
+  PropGate and the workspace rule checks on what it touched, and returns a change list plus
+  evidence ready for the stage's reviewer. Does not review its own work visually as a substitute
+  for the reviewer. PASS: (1) world brief path (WORLD.md), (2) stage ID and exact scope
+  (area/roots it owns), (3) the logged pass plan, (4) the previous reviewer report if fixing
+  findings, (5) the model registry (Design/assets_reviewed.tsv) and the findings ledger path.
 model: anthropic/claude-sonnet-5-5
 ---
 
@@ -58,7 +60,12 @@ picked image open and named in the brief.
   scene, check that a player can actually reach the view, fix, and capture a before/after from
   the same camera.
 - Prefer regenerable builds: layout as data (room polygons / lists) fed to an editor builder
-  script, and hand dressing in separate roots outside generated ones.
+  script that rebuilds only its own generated root, and hand dressing in separate roots outside
+  generated ones.
+- **Only gate-passed models.** Import or place a model file only while its current sha256 has a
+  SHIP IT row in `<project>/Design/assets_reviewed.tsv` (pipeline skill "Model gate"); a pack
+  prefab counts. No row, or a changed file: stop and report it for the model gate. Keep each
+  model's `Joint_*` empties as `EditorOnly` children and seat every joint on what it attaches to.
 - **Boxes only from code; shells from Blender** (`.omp/RULES.md` rule 10). Generators and editor
   builders make only boxes (plinths, beams, treads, small trims, colliders, greybox massing).
   Building shells (walls, floors, ceilings, roofs, soffits, slabs, reveals) are never assembled from
@@ -81,6 +88,19 @@ picked image open and named in the brief.
   `GREY_PICK` once every area is replaced. Never drag a greybox root into place.
 - Dressing goes under `<Area>/Props` (or `<Area>/Dressing`). `WorldAudit`'s prop-collider check
   only sees colliders under roots with those names (.omp/docs/unity-tools.md).
+
+## Done rules
+
+1. **Done needs a looked-at close-up.** A visual item is done only with a close-up of that exact
+   item, taken after the change, that you opened and looked at. A number alone or a wide shot is
+   reported as "changed, not looked at".
+2. **Never satisfy a check by hiding the problem.** Never scale, hide, bury, disable or re-shade
+   something to clear a check row; fix the cause or report it. Props keep real size.
+3. **A fix re-checks what the part connects to.** Move a strap: re-aim its ring and rope, then
+   rerun `JointCheck` on them.
+4. **One-shot generator and placement scripts are deleted** (or their scene-writing entry points
+   removed) in the pass that used them; a gate flag is not removal. Nothing such a script built
+   and that was later replaced can ever be rebuilt.
 
 ## Unity rules (all hard)
 
@@ -316,42 +336,43 @@ invalidates (rebake the area, rebake the probes, re-measure, rerun the final rev
    `LieDownCollider` child on a `lieDown` piece and an active `SolidCollider` child on a `solid`
    piece are the expected exceptions), VRCStations, pickups settings, realtime lights, leftover
    `__*__` objects, missing UV2 on static renderers.
-3. **Prop census, mesh scan, contact sweep and facing, on every pass that placed, moved or swapped
-   anything.** The reviewer runs all of these on every distinct mesh (dressing-reviewer criteria 4a
-   and 8a), so produce them first and fix what they show; hand over the tables, not a summary:
-   - **Census:** every distinct mesh under your roots (a prop used 14 times is one row): name,
-     instances, triangles, size, material and its `_Cull`, and its source (imported model file, or
-     generated in Unity). Anything generated in Unity or built from primitives that is not one plain
-     box breaks rule 10: replace it with a sourced or modelled piece before you return.
-   - **Mesh scan per distinct mesh:** weld vertices by position (0.1 mm), count open edges,
-     non-manifold edges and inside-out faces. A visible hole or inside-out face is fixed in the
-     model or the piece is replaced; never hidden by turning it away.
-   - **Culling off** on every prop, decor, soft-goods and small-object material.
-   - **Contact sweep per prop:** its lowest point against the real surface under it (mesh vertices
-     against the meshes below, not bounding boxes). Nothing 1 cm or more above its support or more
-     than 2 cm sunk, and the footprint fully on the support: no overhang past a table, deck or pool
-     edge.
-   - **Facing:** every piece and every prop with a front (radios, clocks, pictures, signs, labels,
-     statues, animals) faces its room, seat group or path.
-   - **Effects:** every `ParticleSystemRenderer` has a textured material; look at particles, glows
-     and moving things in play mode, not in the edit-mode scene.
-   - **Close-up sheet:** one 0.5 m shot per distinct mesh on a contact sheet. Look at it yourself
-     and replace crude stand-ins (faceted prisms for round things, textured boxes for stacks) before
-     a reviewer or the user has to find them.
-4. **C.2 only: walk-test.** In play mode (ClientSim), walk the main routes, every stair ramp,
-   the spawn and both directions of every teleport door, and lie on one bed or couch with the
-   lie-down toggle on and off; where a walk is impractical, use a downward-raycast grid over the
-   floors plus a capsule check at each landing (see `.omp/knowledge/notes/` on landings). Report
-   each route/door/toggle → pass/fail with positions, plus the underwater job logs (`sweep`, `bob`,
-   `dive`, `splash`, `audio`, `perf`) and the Subtle/Strong contact sheet per water body; this is the play-test
-   evidence dressing-reviewer's C.2 review needs (reviewers never enter play mode).
+3. **PropGate, on every pass that placed, moved, swapped or changed anything.** Run
+   `PropGate.Start(rootPath, outDir)` on every root you touched and poll `PropGate.Status()`
+   (pipeline skill "Measured gate: PropGate"; `.omp/docs/unity-tools.md`). You cannot return
+   without its output. Fix the cause of every row, under the Done rules:
+
+   | Check | Clean means |
+   |---|---|
+   | `MeshScan` | no visible open edge or inside-out face; a bad model goes back to the model gate, never turned away from view |
+   | `GeneratedMeshCensus` | no scene mesh without a model file beyond one plain box (rule 10): replace it with a sourced or modelled piece |
+   | `ContactSweep` | nothing floating over 1 cm or sunk over 2 cm, everything supported |
+   | `OverhangCheck` | every footprint on its support: no overhang past a table, deck or pool edge |
+   | `JointCheck` | every declared joint within its maximum gap |
+   | `ParticleAudit` | every particle renderer textured, sized and inside its volume |
+   | `UnlitPropAudit` | no prop unlit, emissive without being a lamp, or on a shader that takes no scene light |
+
+   Also, by hand: **culling off** on every prop, decor, soft-goods and small-object material;
+   **facing**: every piece and prop with a front (radios, clocks, pictures, signs, labels,
+   statues, animals) faces its room, seat group or path, starting from the model's declared
+   `front`; **close-up sheet**: one 0.5 m shot per distinct mesh, in place, that you looked at.
+4. **C.2 only: your own walk test.** In play mode (ClientSim), walk the main routes, every stair
+   ramp, the spawn and both directions of every teleport door, lie on one bed or couch with the
+   lie-down toggle on and off, and look at every particle, glow and mover; where a walk is
+   impractical, use a downward-raycast grid over the floors plus a capsule check at each landing
+   (see `.omp/knowledge/notes/` on landings). Fill the WORLD.md C.2 table (every teleport, lift,
+   ladder, toggle, pickup, water body, video and sound source) and attach the underwater job logs
+   and Subtle/Strong sheet. playtest-reviewer then walks it all itself; your logs are not its
+   evidence.
 5. **D.1 only:** report the newest lightmap file timestamp and every reflection-probe texture
    timestamp (probes must be newer), and the post-bake verify numbers; final-reviewer requires them.
-6. Save the scene; report: the commit hash, what changed (object paths), scan output, audit output,
-   the prop census, mesh scan and contact sweep tables with the close-up sheet, the furniture
-   record (plan JSON `furniture` entries and prop schedule rows written this pass, C.1), the
-   door-zone, spacing and LOD-ghost check output (C.1), unfinished work for the next pass plan,
-   open issues and lock gaps, and suggested reviewer shot positions (player-reachable).
+6. Delete the one-shot scripts of this pass (Done rule 4). Save the scene; report: the commit hash,
+   what changed (object paths), scan and audit output, the PropGate output folder and summary
+   line, the close-up sheet and what you saw on it, each item marked "looked at" or "changed, not
+   looked at", the models imported with their registry rows, the scripts deleted, the findings
+   cases you worked on (id, what changed), the furniture record (plan JSON `furniture` entries and
+   prop schedule rows written this pass, C.1), the door-zone, spacing and LOD-ghost check output
+   (C.1), unfinished work for the next pass plan, open issues and lock gaps, and suggested
+   reviewer shot positions (player-reachable).
 
 **Trial runs:** append an `attempt` event per build or fix round (what you tried, the result, scan
 and audit outcome, before/after image paths) to `<project>/Trial/log.jsonl` with

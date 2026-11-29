@@ -5,6 +5,9 @@ description: Autonomous multi-client tests of a VRChat world in local Build & Te
 
 # Multi-client E2E tests (local Build & Test clients)
 
+Rows marked `e2e` in a world's `Design/worlds/<World>/BUILD_AND_TEST.md` (written by
+`playtest-reviewer`) are run with this skill: write `pass` or `fail` and the run folder into the row.
+
 ## Rules (non-negotiable)
 
 - **Test clients only.** Only clients this kit launched on a local `.vrcw` (`--url=create?...&url=file:///...`,

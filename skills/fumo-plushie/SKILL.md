@@ -158,6 +158,8 @@ Compose tiles with PIL or `lineup_compose.py` (6 columns, labelled). Show the us
 `sheet.png` (concept, front, 3/4, left, back, right) and the face close-ups beside the reference. Fix height
 in prep, not in Unity.
 
+**Model gate first.** The exported FBX passes the `asset-reviewer` with its sidecar before step 10 (`.omp/skills/asset-import/SKILL.md` "Model gate").
+
 **10. Unity import.** Drive the open editor through the editor bridge (`.omp/skills/unity-editor-bridge/SKILL.md`).
 Copy FBX + texture into the world's plush folder, then run `scripts/unity/unity_fumo_import.cs.txt`
 (SessionState `FumoImport`): scale 1 with file scale, **no generated lightmap UVs**, no imported
