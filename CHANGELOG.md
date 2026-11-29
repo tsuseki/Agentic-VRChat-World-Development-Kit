@@ -2,7 +2,40 @@
 
 Semantic versioning, one git tag `vX.Y.Z` per release; the current version is in `VERSION`.
 
-## Unreleased
+## 0.8.0 — 2026-11-29
+
+### Review gates
+
+- Six gates instead of three reviewers. New: **asset-reviewer** (every model alone, from its file,
+  before it is imported or placed), **playtest-reviewer** (everything that runs, in play mode;
+  writes the Build and Test list) and **material-reviewer** (materials, shaders and textures in
+  the scene's light, before and after the bake).
+- **dressing-reviewer** judges placement only, with close-ups of every distinct prop.
+- Builders hand over a prop census, mesh scan and contact sweep; reviewers rerun them.
+- **Review ledger** in `WORLD.md`: whatever has no SHIP IT on its current state is named as
+  unreviewed in every report; work does not stop while a row is open.
+- **Findings ledger**: every user finding is a permanent case, re-shot every review round.
+- **Declared joints**: a model lists what it attaches to and the largest allowed gap.
+- Done rules: a looked-at close-up of the exact thing; never scale or hide to satisfy a number.
+
+### Pipeline and agents
+
+- Reviewer, builder, modeller, pipeline and rules files rewritten shorter, no rule dropped.
+- Pass plans carry a **Route** column per asset (find, model, cloth-sim, generate), decided by
+  "does it need sculpting?".
+
+### Tools
+
+- `com.awdk.agenttools` 0.4.0: `PropGate` and its checks (`MeshScan`, `ContactSweep`,
+  `OverhangCheck`, `ParticleAudit`, `UnlitPropAudit`, `GeneratedMeshCensus`, `JointCheck`);
+  `EditorQuiet` silences importer popups and Bakery's progress window.
+
+### Documentation
+
+- Documentation site at <https://docs.tsuseki.si/>, source in `website/` (pipeline guide, getting
+  started incl. a page for people new to AI agents, agents, tools, rules, worlds built with the kit).
+- README: current pipeline picture, gate table, one-sentence setup.
+- Removed the outdated `docs/pipeline-overview/AWDK-pipeline.pdf`.
 
 ### Editor bridge
 

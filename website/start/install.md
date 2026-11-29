@@ -27,7 +27,8 @@ git clone https://github.com/tsuseki/Agentic-VRChat-World-Development-Kit.git .o
 ```
 
 Run it inside the workspace folder. Without Git, download the ZIP from the kit's GitHub page and
-unpack it as `.omp`.
+unpack it as `.omp`. Or let your agent do it: start it in the workspace folder and give it the
+repository link, as on [I've never used AI before](never-used-ai.md).
 
 ## 2. Make your personal layer
 

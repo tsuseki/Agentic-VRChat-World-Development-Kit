@@ -36,8 +36,13 @@ A world is ready for your upload when the final and runtime gates both pass on t
 
 ## Quick start
 
+**Shortest way:** start your agent in the folder that holds your Unity projects and tell it:
+"Set up https://github.com/tsuseki/Agentic-VRChat-World-Development-Kit in this folder as `.omp`
+and follow its docs/bootstrap.md." It does the steps below itself. Never used an agent? Read
+[I've never used AI before](https://docs.tsuseki.si/start/never-used-ai/).
+
 1. Clone this repo as `.omp/` inside the folder that holds your Unity projects:
-   `git clone <repo-url> <workspace>/.omp`
+   `git clone https://github.com/tsuseki/Agentic-VRChat-World-Development-Kit.git <workspace>/.omp`
 2. Copy `local.example/` to `local/` and fill in `local/config.md` (your paths and GPU). `local/` is
    ignored by git; your personal setup never ends up in the repo.
 3. Wire your agent host ([docs/hosts.md](docs/hosts.md)):
@@ -60,6 +65,7 @@ agents/            subagent prompts: world-architect, world-builder, asset-finde
                    playtest, material, final)
 knowledge/         single-lesson notes (symptom -> cause -> fix -> verify) + INDEX.md
 docs/              bootstrap, hosts, new world, Unity tools, troubleshooting
+website/           source of the documentation site (MkDocs Material)
 templates/         WORLD.template.md (the per-world brief), BUILD_AND_TEST.template.md (your
                    pre-upload checklist), udon/ (jumping, teleport doors), underwater/ (local
                    underwater effect + installer)
