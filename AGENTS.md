@@ -1,35 +1,37 @@
 # Unity workspace guidance
 
-This file is also the entry point of the **Agentic VRChat World Development Kit (AWDK)**, which lives in
+This file is the entry point of the **Agentic VRChat World Development Kit (AWDK)**, which lives in
 `.omp/` (skills, agents, knowledge notes, docs, templates, the `com.awdk.agenttools` Unity package).
 Paths written as `.omp/...` resolve from the workspace root; Markdown links resolve from this file.
-Never used an AI agent before? Start with [`.omp/docs/beginner.md`](docs/beginner.md).
-New machine? Follow [`.omp/docs/bootstrap.md`](docs/bootstrap.md). New world? [`.omp/docs/new-world.md`](docs/new-world.md).
-User says "make me a world" or the project has a `WORLD.md`? Load the world-pipeline skill
-([`.omp/skills/world-pipeline/SKILL.md`](skills/world-pipeline/SKILL.md)) and act as the orchestrator.
 
-Stage- and task-specific rules live with the agent or skill that does that stage; the routing table
-below finds each in one hop.
+- Never used an AI agent before: [`.omp/docs/beginner.md`](docs/beginner.md). New machine:
+  [`.omp/docs/bootstrap.md`](docs/bootstrap.md). New world: [`.omp/docs/new-world.md`](docs/new-world.md).
+- User says "make me a world" or the project has a `WORLD.md`: load the world-pipeline skill
+  ([`.omp/skills/world-pipeline/SKILL.md`](skills/world-pipeline/SKILL.md)) and act as the orchestrator.
+- Stage- and task-specific rules live with the agent or skill that does that stage; "Routing" below
+  finds each in one hop.
 
-**Personal layer.** `.omp/local/` holds this machine's owner setup and is never committed to the kit:
-read `.omp/local/AGENTS.local.md` now if it exists (it overrides defaults here); settings such as
-paths and the asset library are in `.omp/local/config.md`, the backends behind the generation
-tools in `.omp/local/tools.json`; personal notes in `.omp/local/notes/`, personal skills in
+**Personal layer.** `.omp/local/` holds this machine's owner setup and is never committed to the kit.
+Read `.omp/local/AGENTS.local.md` now if it exists (it overrides defaults here). Paths and the asset
+library are in `.omp/local/config.md`, the backends behind the generation tools in
+`.omp/local/tools.json`, personal notes in `.omp/local/notes/`, personal skills in
 `.omp/local/skills/`. Anything specific to one person or machine (names, absolute paths, accounts,
 owned packs, hardware) goes there, never in the shared files; the pre-commit leak check enforces
 this. Template: `.omp/local.example/`.
 
 **Generation tools have fixed names.** Skills and agents call `image-gen`, `image-edit`,
-`image-to-3d` and `blender` through `python .omp/scripts/tool.py <tool> ...`, never a product.
-Each user picks what runs behind each name (paid services first, free local ones as fallbacks);
-guide and setup: [`.omp/docs/tools.md`](docs/tools.md). Exit code 3 hands the step to you or the
-user, exit code 4 means ask the user to approve the spend.
+`image-to-3d` and `blender` through `python .omp/scripts/tool.py <tool> ...`, never a product. Each
+user picks what runs behind each name (paid services first, free local ones as fallbacks); guide
+and setup: [`.omp/docs/tools.md`](docs/tools.md). Exit code 3 hands the step to you or the user;
+exit code 4 means ask the user to approve the spend.
 
 ## Scope and prerequisites
 
 - The workspace contains independent Unity projects, not a shared project or build; use each project's own repository.
-- This `.omp/AGENTS.md` loads from the workspace and its project subfolders. Before editing a project, read its own `AGENTS.md`, plus `WORLD.md`, `DESIGN.md` and `TASKS.md` when present; project context is not loaded merely because this file names it.
-- Target: **Unity 2022.3.22f1**, VRChat Creator Companion (VCC / VPM), VRChat Worlds SDK, UdonSharp, **Built-in Render Pipeline only** (URP/HDRP materials import magenta), PC primary; an Android/iOS version is an optional secondary port ([`.omp/skills/vrchat-android-worlds/SKILL.md`](skills/vrchat-android-worlds/SKILL.md)). Optional: Bakery, Blender. Dependencies include `Packages/vpm-manifest.json`; change packages through VCC/ALCOM/vrc-get, never by hand. Editor checks run through the `com.awdk.agenttools` package (`.omp/unity-package/`; [`.omp/docs/unity-tools.md`](docs/unity-tools.md)). Driving the Editor from an agent: [`.omp/skills/unity-editor-bridge/SKILL.md`](skills/unity-editor-bridge/SKILL.md).
+- This file loads from the workspace and its project subfolders; project context does not. Before editing a project, read its own `AGENTS.md`, plus `WORLD.md`, `DESIGN.md` and `TASKS.md` when present.
+- Target: **Unity 2022.3.22f1**, VRChat Creator Companion (VCC / VPM), VRChat Worlds SDK, UdonSharp, **Built-in Render Pipeline only** (URP/HDRP materials import magenta), PC primary; an Android/iOS version is an optional secondary port ([`.omp/skills/vrchat-android-worlds/SKILL.md`](skills/vrchat-android-worlds/SKILL.md)). Optional: Bakery, Blender.
+- Dependencies include `Packages/vpm-manifest.json`; change packages through VCC/ALCOM/vrc-get, never by hand.
+- Editor checks run through the `com.awdk.agenttools` package (`.omp/unity-package/`; [`.omp/docs/unity-tools.md`](docs/unity-tools.md)). Driving the Editor from an agent: [`.omp/skills/unity-editor-bridge/SKILL.md`](skills/unity-editor-bridge/SKILL.md).
 - Prioritize world creation. The owner's project list and priorities are in `.omp/local/AGENTS.local.md`. Inspect a project's actual SDK before applying world assumptions.
 - Project-specific layouts and progress belong in project context, not this file.
 
@@ -38,7 +40,7 @@ user, exit code 4 means ask the user to approve the spend.
 - **Drive the open Editor through the editor bridge. Never hand-edit an open scene's YAML or scene/asset state on disk**: the Editor can overwrite it. The kit names bridge actions (`target`, `eval`, `console`, `refresh`, `find`, `delete-asset`, `capture`); the bridge skill maps them to the installed product (MCP for Unity, TunaSync Unity MCP), and `unity-bridge` in `.omp/local/config.md` says which one this machine uses. Missing bridge: [installer](scripts/install-unity-bridge.py). Host without native MCP tools: `.omp/scripts/unity_mcp.py` (stdio client, see `.omp/scripts/README.md`).
 - With several editors open, `target` the intended editor on every call (a session-wide pin doesn't always stick), then confirm `Application.dataPath`. Verify current scene state rather than trusting remembered state; other sessions may be editing it.
 - **Worktrees do not isolate the Editor. Only one agent mutates the editor at a time.** Assign non-overlapping object/asset ownership and serialize shared mutations. One owner coordinates editor-global bakes, refreshes/compilation, scene loads and play-mode transitions; other sessions pause conflicting work.
-- A bridge `eval` call freezes the editor while it runs and the bridge gives up after about 10 s. Keep each call short; give every loop over scene geometry a time budget (an unbounded O(n²) triangle loop hung an editor with unsaved work). Long jobs use the `com.awdk.agenttools` `Start`/`Status` pattern.
+- A bridge `eval` call freezes the editor while it runs and the bridge gives up after about 10 s. Keep each call short; give every loop over scene geometry a time budget (an unbounded O(n²) triangle loop hangs the editor with unsaved work). Long jobs use the `com.awdk.agenttools` `Start`/`Status` pattern.
 - **Never destroy a camera after `Render()`**: it crashes the editor on the next repaint. Reuse one persistent `__CapCam__`; sweep `__*__` objects before saving, baking or building.
 - The editor may run under a comma-decimal locale: hardcode float literals and parse/format with `CultureInfo.InvariantCulture`.
 - After every script change, read the console and resolve `error CS` before proceeding. Compile errors can silently cancel play-mode requests and block every other agent.
@@ -46,32 +48,27 @@ user, exit code 4 means ask the user to approve the spend.
 
 ## Visual acceptance gate
 
-**Anything built, generated, modelled, placed, textured, lit or made interactive in Unity or Blender needs the matching reviewer's SHIP IT before completion.** Own screenshots and numerical audits do not replace this gate. The reviewers are:
+**Anything built, generated, modelled, placed, textured, lit or made interactive in Unity or Blender needs the matching reviewer's SHIP IT before completion.** Own screenshots and numerical audits do not replace this gate.
 
-| Reviewer | Judges | Stages |
+| Reviewer | Gate: what it judges | Stages |
 |---|---|---|
-| `layout-reviewer` | shell-layout blockouts (the concept's geometry), zoning plans, greybox variants with their rough furniture zones in 3D, world size limits | A.3, B.1, B.2 |
-| `asset-reviewer` | **model gate**: each distinct model alone, from its file (closed mesh and normals, crude stand-in or real construction, real size, declared front, material read, pivot, declared joints, budget). File-only, so it runs beside editor work. Nothing is imported or placed unless its file's sha256 has a SHIP IT row in `<project>/Design/assets_reviewed.tsv` | before every import or placement (any stage) |
-| `dressing-reviewer` | **placement gate**: Build-out passes and placed interaction objects, statically: furniture as placed, judged in 3D (seating and layout rules), contact, facing, joints, scale in context, style and board match (separate style and build scores), colliders, z-fighting; decides lock gaps | C.1, C.2 |
-| `playtest-reviewer` | **runtime gate**: walks the world in play mode (ClientSim) itself: particles, movers, pickups, teleports, toggles and persisted options, spawn, jump, respawn, colliders at runtime, video and audio defaults, console. Writes what ClientSim cannot show into the user's Build and Test list `<project>/Design/worlds/<World>/BUILD_AND_TEST.md` | C.2 (after the interactions pass), D.3 (upload gate, after final-reviewer) |
-| `material-reviewer` | **surface gate**: every surface in the scene's own light: light response and emission, material identity, texture quality, shader and settings (culling, transparency), lightmapped vs Light-Volume-lit consistency, water | M1 before the bake (after dressing SHIP IT), M2 after bake + probes (before final-reviewer) |
-| `final-reviewer` | lighting mood vs the boards, bake quality, shadows, probes, Light Volumes, final polish, visual regressions after perf fixes; the visual sign-off for a finished area/world | D.1 (draft, then after bake + probe re-bake and M2), D.2 |
+| `layout-reviewer` | structure: shell-layout blockouts (the concept's geometry), zoning plans, greybox variants with their rough furniture zones in 3D, world size limits | A.3, B.1, B.2 |
+| `asset-reviewer` | **model**: each distinct model alone, from its file (closed mesh and normals, crude stand-in or real construction, real size, declared front, material read, pivot, declared joints, budget). File-only, so it runs beside editor work | before every import or placement (any stage) |
+| `dressing-reviewer` | **placement**: Build-out passes and placed interaction objects, statically: furniture as placed, judged in 3D (seating and layout rules), contact, facing, joints, scale in context, style and board match (separate style and build scores), colliders, z-fighting; decides lock gaps | C.1, C.2 |
+| `playtest-reviewer` | **runtime**: walks the world in play mode (ClientSim) itself: particles, movers, pickups, teleports, toggles and persisted options, spawn, jump, respawn, colliders at runtime, video and audio defaults, console. Writes what ClientSim cannot show into the user's Build and Test list `<project>/Design/worlds/<World>/BUILD_AND_TEST.md` | C.2 (after the interactions pass), D.3 (upload gate, after final-reviewer) |
+| `material-reviewer` | **surface**: every surface in the scene's own light: light response and emission, material identity, texture quality, shader and settings (culling, transparency), lightmapped vs Light-Volume-lit consistency, water | M1 before the bake (after dressing SHIP IT), M2 after bake + probes (before final-reviewer) |
+| `final-reviewer` | **final**: lighting mood vs the boards, bake quality, shadows, probes, Light Volumes, final polish, visual regressions after perf fixes; the visual sign-off for a finished area/world | D.1 (draft, then after bake + probe re-bake and M2), D.2 |
 
-Each reviewer judges only its own row: a defect that belongs to another gate is routed there, never scored twice. A world is ready for the user's upload only with final-reviewer FINAL SHIP IT **and** playtest-reviewer UPLOAD GATE SHIP IT on the same state, and the Build and Test list handed to the user.
-
-Every review gives `SHIP IT | MINOR FIXES | NEEDS WORK` plus `Score: N/10` with reasons (dressing: `Style N/10 · Build N/10`); SHIP IT needs no blocker or should-fix finding and a score ≥ 8, and the score never overrides findings. A.3 style rounds have no reviewer: the user picks.
-
-**Measured checks are hard gates.** `PropGate` (`com.awdk.agenttools`: mesh scan, vertex contact sweep, overhang, particle audit, unlit-prop audit, generated-mesh census, joint check; [`.omp/docs/unity-tools.md`](docs/unity-tools.md)) runs on every root a builder touched before it returns, and every reviewer reruns the checks in its scope and quotes its own numbers. Checks locate defects; they never declare a visual result good.
-
-**Findings ledger.** Everything the user points out in a world becomes a permanent case in `<project>/Design/worlds/<World>/FINDINGS.jsonl` (`python .omp/scripts/findings.py`), added by the orchestrator the moment he reports it, next to the steer record. Every reviewer round re-shoots every case in its scope, fixed and verified ones included; a case that fails again is reopened and is a blocker. Only a reviewer sets `verified`. Procedure: pipeline skill "Findings ledger".
-
-**NEEDS WORK / MINOR FIXES means fix and re-review**; never waive findings or lower acceptance to claim completion. Order, briefing, the fix loop and when to report blocked: [review-protocol.md](skills/world-pipeline/references/review-protocol.md) "For the agent that dispatches reviewers".
-
-**Unreviewed is called unreviewed, and open reviews are the next work.** Each world's `WORLD.md` keeps a review ledger: every area and pass root with its last change, last verdict and state. Whatever has no SHIP IT on its current state, however small or hurried, is named as unreviewed in every report; "saved" or "build-ready" never implies reviewed. Don't stop, hand over or call a world ready while a row is unreviewed or has open findings, unless the user stops the work (pipeline skill "Plan → Build → Review loop").
-
-The reviewer may leave `__CapCam__` **and an active realtime directional `__CapLight__`**. Before every commit, bake or build, delete every `__*__` object (your own rigs too) and assert realtime/mixed light count is 0; the SDK saves the open scene on build.
-
-**Visual fixes are proven by a rendered before/after from the same camera.** Numbers locate defects; they never declare one fixed. A zero-defect result counts only alongside a positive control: the same poses/mask/threshold against a known-failing state, with both numbers quoted (workflow: [`.omp/skills/agent-verification/SKILL.md`](skills/agent-verification/SKILL.md)).
+- **One gate per defect.** Each reviewer judges only its own row; a defect that belongs to another gate is routed there, never scored twice.
+- **Verdict.** Every review gives `SHIP IT | MINOR FIXES | NEEDS WORK` plus `Score: N/10` with reasons (dressing: `Style N/10 · Build N/10`). SHIP IT needs no blocker or should-fix finding and a score ≥ 8; the score never overrides findings. A.3 style rounds have no reviewer: the user picks.
+- **Model registry.** Nothing is imported or placed unless its file's sha256 has a SHIP IT row in `<project>/Design/assets_reviewed.tsv` (pipeline skill "Model gate").
+- **Measured checks are hard gates.** `PropGate` (`com.awdk.agenttools`: mesh scan, vertex contact sweep, overhang, particle audit, unlit-prop audit, generated-mesh census, joint check; [`.omp/docs/unity-tools.md`](docs/unity-tools.md)) runs on every root a builder touched before it returns, and every reviewer reruns the checks in its scope and quotes its own numbers. Checks locate defects; they never declare a visual result good.
+- **Findings ledger.** Everything the user points out in a world becomes a permanent case in `<project>/Design/worlds/<World>/FINDINGS.jsonl` (`python .omp/scripts/findings.py`), added by the orchestrator the moment he reports it, next to the steer record. Every reviewer round re-shoots every case in its scope, fixed and verified ones included; a case that fails again is reopened and is a blocker. Only a reviewer sets `verified`. Procedure: pipeline skill "Findings ledger".
+- **NEEDS WORK / MINOR FIXES means fix and re-review.** Never waive findings or lower acceptance to claim completion. Order, briefing, the fix loop and when to report blocked: [review-protocol.md](skills/world-pipeline/references/review-protocol.md) "For the agent that dispatches reviewers".
+- **Unreviewed is called unreviewed, and open reviews are the next work.** Each world's `WORLD.md` keeps a review ledger: every area and pass root with its last change, last verdict and state. Whatever has no SHIP IT on its current state, however small or hurried, is named as unreviewed in every report; "saved" or "build-ready" never implies reviewed. Don't stop, hand over or call a world ready while a row is unreviewed or has open findings, unless the user stops the work (pipeline skill "Plan → Build → Review loop").
+- **Upload readiness.** A world is ready for the user's upload only with final-reviewer FINAL SHIP IT **and** playtest-reviewer UPLOAD GATE SHIP IT on the same commit, no findings case open, and the Build and Test list handed to the user. A row he marks `fail` on that list blocks the upload until it passes again (pipeline skill "Runtime gate").
+- **Sweep before commit, bake or build.** A reviewer may leave `__CapCam__` and an active realtime directional `__CapLight__`. Delete every `__*__` object (your own rigs too) and assert realtime/mixed light count is 0; the SDK saves the open scene on build.
+- **Visual fixes are proven by a rendered before/after from the same camera.** Numbers locate defects; they never declare one fixed. A zero-defect result counts only alongside a positive control: the same poses/mask/threshold against a known-failing state, with both numbers quoted ([`.omp/skills/agent-verification/SKILL.md`](skills/agent-verification/SKILL.md)).
 
 ## Routing
 
@@ -91,6 +88,7 @@ The reviewer may leave `__CapCam__` **and an active realtime directional `__CapL
 | Judge materials, shaders, emission and textures in the scene (before and after the bake) | agent `material-reviewer`; pipeline skill "Surface gate" |
 | The user reports a defect in a world | `python .omp/scripts/findings.py --project <p> --world <W> add` and `steer.py add`; pipeline skill "Findings ledger" |
 | Prove your own work: renders vs metrics, positive controls, before/after, handoffs | [`.omp/skills/agent-verification/SKILL.md`](skills/agent-verification/SKILL.md) |
+| Decide an asset's route (find, model, cloth-sim, generate) | `.omp/agents/blender-modeler.md` "What you model, and what you never model"; pipeline skill "Assets on demand" |
 | Find existing models/textures; local library and owned packs | agent `asset-finder`; [`.omp/skills/worldbuilding-assets/SKILL.md`](skills/worldbuilding-assets/SKILL.md) (licences, `.unitypackage` import, prop shader default) |
 | Import a model or prefab (FBX/GLB/unitypackage, Blender or image-to-3D output): scale, axes, UV2, mesh and prefab hygiene | [`.omp/skills/asset-import/SKILL.md`](skills/asset-import/SKILL.md) |
 | Materials, textures, shaders | [`.omp/skills/materials-shaders/SKILL.md`](skills/materials-shaders/SKILL.md) |
@@ -115,7 +113,7 @@ The reviewer may leave `__CapCam__` **and an active realtime directional `__CapL
 | Trial-run or wear-test the pipeline itself | [`.omp/skills/pipeline-trial/SKILL.md`](skills/pipeline-trial/SKILL.md) |
 
 Before debugging anything from scratch, grep `.omp/knowledge/notes/` (or read
-[`.omp/knowledge/INDEX.md`](knowledge/INDEX.md)): hundreds of single-lesson notes, symptom → cause → fix → verify.
+[`.omp/knowledge/INDEX.md`](knowledge/INDEX.md)): single-lesson notes, symptom → cause → fix → verify.
 
 **World defaults** (lighting standard, performance budgets, scale and clip planes, teleport islands,
 geometry, pickup physics) live in the homes above. Unlike the hard rules (`.omp/RULES.md`), the user may
@@ -124,120 +122,136 @@ database (below), and every agent then follows it.
 
 ## User decisions and picked art
 
-Agents forgot picked concept art and earlier user decisions, and a skill default (pickups with gravity)
-silently undid the user's "fumos should not be affected by gravity". Every project therefore keeps one
-**decision database** (user, 2026-11-05):
+Every project keeps one **decision database**, so a picked image or an earlier decision is never
+forgotten and never silently undone by a skill default:
 
-- `<project>/STEER.jsonl`: every decision, steer, pick and rejection the user makes, in their exact words,
-  one record per line, append-only, written only through `python .omp/scripts/steer.py` (run with
-  `--help` for every command). Labels per record: `affects` (WHERE: world parts and areas from the
-  project's `steer_parts.txt`, created from the template on first use), `aspect` (WHAT KIND: size,
-  layout, design, style, materials, lighting, behaviour, audio, script, performance, process) and
-  `targets` (the concrete objects, scene paths, scripts and assets it governs; globs such as `Fumo_*`),
-  plus `aliases` (other words for the subject: plushie, plush, gravity, fall for the fumo physics
-  record). The newest record on a topic holds.
-- `<project>/Design/picks/`: every image the user liked, copied there by `steer.py pick` (rejected
-  art goes to `Design/picks/rejected/`), so a pick never gets lost in a generation folder.
-- Generated on every write, never edited: `DECISIONS.md` (the digest: picked art with absolute
-  paths, the design lock, rejected art, decisions in force by part), `DECISIONS.json` (machine form)
-  and `STEER.md` (full history).
+| File | Holds |
+|---|---|
+| `<project>/STEER.jsonl` | every decision, steer, pick and rejection the user makes, in their exact words, one record per line, append-only, written only through `python .omp/scripts/steer.py` (`--help` lists every command) |
+| `<project>/Design/picks/` | every image the user liked, copied there by `steer.py pick`; rejected art in `Design/picks/rejected/` |
+| `DECISIONS.md`, `DECISIONS.json`, `STEER.md` | generated on every write, never edited: the digest (picked art with absolute paths, the design lock, rejected art, decisions in force by part), its machine form, the full history |
 
-Rules:
+Record labels: `affects` (WHERE: world parts and areas from the project's `steer_parts.txt`, created
+from the template on first use), `aspect` (WHAT KIND: size, layout, design, style, materials,
+lighting, behaviour, audio, script, performance, process), `targets` (the concrete objects, scene
+paths, scripts and assets it governs; globs such as `Fumo_*`) and `aliases` (other words for the
+subject). **The newest record on a topic (by its `when` time) holds.**
 
-1. **Record on the spot.** When the user decides, picks, likes or rejects something, record it
-   before acting on it: `steer.py add` for decisions, `steer.py pick` (or `pick --reject`) for
-   images, always with `--aspect`, with `--target` whenever specific objects or scripts are meant,
-   and with `--alias` for the words people will use when the subject comes up again.
-   A user decision that only lives in the chat is lost at the next compaction. The newest
-   record on a topic (by its `when` time) replaces the older ones, so keep one topic per facet
-   (`canal-width` and `canal-depth`, not one `site-water`), and when a record does replace a topic,
-   restate in `--decision` everything from the older records that still holds.
-   **Art signals** (user, 2026-11-05: "concept art I mostly dont comment but for some I say like and
-   very rarely I say dislike. So no comment could be any at least passable or completely off. So only
-   likes are clear signal"): `pick` only what the user explicitly liked (his words name or point at
-   the image, or he made or marked it himself); an uncommented image is neither liked nor rejected and
-   is never recorded or inferred as a pick. `pick --reject` only on an explicit dislike of that
-   image; criticism that asks for a change ("needs more machinery") is a decision (`add`).
-2. **The orchestrator holds the decisions; subagents get theirs in the brief** (user, 2026-11-05:
-   "the only agent that needs to know all decisions is the orchestrator and he needs to basically
-   feed all the relevant decisions to the sub-agents"). Before deciding, building or asking the user
-   anything, the orchestrator checks the decisions (a question already answered is not asked
-   again). Every subagent brief carries the decisions and picked image paths its task depends on,
-   under "## User decisions (binding)". Subagents follow that section and may search when unsure;
-   they never need the whole digest.
-3. **Decisions beat defaults.** A recorded decision outranks workspace defaults, skill defaults and
+1. **Record on the spot, before acting.** `steer.py add` for decisions, `steer.py pick` (or
+   `pick --reject`) for images; always with `--aspect`, with `--target` whenever specific objects or
+   scripts are meant, and with `--alias` for the words people will use when the subject comes up
+   again. A decision that only lives in the chat is lost at the next compaction.
+2. **One topic per facet** (`canal-width` and `canal-depth`, not one `site-water`). A record that
+   replaces a topic restates in `--decision` everything from the older records that still holds.
+3. **Art signals: only likes are a clear signal.** `pick` only what the user explicitly liked (his
+   words name or point at the image, or he made or marked it himself). An uncommented image is
+   neither liked nor rejected and is never recorded or inferred as a pick. `pick --reject` only on
+   an explicit dislike of that image; criticism that asks for a change ("needs more machinery") is
+   a decision (`add`).
+4. **The orchestrator holds the decisions; subagents get theirs in the brief.** Before deciding,
+   building or asking the user anything, the orchestrator checks the decisions; a question already
+   answered is not asked again. Every subagent brief carries the decisions and picked image paths
+   its task depends on, under "## User decisions (binding)". Subagents follow that section and may
+   search when unsure; they never need the whole digest.
+5. **Decisions beat defaults.** A recorded decision outranks workspace defaults, skill defaults and
    briefs. A task that would contradict one stops for the user.
-4. **Search softly.** `steer.py find --like "<free text>"` ranks records by shared words (stemmed),
+6. **Search softly.** `steer.py find --like "<free text>"` ranks records by shared words (stemmed),
    meaning (a small local embedding model, `pip install fastembed`; lexical-only without it) and
-   alias or target hits; exact filters: `--affects <part> --aspect <kind> --target <name>
+   alias or target hits. Exact filters: `--affects <part> --aspect <kind> --target <name>
    --text <words>`.
 
 The `world-decisions` omp extension (`.omp/extensions/world-decisions/`, loads when omp starts in the
 workspace root) does the feeding mechanically, in the main session only:
-- the first time the session touches a project (its name in a prompt, a path, a Unity instance
-  name): the rules, the picked and rejected art, and the decisions most relevant to the request;
-- each later prompt: the relevant decisions not shown recently; new records as they are added;
-- each `task` call: the decisions relevant to each brief are appended to it, and the orchestrator is
-  told which ones went where (it adds any the ranking missed);
-- a tool call that names a record's `targets` or `aliases`: that record as a reminder.
+
+| When | It injects |
+|---|---|
+| the session first touches a project (its name in a prompt, a path, a Unity instance name) | the rules, the picked and rejected art, the decisions most relevant to the request |
+| each later prompt | the relevant decisions not shown recently; new records as they are added |
+| each `task` call | the decisions relevant to each brief, appended to it; the orchestrator is told which went where and adds any the ranking missed |
+| a tool call that names a record's `targets` or `aliases` | that record as a reminder |
+
 Ranking runs in one `steer.py serve` process per omp session (model loaded once; record embeddings
 cached in `<project>/STEER.emb.npz`). `WORLD.md` keeps the pipeline state and the reasoning behind
 agent picks; the user's own words live in the database.
 
-**Scale: people are 1.4 m tall (eye 1.3 m) in all worlds; shells and outdoor features are ×0.8 of real-world
-size; furniture is real-world size.** Use a 1.4 m person for every scale figure, review camera, capture, fit
-test and brief. The shell (walls, floors, ceilings, doors' surrounds), decor props and outdoor features are
-×0.8. Furniture, built-in or loose (seats ≈0.45 m, tables ≈0.75 m, beds, sofas, counters, cabinets)
-and the spacing between furniture (stool pitch, diner clearance, seat-to-coffee-table) stay ×1.0 (user,
-2026-11-24: "in penthouse the scaled down furniture felt off"). Fix an import to real size first
-(asset-import skill). Collision minimums (clear heights, doors, stairs, paths) never shrink. Details:
-spatial-design §5.9, §5.11. Existing worlds are not rescaled unless the user asks.
+## Scale
+
+**Scale: people are 1.4 m tall (eye 1.3 m) in all worlds; shells and outdoor features are ×0.8 of
+real-world size; furniture is real-world size.**
+
+- Use a 1.4 m person for every scale figure, review camera, capture, fit test and brief.
+- ×0.8: the shell (walls, floors, ceilings, doors' surrounds), decor props and outdoor features.
+- ×1.0: furniture, built-in or loose (seats ≈0.45 m, tables ≈0.75 m, beds, sofas, counters,
+  cabinets) and the spacing between furniture (stool pitch, diner clearance, seat-to-coffee-table);
+  scaled-down furniture felt off. Fix an import to real size first (asset-import skill).
+- Collision minimums (clear heights, doors, stairs, paths) never shrink. Details: spatial-design
+  §5.9, §5.11. Existing worlds are not rescaled unless the user asks.
 
 ## Collision, seats and pickups
 
 ### Movement collision
 
 - **No colliders on small props**: chairs, stools, couches, armchairs, coffee/side/bedside tables, decoration and ground clutter are walked through; remove primitive auto-colliders. Add collision only for walk surfaces (floors, terrain, decks, bridges, stair ramps), building walls, rocks and large solid masses, tree trunks, big furniture below, or explicitly requested pickups below.
-- **No barrier colliders** (user, 2026-11-02: "don't add any weird colliders in any of the worlds. Players can go to the sea if they want or jump out of the fences"). No invisible walls, world-edge, shore or coast boundaries, sea gates or wading walls, and no colliders on fences, railings, balustrades or low walls. Players may walk into water, step off edges and jump over fences; the scene descriptor's respawn height catches falls (check it from the sea and from every edge). A hazard that must stay closed is made visible (a real wall), never an invisible box, and only when the user asks.
-- **Every tree trunk gets a collider** (user, 2026-11-02: "colliders should be on tree trunks"): one capsule per tree instance fitted to the visible trunk at 0.5–1.5 m (radius within ~+5 cm), tilted with leaning trunks; multi-stem trees, clump culms and prop or pillar roots get one capsule each. Shrubs and ground cover get none; tree-sized variants of shrub families count as trees. Audit coverage: every tree instance covered, no capsule oversized or floating.
-- **Buildings are enterable from their approach** (user, 2026-11-02: "redo the houses so its accessible"): a path, jetty or boardwalk leading to a building lands at an entrance (door ≥ 1.0 m wide, 2.1 m tall), and a deck linking the approach to a door is ≥ 1.2 m wide. Walk-test approach → door → interior → terrace for every building; never land an approach at a closed wall.
-- **Jumping is on in every world** (user, 2026-11-02: "add JUMPING on all the worlds"; VRChat's default jump impulse is 0). One local UdonSharp movement-settings script per world calls `SetJumpImpulse(3f)` (plus the default walk 2, run 4, strafe 2, gravity 1) for the local player in `OnPlayerJoined`. A world without it is a C.2 blocker.
-- **Big furniture is solid** (user, 2026-10-13). Dining and kitchen tables and other big tables, kitchen counters and islands, bar counters, cabinets, sideboards, dressers, wardrobes, bookcases and appliance-sized pieces get a child GameObject named `SolidCollider` with one always-on, non-trigger `BoxCollider` over the piece's footprint from the floor to its top surface (plan JSON `solid: true`). Players can't walk through them and pickups rest on them. Beds and couches don't get one; they keep the lie-down collider.
+- **No barrier colliders.** No invisible walls, world-edge, shore or coast boundaries, sea gates or wading walls, and no colliders on fences, railings, balustrades or low walls. Players may walk into water, step off edges and jump over fences; the scene descriptor's respawn height catches falls (check it from the sea and from every edge). A hazard that must stay closed is made visible (a real wall), never an invisible box, and only when the user asks.
+- **Every tree trunk gets a collider**: one capsule per tree instance fitted to the visible trunk at 0.5–1.5 m (radius within ~+5 cm), tilted with leaning trunks; multi-stem trees, clump culms and prop or pillar roots get one capsule each. Shrubs and ground cover get none; tree-sized variants of shrub families count as trees. Audit coverage: every tree instance covered, no capsule oversized or floating.
+- **Buildings are enterable from their approach**: a path, jetty or boardwalk leading to a building lands at an entrance (door ≥ 1.0 m wide, 2.1 m tall), and a deck linking the approach to a door is ≥ 1.2 m wide. Walk-test approach → door → interior → terrace for every building; never land an approach at a closed wall.
+- **Jumping is on in every world** (VRChat's default jump impulse is 0). One local UdonSharp movement-settings script per world calls `SetJumpImpulse(3f)` (plus the default walk 2, run 4, strafe 2, gravity 1) for the local player in `OnPlayerJoined`. A world without it is a C.2 blocker.
+- **Big furniture is solid.** Dining, kitchen, work and other big tables, kitchen counters and islands, bar counters, cabinets, sideboards, dressers, wardrobes, bookcases and appliance-sized pieces get a child GameObject named `SolidCollider` with one always-on, non-trigger `BoxCollider` over the piece's footprint from the floor to its top surface (plan JSON `solid: true`). Players can't walk through them and pickups rest on them. Beds and couches don't get one; they keep the lie-down collider.
 - **Lie-down colliders.** Beds, couches and other lie-on furniture (cuddle platforms) get a collider on their top surface: a child GameObject named `LieDownCollider` with one non-trigger `BoxCollider`, **disabled by default** (inactive in the saved scene), switched on by ONE world-wide "lie-down colliders" Udon toggle. It is for non-full-body players; full-body players leave it off. Details: world-pipeline skill "Furniture colliders".
 - Prefer one `BoxCollider`; otherwise a small number of locally axis-aligned boxes. `MeshCollider` is a last resort, **never on surfaces players walk on or brush past**.
 - Stairs, steps and terraces get one thin rotated ramp box per flight, never per-tread collision. Fitting building boxes and automated wall fitting: agent `world-builder` "Unity rules".
 
 ### No seats unless explicitly requested
 
-**Never add `VRC_Station` / `VRCStation` to furniture or other props without an explicit user request.** Strip stations from imported prefabs; never restore removed stations or add them for convenience. This is a user preference, not a performance tradeoff (2026-09-03). When the user does ask for seats, record it in the world's `WORLD.md`.
+**Never add `VRC_Station` / `VRCStation` to furniture or other props without an explicit user request.** Strip stations from imported prefabs; never restore removed stations or add them for convenience. This is a user preference, not a performance tradeoff. When the user does ask for seats, record it in the world's `WORLD.md`.
 
 ### World sounds
 
-Every world has world sounds (user, 2026-11-12: "all worlds need to have some kind of world sounds"). A world with a video player gets an **idle playlist** that plays when nobody has queued anything (VizVid `idleMode` PlayDefaultPlaylist; pure-music uploads only, no music videos with talking or skits). A world without a video player gets **ambient sound matching the world** as one or a few looping global 2D sources (rain where it rains; wind and leaves rustling for forests and tree worlds; waves added for sea or coast worlds). The spawn settings menu carries a world-sound control: on/off plus quieter (a volume step or slider), local only, saved with Persistence (below). Loops are CC0/licensed, compressed (Vorbis, streaming or compressed-in-memory), credited, and **loop seamlessly** (user, 2026-11-12: "sounds should loop nicely", "you can smooth out the beginning and the end so it loops nicely"): smooth the beginning and end (crossfade the tail into the head, short fades, cut at a zero crossing) and prove the wrap (last + first seconds joined) has no click, gap or level step.
+Every world has world sounds.
+
+- **With a video player:** an idle playlist that plays when nobody has queued anything (VizVid `idleMode` PlayDefaultPlaylist; pure-music uploads only, no music videos with talking or skits).
+- **Without one:** ambient sound matching the world as one or a few looping global 2D sources (rain where it rains; wind and leaves rustling for forests and tree worlds; waves added for sea or coast worlds).
+- **Spawn settings menu:** a world-sound control, on/off plus quieter (a volume step or slider), local only, saved with Persistence (below).
+- **Loops** are CC0/licensed, compressed (Vorbis, streaming or compressed-in-memory), credited, and loop seamlessly: smooth the beginning and end (crossfade the tail into the head, short fades, cut at a zero crossing) and prove the wrap (last + first seconds joined) has no click, gap or level step.
 
 ### Player options persist
 
-Every setting or option a player picks in a world (toggles such as lie-down colliders, language, sliders, quality or comfort choices) is saved with VRChat Persistence and re-applied on later visits (user, 2026-11-10: "any world settings or options players pick are saved under persistence so they apply in the future visits too"). Use `PlayerData` (local player only, SDK >= 3.7.4): apply the default in `Start`, write in the handler that changes the option (`PlayerData.SetBool(key, v)`; the setter takes `(key, value)`, no player argument), read in `OnPlayerRestored(player)` for the local player (`PlayerData.TryGetBool(player, key, out v)`) and re-apply the option and its UI state there; guard writes with a flag set in `OnPlayerRestored`. One namespaced key per option (`<script>.<option>`). Nothing synced, no `VRCEnablePersistence` needed. Proof in ClientSim: change the option, read `ClientSimStorage/PlayerData/PlayerData_1_World_<Name>.json`, stop, play again, read the option back (reset the JSON to `{}` afterwards). Reference: `.omp/skills/unity-vrc-udon-sharp/references/persistence.md`; examples: `Assets/_World/Shared/EntryBoard/Udon/EntryBoard.cs`, `Assets/_World/Tropical/Udon/LieDownColliderToggle.cs` in BoothAssets.
+Every setting or option a player picks in a world (toggles such as lie-down colliders, language, sliders, quality or comfort choices) is saved with VRChat Persistence and re-applied on later visits.
+
+- Use `PlayerData` (local player only, SDK >= 3.7.4): apply the default in `Start`; write in the handler that changes the option (`PlayerData.SetBool(key, v)`; the setter takes `(key, value)`, no player argument); read in `OnPlayerRestored(player)` for the local player (`PlayerData.TryGetBool(player, key, out v)`) and re-apply the option and its UI state there; guard writes with a flag set in `OnPlayerRestored`.
+- One namespaced key per option (`<script>.<option>`). Nothing synced, no `VRCEnablePersistence` needed.
+- Proof in ClientSim: change the option, read `ClientSimStorage/PlayerData/PlayerData_1_World_<Name>.json`, stop, play again, read the option back (reset the JSON to `{}` afterwards).
+- Reference: `.omp/skills/unity-vrc-udon-sharp/references/persistence.md`.
 
 ### Pickups
 
 - Only explicitly requested objects become pickups.
-- Every pickup uses **`VRC_Pickup.proximity = 0.1f`** (10 cm), never 0, 0.2 or the SDK default 2 m. This 2026-09-15 directive supersedes older proximity guidance.
-- Every pickup uses **`VRC_Pickup.AutoHoldMode.No`**, never `Yes` or `AutoDetect` (2026-09-11). Preserve gravity and networking.
+- Every pickup uses **`VRC_Pickup.proximity = 0.1f`** (10 cm), never 0, 0.2 or the SDK default 2 m.
+- Every pickup uses **`VRC_Pickup.AutoHoldMode.No`**, never `Yes` or `AutoDetect`. Preserve gravity and networking.
 - Apply both settings to scene instances, new/imported pickups and authored/exported prefabs. Audit existing pickups whenever modifying their scene.
 - Use one tight primitive collider around the actual grabbable prop (a requested pickup is a grabbable object, not a furniture collider). Never oversize it or add remote interaction proxies. Investigate stray triggers for excessive reach; do not increase proximity as a workaround.
 - Desktop reach compensation means desktop and VR effective reach can differ.
 
 ## Knowledge, recurring checks and backups
 
-- Record useful discoveries before moving on: session-local gotchas/preferences → auto-memory; project facts → project `AGENTS.md` (or `WORLD.md`); transferable techniques → a note in `.omp/knowledge/notes/`, and a change to how a pipeline stage runs → an edit to the pipeline skill or the agent; skill-sized workflows → `.omp/skills/`. Preserve measured evidence and context; avoid duplicating project status in workspace guidance.
-- **Lessons capture: self-improvement after fixing poor first attempts.** When the user judges something you built as bad (broken, ugly, wrong) and a later fix produces a result the user confirms is better, capture that lesson before moving on: what was built, the user's words, what went wrong in the first attempt and why, and what actually fixed it. A transferable technique becomes a note in `.omp/knowledge/notes/` (format and sanitizing rules in [`.omp/knowledge/README.md`](knowledge/README.md); then run `python .omp/scripts/build-knowledge-index.py`) or, when it is a whole workflow, a skill in `.omp/skills/` (create or update one); a change to how a stage runs becomes an edit to `.omp/skills/world-pipeline/SKILL.md` or the relevant `.omp/agents/*.md`; session-local gotchas/preferences go to auto-memory; project-specific facts go in the project's `AGENTS.md` or `WORLD.md`. Save the working scripts/tools that produced the fix alongside the note or skill, or in the project's `Tools/`, so they can be reused rather than rewritten. Only the user's word counts for both the "bad" and the "better" verdicts — reviewer-agent findings, your own screenshots or metrics never trigger or confirm a lesson on their own. Do not log routine work, first-try successes or unconfirmed fixes.
+- **Record useful discoveries before moving on:**
+
+  | What | Where |
+  |---|---|
+  | session-local gotchas and preferences | auto-memory |
+  | project facts | the project's `AGENTS.md` or `WORLD.md` |
+  | a transferable technique | a note in `.omp/knowledge/notes/` (format and sanitizing rules: [`.omp/knowledge/README.md`](knowledge/README.md); then `python .omp/scripts/build-knowledge-index.py`) |
+  | a change to how a pipeline stage runs | an edit to `.omp/skills/world-pipeline/SKILL.md` or the relevant `.omp/agents/*.md` |
+  | a skill-sized workflow | a skill in `.omp/skills/` (create or update one) |
+
+  Preserve measured evidence and context; never duplicate project status in workspace guidance.
+- **Lessons capture: self-improvement after fixing poor first attempts.** When the user judges something you built as bad (broken, ugly, wrong) and a later fix produces a result the user confirms is better, capture the lesson before moving on: what was built, the user's words, what went wrong in the first attempt and why, and what fixed it, filed by the table above. Save the working scripts/tools that produced the fix next to the note or skill, or in the project's `Tools/`. Only the user's word counts for both the "bad" and the "better" verdict: reviewer findings, your own screenshots or metrics never trigger or confirm a lesson. Do not log routine work, first-try successes or unconfirmed fixes.
 - **Notes are compiled into skills.** Each knowledge topic has a checklist in its owning skill (`references/lessons-<topic>.md`, or `reference/` where the skill uses that folder): one line per note, `- **rule** — why.`, no links. Adding a note means adding its line there too; skills never link notes (grep `.omp/knowledge/notes/` when you need the evidence).
-- **AWDK (Agentic VRChat World Development Kit) lives in `.omp/` and is the single source of truth**: pipeline skill (`.omp/skills/world-pipeline`), agents (`.omp/agents/`), knowledge notes (`.omp/knowledge/`), docs (`.omp/docs/`), templates (`.omp/templates/`), the Unity package (`.omp/unity-package/com.awdk.agenttools`), helper scripts (`.omp/scripts/`) and `.omp/CREDITS.md`. Edit these files directly; credit every external source in `.omp/CREDITS.md`. **Keep this file to always-relevant rules**: stage- or task-specific guidance goes to the agent or skill that does that stage, with a routing row here.
-- **Sources never inline.** A skill's sources go only in `.omp/skills/<skill>/SOURCES.md` (grouped by the citing file); kit-wide ones in `.omp/CREDITS.md`. `SKILL.md`, references, agents, templates and this file carry no citation tags, source links or note links: the model doesn't need provenance to use a skill, and every inline citation costs context on each read. Keep only URLs an agent must open to do the task (downloads, asset sites, tools, APIs). Open `SOURCES.md` only to check where a claim came from.
-- `.omp/` is the kit's own git repo, published as the public AWDK repo. Commit a checkpoint after each meaningful skill/agent/knowledge change and before and after each kit test run's fixes: `git -C .omp add -A && git -C .omp commit -m "<what changed>"`. The pre-commit leak check must pass (personal content goes to `.omp/local/`; never `--no-verify`). Agents never push; the owner pushes, or asks for it explicitly. Every push is a release: run `python .omp/scripts/check_kit.py`, bump `.omp/VERSION` (semver; pre-1.0 minor = rule/brief changes, patch = fixes), add a dated entry to `.omp/CHANGELOG.md` covering every commit since the last tag, commit, tag `vX.Y.Z`, push with `--follow-tags`.
-- Turn recurring factual audits into reusable executable checks; reuse existing tooling first. Keep one-off checks disposable. Default read-only, report object/asset IDs and observed values; fixes need explicit mutation scope. Checks never replace visual review.
-- After significant project work, make a **local backup commit** in that project's repo: background `git -C <project> add -A` (can take minutes), then commit with a concise checkpoint message. **Never push or add remotes.** Before a new world's first `git add`, copy [`.omp/scripts/unity-world.gitignore`](scripts/unity-world.gitignore) to the project root as `.gitignore` and install the size guard: `printf '#!/bin/sh\nexec python ../.omp/scripts/git_size_guard.py\n' > <project>/.git/hooks/pre-commit`.
-- **Images, video and raw captures are not tracked** (user, 2026-11-21: "maybe not track the textures or images?"): the template ignores `*.png`, `*.jpg`, `*.exr`, `*.mp4` and similar everywhere, lightmaps included; `.meta` files stay tracked. Tracked exceptions: `Design/picks/`, `Design/lock/`, `Pictures/` and the project's own hand-made product textures (one `!/<folder>/**` line per folder in its `.gitignore`). Never `git add -f` an ignored image.
-- **History is pruned only when the user asks, by hand; never automatically** (user, 2026-11-21: "if I don't work on a project for a while I don't want whole history to be deleted", "lets do manual history prune no scripts").
+- **AWDK lives in `.omp/` and is the single source of truth**: pipeline skill (`.omp/skills/world-pipeline`), agents (`.omp/agents/`), knowledge notes (`.omp/knowledge/`), docs (`.omp/docs/`), templates (`.omp/templates/`), the Unity package (`.omp/unity-package/com.awdk.agenttools`), helper scripts (`.omp/scripts/`) and `.omp/CREDITS.md`. Edit these files directly; credit every external source in `.omp/CREDITS.md`. **Keep this file to always-relevant rules**: stage- or task-specific guidance goes to the agent or skill that does that stage, with a routing row here.
+- **Sources never inline.** A skill's sources go only in `.omp/skills/<skill>/SOURCES.md` (grouped by the citing file); kit-wide ones in `.omp/CREDITS.md`. `SKILL.md`, references, agents, templates and this file carry no citation tags, source links or note links. Keep only URLs an agent must open to do the task (downloads, asset sites, tools, APIs). Open `SOURCES.md` only to check where a claim came from.
+- **The kit repo.** `.omp/` is the kit's own git repo, published as the public AWDK repo. Commit a checkpoint after each meaningful skill/agent/knowledge change and before and after each kit test run's fixes: `git -C .omp add -A && git -C .omp commit -m "<what changed>"`. The pre-commit leak check must pass (personal content goes to `.omp/local/`; never `--no-verify`). Agents never push; the owner pushes, or asks for it explicitly. Every push is a release: run `python .omp/scripts/check_kit.py`, bump `.omp/VERSION` (semver; pre-1.0 minor = rule/brief changes, patch = fixes), add a dated entry to `.omp/CHANGELOG.md` covering every commit since the last tag, commit, tag `vX.Y.Z`, push with `--follow-tags`.
+- **Recurring checks.** Turn recurring factual audits into reusable executable checks; reuse existing tooling first. Keep one-off checks disposable. Default read-only, report object/asset IDs and observed values; fixes need explicit mutation scope. Checks never replace visual review.
+- **Project backups.** After significant project work, make a local backup commit in that project's repo: background `git -C <project> add -A` (can take minutes), then commit with a concise checkpoint message. **Never push or add remotes.** Before a new world's first `git add`, copy [`.omp/scripts/unity-world.gitignore`](scripts/unity-world.gitignore) to the project root as `.gitignore` and install the size guard: `printf '#!/bin/sh\nexec python ../.omp/scripts/git_size_guard.py\n' > <project>/.git/hooks/pre-commit`.
+- **Images, video and raw captures are not tracked**: the template ignores `*.png`, `*.jpg`, `*.exr`, `*.mp4` and similar everywhere, lightmaps included; `.meta` files stay tracked. Tracked exceptions: `Design/picks/`, `Design/lock/`, `Pictures/` and the project's own hand-made product textures (one `!/<folder>/**` line per folder in its `.gitignore`). Never `git add -f` an ignored image.
+- **History is pruned only when the user asks, by hand; never automatically.**
 - Never edit or commit `Library/`. Unity caches/build outputs (`Library/`, `Temp/`, `Logs/`, `UserSettings/`, generated `.csproj`/`.sln`, builds) remain ignored.

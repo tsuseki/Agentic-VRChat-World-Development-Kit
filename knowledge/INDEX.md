@@ -18,7 +18,7 @@ One lesson per file in `notes/`. Each has front matter (`title`, `topic`, `tags`
 - [agent-workflow-verification](#agent-workflow-verification) (47)
 - [assets-sourcing](#assets-sourcing) (8)
 - [audio-video-ui](#audio-video-ui) (12)
-- [blender-modeling](#blender-modeling) (13)
+- [blender-modeling](#blender-modeling) (14)
 
 ## lighting-baking
 
@@ -497,6 +497,7 @@ One lesson per file in `notes/`. Each has front matter (`title`, `topic`, `tags`
 - [Bare limb ends below the leaf zone read as dead spikes at eye height](notes/low-limb-tips-read-as-dead-spikes.md) — Limbs ending below the card zone look like dead spikes at eye height and an uncovered-tips check misses them; give chains with < 3 cards 7 cards over their outer 2 m and drop ground limbs below 0.8 m (opt-in, byte-identical builds when off).
 - [Converting a box blockout into single-face interior meshes via Blender](notes/single-face-interior-mesh-pipeline.md) — Keep only the visible face of each blockout box, rebuild as one quad per face in headless Blender, and watch for the FBX 180°-Y flip, transposed wall UVs and per-box rotation bugs.
 - [Decimate alpha-cutout foliage with stock Collapse, split by material, gated by UV coverage](notes/decimate-alpha-cutout-foliage-by-material.md) — Stock Decimate>Collapse at a gentler ratio on leaf cards and a harder one on stems cuts plant tris ~60% with zero lost leaf coverage; do not hand-roll a decimator.
+- [Drape cloth by simulation on the real support mesh, never by hand-shaping a sheet](notes/drape-cloth-by-simulation-on-the-real-support.md) — Hand-shaped flat blankets were rejected as stiff boards; a cloth simulation run on the real support model, finished with a measured gap and strain check, gave a drape that was accepted.
 - [Headless Blender export flags and modeling recipes for Unity assets](notes/blender-fbx-export-and-modeling-recipes.md) — Recipes and traps for building Unity assets in headless Blender: FBX export flags, mirrored bakes, material slot order, two-sheet panels, image colorspace round-trips, cloth drapes and cutting an FBX.
 - [Inconsistent normals look fine in Blender but render as see-through sky in Unity](notes/inverted-normals-render-as-see-through-sky-in-unity.md) — Blender previews double-sided, so faces flipped by operations like inset with negative depth render as holes showing the skybox in Unity; recalc normals on the joined mesh right before export.
 - [Leaf-card trees read 'too branchy, not full' when sky shows through the whole crown; measure the sky fraction](notes/full-crowns-measure-sky-fraction-inside-crown.md) — Sparse-spray card crowns let 27–50 % sky through the crown silhouette at eye level and get rejected as branchy; bigger cards with smaller-leaved open sprays (never dense clump sprays) plus volume crowns for opaque species bring dense species to ≤ 0.15 and open ones to ≤ 0.30, measured with a fixed eye-level sky-fraction metric.

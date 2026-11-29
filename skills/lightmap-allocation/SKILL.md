@@ -184,7 +184,7 @@ Procedure: [references/audit.md](references/audit.md) §2–§3.
 - **D.1 before every final bake:** run the §4 audit and attach the TSV and flag counts to the bake
   report.
 - **D.1 after the bake:** run the §5 checks, then bake the reflection probes.
-- **final-reviewer criterion 2** reruns §4 and §5 on the area.
+- **final-reviewer criterion F2** reruns §4 and §5 on the area.
 
 Lessons checklist (one rule per note): [references/lessons-lightmap-allocation.md](references/lessons-lightmap-allocation.md).
 Sources: `SOURCES.md` (not needed to use the skill).

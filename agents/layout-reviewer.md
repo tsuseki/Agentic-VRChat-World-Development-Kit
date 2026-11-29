@@ -76,7 +76,7 @@ extent, collision, scale minimums and budget still apply.
    semi-private → semi-private nooks. **Privacy is enforced only by teleport islands**: anything
    walkable is connected and public, so never flag a walkable A1 space for sitting on a
    through-route or lacking a vestibule; anything the brief calls private must be a teleport
-   island (user rule, trial 1, 2026-10-10): VRChat voice is not occluded by walls, so anyone in
+   island: VRChat voice is not occluded by walls, so anyone in
    the same connected area can still hear you; only distance (a far island) makes a space private.
    Within walkable spaces, still order loud → quiet (spatial-design §4).
 4. **Circulation**: main paths at their scaled width (2.4–3 m real, ×0.8, never
@@ -124,9 +124,8 @@ Not judged in A.3 or B (built in C.2): colliders, spawn object, stair ramps, tel
 
 ## Score and verdict
 
-Every review and every ranked option gets `Score: N/10` with the reasons, alongside the verdict
-`SHIP IT | MINOR FIXES | NEEDS WORK` (review-protocol "Verdict and score"). SHIP IT requires no
-blocker or should-fix finding **and** a score ≥ 8; the score never overrides findings.
+Review-protocol "Verdict and score" and "Report format"; every review and every ranked option
+gets its `Score: N/10` with the reasons.
 
 ## Ranking mode (shotgun)
 

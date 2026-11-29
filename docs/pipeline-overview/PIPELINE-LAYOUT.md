@@ -111,7 +111,9 @@ The style reviewer is dropped; its work is split:
   which half the user disagrees with. It also decides lock gaps.
 - **D.1**: final-reviewer checks the lighting mood against the boards.
 
-Reviewers: layout-reviewer (A.3 shell layouts, B), dressing-reviewer (C), final-reviewer (D).
+Reviewers: layout-reviewer (A.3 shell layouts, B), asset-reviewer (every model before import),
+dressing-reviewer (C), playtest-reviewer (C.2 and the upload gate), material-reviewer (before and
+after the bake), final-reviewer (D).
 
 ## Reviewer scores
 Every review (and every ranking of variants) gives a **score out of 10** per item, alongside the

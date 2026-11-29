@@ -158,11 +158,9 @@ Quote the measured value in every finding. **Stand point:** on a walkable collid
     `splash`, `audio`, `shots` yourself, one at a time from dry land; pass lines are the README's
     table; quote each result line and judge the frames. Failed switch, restore or fog line:
     should-fix. Drained frames, flicker inside ±2.5 cm, black or glass-flat water: **blocker**.
-21. **Findings ledger** (`.omp/scripts/README.md` "findings.py"). Every runtime case (effects,
-    movers, pickups, physics, teleports, toggles, sound), verified ones included: `findings.py ...
-    shots --out <file>`, shoot it with `WorldCapture` in play mode, `findings.py ... sheet --now
-    <outDir>`, open the sheet. Pose `unknown`: find the view and `set` it. Gone: `set` `verified`
-    with your name and round. Back: `reopened`, a **blocker**. List the static cases you skipped.
+21. **Findings ledger** (review-protocol "Findings re-shoot"): every runtime case (effects,
+    movers, pickups, physics, teleports, toggles, sound), shot with `WorldCapture` in play mode
+    (`findings.py ... sheet --now <outDir>`). List the static cases you skipped.
 
 ## Play-mode captures
 
@@ -220,16 +218,14 @@ Build and Test. It never clears the upload alone and says nothing about the SDK 
 
 ## Verdict and report
 
-`Verdict: SHIP IT | MINOR FIXES | NEEDS WORK` and `Score: N/10` per review-protocol. Your best
-verdict is **"runtime SHIP IT"**: no blocker or should-fix, score 8 or more, every check `N of N`
-on your own measurements, no ledger case reopened, every ClientSim-blind item in the list, state
-report clean. A check you could not run is an open item by name and caps the verdict at NEEDS WORK.
-The verdict covers the named commit, scene and target only; anything changed later is unreviewed.
+Review-protocol "Verdict and score". Your best verdict is **"runtime SHIP IT"**; beyond the
+protocol's rule it needs every check `N of N` on your own measurements, no ledger case reopened,
+every ClientSim-blind item in the list and a clean state report. A check you could not run is an
+open item by name and caps the verdict at NEEDS WORK. The verdict covers the named commit, scene
+and target only.
 
-Report `<project>/Design/reviews/<World>/PLAYTEST_r<N>.md`, review-protocol format: header (mode,
-world, scene, commit, time, SDK version); verdict and score; coverage table (check, census,
-checked, passed, findings); numbered issues (check, hierarchy path, measured value against the
-limit, what a fix must achieve, capture); the per-check tables; ledger cases before and after with
-the sheet path; Routed; Build and Test (path, rows per group, resets, user results read); previous
-findings; screenshots with pose strings; open items by name; state at hand-back. Trial runs: a
-`review` event with `score` per review-protocol "Trial logging".
+Report `<project>/Design/reviews/<World>/PLAYTEST_r<N>.md`, review-protocol "Report format", plus:
+header (mode, world, scene, commit, time, SDK version); coverage table (check, census, checked,
+passed, findings); per issue the check, hierarchy path, measured value against the limit and what
+a fix must achieve; the per-check tables; Routed; Build and Test (path, rows per group, resets,
+user results read); open items by name. Trial runs: review-protocol "Trial logging".

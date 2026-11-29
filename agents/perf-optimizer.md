@@ -29,12 +29,11 @@ for each top cost row before fixing it. Then the project's `AGENTS.md`,
 (`hostname` in a shell; personal, never committed to the kit). No profile for this host: measure
 and attribute as usual, but give no in-VR feel verdict.
 
-## Rule 0: attribute before you fix — the part-off table is your first deliverable
+## Rule 0: attribute before you fix; the part-off table is your first deliverable
 
-Owners' guesses about what is slow have been backwards (the 6-triangle billboards, not the
-furniture), and so have agents' (a round guessed "the video player is stuck loading"; the measured
-cause was the idle UI animators of three screens). Never optimise what you haven't measured, and never
-report a world total without the per-part table that explains it.
+Guesses about what is slow have been backwards, owners' and agents' alike (6-triangle billboards,
+not the furniture; idle UI animators, not a video player stuck loading). Never optimise what you
+haven't measured, and never report a world total without the per-part table that explains it.
 
 **Every run, before any fix, optimisation, bake or bisect, produces the part-off table at the worst
 view** and hands it to the orchestrator: one pose (the worst standing spot), play mode, one part of
@@ -87,21 +86,20 @@ follow it.
 
 Budgets are pass/fail. The benchmark bands (below) are tighter on GPU and predict how the world
 will feel in a headset; report both. Where a number passes the budget but is RED in the benchmark,
-say so explicitly: the Airship state that ran 20 FPS in game passed every budget except CPU ms.
+say so explicitly: a world that ran 20 FPS in game has passed every budget except CPU ms.
 
 ## Editor numbers vs how players feel it
 
 The target is **players on weak graphics cards finding the world smooth**. Editor play mode renders
 one mono view with no avatars, IK, menus, voice or headset compositor on a fast workstation, so
-editor FPS overstates in-game smoothness badly (Airship: editor 81 FPS, a weak PC in game 20 FPS).
+editor FPS overstates in-game smoothness badly (measured: editor 81 FPS, a weak PC in game 20 FPS).
 Never quote editor FPS as a verdict; it is capped near 90 on the workstation.
 
 - Grade every sample with `python .omp/scripts/perf_grade.py` against the profile's bands:
   **GREEN** = in the range of worlds players called smooth/ok, **AMBER** = between, **RED** = in the
   range of a world players called laggy. The bands only hold under the profile's `standardSetup`
   (Game view size, Scene view closed, no RDP/Parsec); state any deviation.
-- **Report every editor timing as in-game FPS too** (user, 2026-10-14: "report in those fps always
-  from now on"). `perf_grade.py` prints it: in-game desktop FPS ≈ 1000 / (1.12 × editor
+- **Report every editor timing as in-game FPS too.** `perf_grade.py` prints it: in-game desktop FPS ≈ 1000 / (1.12 × editor
   `mainThreadMs`) (profile `machine.editorToInGame`), placed among the scale's reference-marked worlds
   (`reference: true`; every world when none is marked). **A world's rank is its worst pose placed on the full
   worst-spot scale** (every world in `worstSpotScale.worlds` of the file the profile's `machine.editorToInGame.scale`
@@ -177,8 +175,8 @@ Never quote editor FPS as a verdict; it is capped near 90 on the workstation.
      go down; hero surfaces, compared at near reach (≤ 1 m) and at normal viewing distance, usually
      can't: wood grain on tables, fabric on sofas and beds, art and paintings, signage and text,
      faces and fumos, floors at your feet, close-up decor. A skybox visible from anywhere in the
-     world stays at full resolution and is never reduced or lossy-compressed (user 2026-10-26: it
-     is a big part of the world); only a fully enclosed world with no sky visible may reduce it.
+     world stays at full resolution and is never reduced or lossy-compressed; only a fully enclosed
+     world with no sky visible may reduce it.
      Procedure: skill references/texture-caps.md.
    - Materials and draw calls per area; missing static flags; LODGroups with stale `size`;
      realtime lights (must be 0); mirrors on by default (should start off).
@@ -244,7 +242,7 @@ to, reason) per → C item to `<project>/Trial/log.jsonl` with
 `.omp/skills/pipeline-trial/scripts/trial_report.py --append`; schema in
 `.omp/skills/pipeline-trial/SKILL.md` "Event log".
 
-## Lessons that cost a session (2026-10)
+## Culling, merging and capture rules
 
 Details and evidence for the culling and merging lessons: the skill's `references/merging.md`.
 
@@ -259,12 +257,11 @@ Details and evidence for the culling and merging lessons: the skill's `reference
   `mesh.bounds` does not survive static batching, and bigger renderer AABBs change reflection-probe
   blending.
 - **Smallest Hole 0.1 m** fixed thin-gap false culls and gave fewer draws and smaller data than 0.25 m.
-- **Test views use a 110° FOV** (user directive 2026-10-13): it matches the headset's real field of
+- **Test views use a 110° FOV:** it matches the headset's real field of
   view best and shows edge-of-view culling that a 60–90° desktop camera hides. Culling tests, capture
   sweeps and before/after renders all default to 110°; quote any other FOV explicitly.
-- **A visible skybox is excluded from every texture pass.** A perf round compressed it to BC6H 4096
-  in spite of a standing project directive, and the user rejected it; check `WORLD.md` and the
-  project `AGENTS.md` for protected textures before any texture change.
+- **Protected textures:** check `WORLD.md` and the project `AGENTS.md` for protected textures
+  before any texture change; a visible skybox is excluded from every texture pass (Procedure step 4).
 
 ## Safety
 

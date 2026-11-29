@@ -15,9 +15,20 @@ Editor through an editor bridge: [MCP for Unity](https://github.com/CoplayDev/un
 
 ![AWDK pipeline: Concept, Layout, Build, Finish; every step loops plan, build, review until ship it](docs/images/pipeline.png)
 
-You decide the concept and style up front and the final upload; agents build the rest. Every
-design and build stage ends at a reviewer agent's verdict (layout, dressing, final), and
-performance at measured budgets. Details: [skills/world-pipeline/SKILL.md](skills/world-pipeline/SKILL.md).
+You decide the concept and style up front and the final upload; agents build the rest. Nothing
+counts as done until its reviewer agent returns SHIP IT, and performance is held to measured
+budgets. Details: [skills/world-pipeline/SKILL.md](skills/world-pipeline/SKILL.md).
+
+| Gate | Reviewer | Judges |
+|---|---|---|
+| Structure | `layout-reviewer` | shell layouts, zoning plans, greybox variants |
+| Model | `asset-reviewer` | every model alone, from its file, before it is imported or placed |
+| Placement | `dressing-reviewer` | what each build pass placed: contact, facing, joints, scale, style match |
+| Runtime | `playtest-reviewer` | everything that runs, in play mode; writes your Build and Test list |
+| Surface | `material-reviewer` | materials, shaders and textures in the scene's light, before and after the bake |
+| Final | `final-reviewer` | lighting, bake quality, final polish; the visual sign-off |
+
+A world is ready for your upload when the final and runtime gates both pass on the same commit.
 
 ## Quick start
 
@@ -37,16 +48,21 @@ performance at measured budgets. Details: [skills/world-pipeline/SKILL.md](skill
 ## Layout
 
 ```
-AGENTS.md          entry point: hard rules, world standards, routing table
+AGENTS.md          entry point: world standards, the review gates, routing table
+RULES.md           the hard rules, short
 skills/            world-pipeline plus Unity / VRChat / Udon / lighting / optimisation / asset skills
 agents/            subagent prompts: world-architect, world-builder, asset-finder, blender-modeler,
-                   blender-optimizer, layout-, dressing- and final-reviewer, perf-optimizer
+                   blender-optimizer, perf-optimizer and the six reviewers (layout, asset, dressing,
+                   playtest, material, final)
 knowledge/         single-lesson notes (symptom -> cause -> fix -> verify) + INDEX.md
 docs/              bootstrap, hosts, new world, Unity tools, troubleshooting
-templates/         WORLD.template.md (the per-world brief), udon/ (jumping, teleport doors),
-                   underwater/ (local underwater effect + installer)
-unity-package/     com.awdk.agenttools: z-fight scan, captures, perf sampling, world audit
-scripts/           host installer, editor-bridge helpers, perf grading, kit checks
+templates/         WORLD.template.md (the per-world brief), BUILD_AND_TEST.template.md (your
+                   pre-upload checklist), udon/ (jumping, teleport doors), underwater/ (local
+                   underwater effect + installer)
+unity-package/     com.awdk.agenttools: z-fight scan, captures, perf sampling, world audit,
+                   PropGate (measured prop checks)
+scripts/           host installer, editor-bridge helpers, decision database, findings ledger,
+                   perf grading, kit checks
 local.example/     template for your personal layer (local/, never committed)
 ```
 

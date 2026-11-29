@@ -23,7 +23,7 @@ A–D (`.omp/skills/world-pipeline/SKILL.md`).
 | C.2 Interactions & playability | | dressing-reviewer (statics) + playtest-reviewer |
 | D.1 Lighting | | material-reviewer M1, M2; final-reviewer |
 | D.2 Performance | | |
-| D.3 Ship | | playtest-reviewer UPLOAD GATE; Build and Test list handed over; user uploads |
+| D.3 Ship | | final-reviewer FINAL + playtest-reviewer UPLOAD GATE on the same commit; Build and Test list handed over; user uploads |
 | D.4 Retro | | |
 
 <!-- ===================== A · Concept ===================== -->
@@ -38,7 +38,7 @@ Extracted from what the user supplied; gaps asked. Source: user / doc / referenc
 | Space archetypes (A1–A5) and people each | A1 bedroom ×2 (2–4), A2 lounge (8) | user |
 | Cuddling / lying close | yes | user |
 | Capacity typical / peak | 8 / 16 | user |
-| Reference eye height / avatar height | 1.3 m / about 1.4 m (full-size groups: 1.6 m / 1.75 m); everything visible built at real size ×0.8 (fixed), only collision minimums fixed | default |
+| Reference eye height / avatar height | 1.3 m / about 1.4 m (full-size groups: 1.6 m / 1.75 m); shell, decor props and outdoor features built at real size ×0.8 (fixed), furniture at real size, collision minimums never scaled | default |
 | Platform | PC; Android: later \| yes \| no; iOS: Android fallback \| own build \| no | user |
 | Setting / theme | ... | user |
 | Mood, time of day, weather | ... | user |
@@ -57,7 +57,7 @@ Extracted from what the user supplied; gaps asked. Source: user / doc / referenc
 | Assets / paid tools | ... | user |
 
 ## References (A.2, accepted any time)
-Images in `Design/references/`. Reference only — never shipped as world assets. Content and feel references, never blueprints.
+Images in `Design/references/`. Reference only, never shipped as world assets. Content and feel references, never blueprints.
 | File | Tags (mood / lighting / palette / materials / massing / layout / object / sky / avoid) | What we take from it | Source |
 |---|---|---|---|
 | 01_rooftop-bar.jpg | lighting, mood | warm low pools, dark ceiling, city glow through glass | user-supplied |
@@ -69,13 +69,13 @@ Preset: Design lock, then autopilot (or: Every step / Custom: <named stops>)
 | A.2 | answers to gaps, brief summary | user |
 | A.3 | concept pick (layout + look), style rounds | user (layout-reviewer ranks the shell layouts) |
 | A.4 | Design Lock | user (once) |
-| B.1 / B.2 | floor plan and greybox picks | agent (layout-reviewer) — Every step: user (B review) |
+| B.1 / B.2 | floor plan and greybox picks | agent (layout-reviewer); Every step: user (B review) |
 | C.1 / C.2 | each area, interactions | agent (asset-reviewer per model, dressing-reviewer, playtest-reviewer) |
 | D.1 / D.2 | lighting, perf | agent (material-reviewer, final-reviewer, perf-optimizer) |
 | D.3 | upload | user (always; after playtest-reviewer's upload gate and his Build and Test run) |
 
 ## Concept (A.3)
-Picked YYYY-MM-DD: look <letter> "<idea>" (style track, text → image) — `Design/concepts/genNN-text/`; layout <letter> (layout track, plain captures) — `Design/concepts/genNN-3d/` (images only; prompts in `Design/_prompts/`). Shell blockout `SHELL_PICK` + `Design/layout/vN.json` (layout-reviewer N/10); concept art binds mood and style only.
+Picked YYYY-MM-DD: look <letter> "<idea>" (style track, text → image), `Design/concepts/genNN-text/`; layout <letter> (layout track, plain captures), `Design/concepts/genNN-3d/` (images only; prompts in `Design/_prompts/`). Shell blockout `SHELL_PICK` + `Design/layout/vN.json` (layout-reviewer N/10); concept art binds mood and style only.
 | Concept | Track | Idea | layout-reviewer | Strengths | Tradeoffs |
 |---|---|---|---|---|---|
 | A | layout | treetop village round a hearth | 8/10 | ... | ... |
@@ -91,10 +91,10 @@ Text → image rounds conditioned on the lock images, in `Design/concepts/genNN-
 | r1 | palette ×3, materials ×2, lighting ×2 | "warmer, less brass" |
 
 ## Design Lock (A.4)
-Approved YYYY-MM-DD — user: "<exact words>". Images in `Design/lock/`, manifest `Design/lock/lock.json`
+Approved YYYY-MM-DD, user: "<exact words>". Images in `Design/lock/`, manifest `Design/lock/lock.json`
 (`{file, item, tags, caption, feel, free, approved, user_words}`). Builders match the `feel`; reviewers
 judge against it. Images bind what is there (structure and object types, silhouettes, signature pieces), mood, palette, materials, lighting
-character and density — never exact positions, proportions or layout. Changes only when the user reopens an item.
+character and density, never exact positions, proportions or layout. Changes only when the user reopens an item.
 | File | Item | Tags | Caption | Feel (binding) | Free (not binding) |
 |---|---|---|---|---|---|
 | 01_palette.png | palette | palette | warm walnut, cream, one ink-blue accent | walls cream #EFE6D6; wood walnut; accent only on textiles | vignette furniture, layout |
@@ -124,21 +124,27 @@ Variants `GREY_A..D` (layout-reviewer scores: A 7, B 8, C 6). Picked B YYYY-MM-D
 (layout-reviewer SHIP IT, N/10). Massing plus rough furniture-zone floor patches only; refinements written back
 to `Design/plans/vN.json` from the scene. Not playable. User-confirmed YYYY-MM-DD: from here changes happen in 3D only.
 
-## Prop schedule (C.1 record of what was placed)
-Written by world-builder at the end of each C.1 pass **from the scene**: one row per placed big piece, id = the
-plan JSON `furniture` id (`pos`, `rotY` there). Never filled ahead of placement. Sizes are W×D×H in metres as
-placed (real-world size ×0.8, fixed). `Lie-down` = gets a `LieDownCollider` in C.2; `Solid` = big furniture that
-gets an always-on `SolidCollider` in C.2.
+## Prop schedule (pass plan routes, then the C.1 record of what was placed)
+- **Before dispatch** the orchestrator lists the assets the pass needs with `Type` and `Route`
+  (`find | model | cloth-sim | generate`; pipeline skill "Assets on demand").
+- **After placement** world-builder completes each row **from the scene**: one row per placed big piece,
+  id = the plan JSON `furniture` id (`pos`, `rotY` there), size W×D×H in metres as placed, `Source`.
+  Ids, sizes and sources are never filled ahead of placement.
+- Furniture is real-world size; decor props are ×0.8 (fixed).
+- `Lie-down` = gets a `LieDownCollider` in C.2; `Solid` = big furniture that gets an always-on
+  `SolidCollider` in C.2.
 
 ### <Room id> (<archetype>)
 Furniture program (from the first pass plan): "L-sofa group for 5 facing the fire, on a rug; dining for 4".
 Dressing rule: density "2–4 small items per surface, none on the floor mid-room"; style "ceramics, books, brass,
 dried flowers" (from the boards' feel); examples: vase, stacked books, candle tray, framed print.
-| Item id | Type | W×D×H m | Qty | Role | Lie-down | Solid | Source |
-|---|---|---|---|---|---|---|---|
-| lounge-sofa | L-sofa | 2.3×1.6×0.65 | 1 | anchor | yes | no | asset-finder: <path> / owned pack / modelled |
-| lounge-table | coffee table | 1.0×0.5×0.33 | 1 | anchor | no | no | asset-finder: <path> |
-| dining-table | dining table | 1.45×0.75×0.6 | 1 | anchor | no | yes | asset-finder: <path> |
+| Item id | Type | Route | W×D×H m | Qty | Role | Lie-down | Solid | Source |
+|---|---|---|---|---|---|---|---|---|
+| lounge-sofa | L-sofa | find | 2.9×2.0×0.8 | 1 | anchor | yes | no | asset-finder: <path> / owned pack |
+| lounge-table | coffee table | model | 1.2×0.6×0.4 | 1 | anchor | no | no | blender-modeler: <path> |
+| dining-table | dining table | find | 1.8×0.9×0.75 | 1 | anchor | no | yes | asset-finder: <path> |
+| lounge-throw | throw over the sofa arm | cloth-sim | 1.4×0.9×0.5 | 1 | dressing | no | no | blender-modeler (cloth sim): <path> |
+| lounge-cushions | cushions | generate | 0.45×0.45×0.15 | 4 | dressing | no | no | image-to-3d: <path> |
 
 <!-- ===================== C · Build ===================== -->
 
@@ -158,11 +164,11 @@ state and no findings case of the row is open. Open rows are the next work and a
 report.
 | Root / area | Last change (commit, date, what) | Models (asset-reviewer) | Placement (dressing-reviewer) | Runtime (playtest-reviewer) | Surface (material-reviewer M1 / M2) | Final (final-reviewer) | Findings cases | State |
 |---|---|---|---|---|---|---|---|---|
-| Lounge | a1b2c3d 2026-01-05 dressing pass 2 | 14 of 14 SHIP IT (`Design/assets_reviewed.tsv`) | NEEDS WORK 7/5 @9f8e7d6, `Design/reviews/.../REPORT.md` | unreviewed | unreviewed / unreviewed | unreviewed | F-003 fixed-unverified | open findings |
+| Lounge | a1b2c3d YYYY-MM-DD dressing pass 2 | 14 of 14 SHIP IT (`Design/assets_reviewed.tsv`) | NEEDS WORK 7/5 @9f8e7d6, `Design/reviews/.../REPORT.md` | unreviewed | unreviewed / unreviewed | unreviewed | F-003 fixed-unverified | open findings |
 
 ## Findings and Build and Test
 - Findings ledger: `Design/worlds/<World>/FINDINGS.jsonl` (`python .omp/scripts/findings.py --project <project> --world <World> list`). Every user finding is a case; every review round re-shoots its cases.
-- Build and Test list for the user: `Design/worlds/<World>/BUILD_AND_TEST.md` (written by playtest-reviewer; the user's results go back into the findings ledger).
+- Build and Test list for the user: `Design/worlds/<World>/BUILD_AND_TEST.md` (written by playtest-reviewer). A row the user marks `fail` becomes a findings case and blocks the upload until it passes again.
 - Reports: models `Design/reviews/assets/`, runtime `Design/reviews/<World>/PLAYTEST_r<N>.md`, surface `Design/reviews/<World>/MATERIAL_<area>_r<N>.md`.
 
 ## Interactions & playability (C.2)
@@ -200,12 +206,12 @@ report.
 Every decision, user or agent, and every D → C loop back. The user's own decisions, picks and rejections are
 recorded first in the decision database (`steer.py add` / `pick`; digest `DECISIONS.md`); this log keeps the
 stage, the scores and the reasoning.
-- YYYY-MM-DD A.3: picked concept 3d:B "..." — user: "<exact words>" (layout-reviewer B 8 > A 7 > C 6; agrees). Route: 3D, because "<reason>".
+- YYYY-MM-DD A.3: picked concept 3d:B "...", user: "<exact words>" (layout-reviewer B 8 > A 7 > C 6; agrees). Route: 3D, because "<reason>".
 - YYYY-MM-DD B.2: picked variant C (agent; layout-reviewer C 8 > A 7 > B 6).
 - YYYY-MM-DD D.1 → C.1: lounge shelf floats in the draft bake (final-reviewer r-d1-2); redo D.1 lounge bake + probes.
 
 ## Lock gaps
 Stylistic decisions in B–D that the lock did not cover, decided provisionally by dressing-reviewer against
 the boards. Listed in the D.3 upload report; each becomes an information-gathering question at D.4.
-- YYYY-MM-DD C.1: window frame colour → dark bronze (closest to 02_materials.png; dressing-reviewer) — intake question added: yes/no
+- YYYY-MM-DD C.1: window frame colour → dark bronze (closest to 02_materials.png; dressing-reviewer); intake question added: yes/no
 ```

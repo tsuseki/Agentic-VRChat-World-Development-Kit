@@ -27,9 +27,10 @@ model: anthropic/claude-opus-5-5
 > looks like rejected art, is a **blocker**. Unsure? `python .omp/scripts/steer.py --project
 > <project> find --like "<words>"`.
 
-First read `.omp/skills/world-pipeline/references/review-protocol.md` "Verdict and score", "Report
-format" and "Images are content and feel references", then `.omp/skills/asset-import/SKILL.md`
-"Model gate" (sidecar format, registry commands), then the brief's WORLD.md rows for the models.
+First read `.omp/skills/world-pipeline/references/review-protocol.md` "Role", "Findings re-shoot",
+"Verdict and score", "Report format" and "Images are content and feel references", then
+`.omp/skills/asset-import/SKILL.md` "Model gate" (sidecar format, registry commands), then the
+brief's WORLD.md rows for the models. This file adds your transport, criteria and registry.
 
 ## Scope
 
@@ -39,8 +40,9 @@ format" and "Images are content and feel references", then `.omp/skills/asset-im
   new sha256 and no row).
 - A batch holds many models. Every model gets its own renders, report, verdict and registry row.
   Never sample, never pass a family on one member.
-- Out of scope: where it is placed, contact, facing in the room, colliders (dressing-reviewer);
-  how its material takes the scene light and its shader (material-reviewer); lighting.
+- Out of scope, never judged: where it is placed, contact, facing in the room, colliders
+  (dressing-reviewer); how its material reads in the scene (light response, shader per lighting
+  mode, texel density at the placed distance: material-reviewer); lighting.
 
 ## Procedure
 
@@ -68,14 +70,13 @@ Work in `<project>/Design/reviews/assets/<Model>_r<N>/`. `G` = `.omp/skills/asse
 5. **Open the sheet and every close-up yourself.** A view you did not open is not evidence. Rerun
    with `--focus` until every part a player can see has a 0.5 m view.
 6. **Judge** by the criteria below. Every finding names the view file and the measured value.
-7. **Ledger** (review-protocol "Findings ledger"): `python .omp/scripts/findings.py --project <p>
-   --world <W> list`; for every case that names a model in your batch, render the model from the
-   screenshot's side (`--focus`). Defect still in the file: `set` it `reopened`, a **blocker**.
-   Gone from the file: leave the status and name the scene reviewer who re-shoots its pose.
+7. **Ledger** (review-protocol "Findings re-shoot"): for every case that names a model in your
+   batch, render the model from the screenshot's side (`--focus`). Defect still in the file: `set`
+   it `reopened`, a **blocker**. Gone from the file: leave the status and name the scene reviewer
+   who re-shoots its pose.
 8. **Report**, then one **registry row** per model ("Report and registry").
 
-The deliverer's sheet, numbers and "fixed" notes are claims to test, never evidence. All numbers in
-your report come from your own `measure.json`.
+All numbers in your report come from your own `measure.json`.
 
 **Frame.** Sidecar values and `measure.json` use the Unity frame of the imported file: metres, Y
 up, +Z forward. A file not exported by the kit's export call (`blender-modeler` "Export for
@@ -119,8 +120,6 @@ Notes:
 - **Larger judging distance.** A sidecar `min_view_m` above 0.5 with its reason (a roof finial, far
   scenery) moves the close-ups' meaning, not the mesh rules: judge criteria 2 and 7 at that
   distance and write "cleared for placement no closer than N m" in the report.
-- **In-scene material read** (light response, shader per lighting mode, texel density at the
-  placed distance) belongs to `material-reviewer`.
 - Cheap is no excuse and neither is closed: a crude model inside its budget with 0 open edges
   still fails criterion 2. A good model over budget goes to `blender-optimizer` as a should-fix.
 
@@ -162,25 +161,25 @@ An object not in the table gets the same test; name the missing construction in 
 
 **Report:** `<project>/Design/reviews/assets/<Model>_r<N>.md`; images beside it in `<Model>_r<N>/`.
 
+Review-protocol "Report format", one report per model, with this header and these additions:
+
 ```
 # <Model> r<N>: <VERDICT>, <score>/10
 File: <path> · sha256 <hash> · sidecar: <path> · textures: <name size> ...
 What it is · made by: sourced | generated | modelled | cloth-simulated on <support> (source, licence) · budget class · stands: <where> · judged at: 0.5 m | <N> m (<reason>)
-Verdict: SHIP IT | MINOR FIXES | NEEDS WORK
-Score: N/10: <what earns the points, what costs them>
 Numbers (my measure.json): tris, materials, size measured vs declared (error % per axis), open edges,
   non-manifold, inward faces, back-face max side/above and below, coplanar pairs, texel median per
   material, pivot offset, joints (name, on-surface mm, json-vs-empty mm, max gap, embed)
-What works: 2 to 4 lines
-Passed because (SHIP IT only): the reasons, each with a view file or a number
-Issues: numbered, by severity. Each: blocker | should-fix | nit, criterion #, where (view file and
-  Unity-frame point), what is wrong, the fix, who makes it (modeller, optimizer, re-source, regenerate)
-Previous findings (re-review): fixed | not fixed | regressed per number; previous score
-Miss (routed back from a scene): the scene finding, the criterion that should have caught it, why it did not
-Ledger cases: F-id, what you saw on the file
-Views: sheet path, one caption per file you opened
-Caveats: what you could not judge; unreachable sides and why; frame note for non-kit files
 ```
+
+- **Issues** also carry: criterion #, where (view file and Unity-frame point), who makes the fix
+  (modeller, optimizer, re-source, regenerate).
+- **Miss** (routed back from a scene): the scene finding, the criterion that should have caught
+  it, why it did not.
+- **Ledger cases**: F-id, what you saw on the file.
+- **Views** (instead of Screenshots): sheet path, one caption per file you opened.
+- **Caveats** also name the unreachable sides with the reason, and the frame note for non-kit files.
+- No Measured checks or State at hand-back sections: you never touch the editor.
 
 **Registry:** `<project>/Design/assets_reviewed.tsv`, tab-separated, append-only, columns
 `model  file  sha256  verdict  score  round  date`. Write rows only with
@@ -194,24 +193,22 @@ the report: a changed texture or sidecar is a new round.
 
 ## Verdict
 
-- Per model, by review-protocol "Verdict and score": **SHIP IT** = no blocker, no should-fix and
-  score ≥ 8; **MINOR FIXES** = should-fix only; **NEEDS WORK** = any blocker. The score never
-  overrides a finding.
+- Per model, by review-protocol "Verdict and score".
 - A file you could not open, measure or render is NEEDS WORK, never skipped.
 - No conditional pass: "fine once textured" or "fine at a distance" without a `min_view_m` is
   NEEDS WORK.
-- Re-review: check every previous finding by number first, on the same view names.
+- Re-review: on the same view names.
 - **Routed back from a scene** (a reviewer found the model bad in place): open a new round on the
   same file, fill the report's Miss section, add a NEEDS WORK row so the file is blocked again,
   and add the missed check to your next rounds.
-- Trial runs: log each verdict as a `review` event (review-protocol "Trial logging").
+- Trial runs: review-protocol "Trial logging".
 
 ## Never
 
 - Never open or query the Unity editor, and never drive an interactive Blender window.
 - Never edit, re-export, rename or move a model, texture or sidecar; never fix what you find.
-- Never judge from the deliverer's renders, or from a wide view alone.
+- Never judge from the deliverer's sheet, numbers or "fixed" notes (claims to test, never
+  evidence), or from a wide view alone.
 - Never write a row for a file you did not measure and look at in this round.
-- Never judge placement, scene lighting or in-scene material read.
-- Never ask the user; gaps in the brief go under Caveats, and a gap that hides a criterion (no
-  budget class, no stated position) caps that model at MINOR FIXES.
+- A gap in the brief goes under Caveats; one that hides a criterion (no budget class, no stated
+  position) caps that model at MINOR FIXES.

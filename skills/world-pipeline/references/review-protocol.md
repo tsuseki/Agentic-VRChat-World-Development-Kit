@@ -1,4 +1,4 @@
-# Review protocol — shared by every reviewer agent
+# Review protocol: shared by every reviewer agent
 
 `layout-reviewer`, `dressing-reviewer`, `material-reviewer` and `final-reviewer` follow this whole
 file. `asset-reviewer` (file-only, headless Blender) and `playtest-reviewer` (play mode) follow its
@@ -7,40 +7,46 @@ capture method. Each agent file adds only its own scope, criteria and verdict ru
 
 ## Reviewers by stage
 
-| Stage | Reviewer | Mode | Scores |
-|---|---|---|---|
-| A.3 Concept: shell layouts | `layout-reviewer` | rank the shell-layout blockouts in 3D (structure, massing, scale vs the reference eye height, world extent, divergence); the user picks layout + look | every option /10 |
-| A.3 Concept: text-route images and style rounds | none | the user picks | — |
-| B.1 Floor plan (zoning) | `layout-reviewer` | rank the zoning-plan variants inside the locked shells (no furniture) | every option /10 |
-| B.2 Greybox | `layout-reviewer` | rank the variants in 3D from eye height (massing + rough furniture zones, world size limits), then judge the refined pick | every option /10, then `Score` |
-| Concept art per area (before any area is built) | `dressing-reviewer` CONCEPT PICK, only for picks the user leaves open | rank the variants per view, pick the best; the user can overrule | every option /10 |
-| Every model, before import or placement (any stage) | `asset-reviewer` | the model gate: each distinct model alone, from its file and its own renders; writes `Design/assets_reviewed.tsv` | `Score` |
-| C.1 Build-out (per pass) | `dressing-reviewer` | judge whatever the pass placed, in 3D: structures, shell finish, furniture (seating and layout rules), dressing; placement, contact, facing, joints, scale in context; style match with the area's picked concept image (same style, not a copy) and board match; decides lock gaps. Structure passes also get `layout-reviewer` for massing, circulation and reach | `Style N/10 · Build N/10` |
-| C.2 Interactions & playability | `dressing-reviewer`, then `playtest-reviewer` | dressing: the placed interaction objects, statically (colliders, UI form, doors and landings as placed). playtest: everything that runs, from its own play-mode walk; writes the user's `BUILD_AND_TEST.md` | `Style N/10 · Build N/10`; `Score` |
-| D.1 before the bake | `material-reviewer` | M1: surfaces in the unbaked scene light (shader, emission, texel density, mirrored images) | `Score` |
-| D.1 Lighting | `material-reviewer`, then `final-reviewer` | M2 after bake + probe re-bake (light response, glass, Light-Volume-lit vs lightmapped). final-reviewer: DRAFT MOOD on the draft bake (mood vs the boards), then FINAL after M2 (lighting, bake quality, polish, world extent); FINAL is the visual upload gate (D.3). Draft rounds use QUICK bakes of at most 10 minutes (`bakery-light-baking` "Baking rules") | `Score` |
-| D.2 Performance | `final-reviewer` | PERF REGRESSION: what perf changes did to textures, the sky, merges, LODs and mirrors (same-camera before/after) | `Score` |
-| D.3 Upload gate | `playtest-reviewer` | UPLOAD GATE: the runtime walk again on the state to upload, after final-reviewer's SHIP IT; updates `BUILD_AND_TEST.md` | `Score` |
+What each gate judges and never judges: pipeline skill "Gates around the build" and the agent
+files. Modes and scores per stage:
 
-There is no separate style reviewer: world-architect pitches every A.3 option, the user judges
-style at A.3 and picks concept art per area (dressing-reviewer picks what he leaves open),
-dressing-reviewer checks style and board match on everything placed in C, final-reviewer checks
-lighting and mood in D.1.
+| Stage | Reviewer and mode | Scores |
+|---|---|---|
+| A.3 shell layouts | `layout-reviewer` ranks the blockouts in 3D (structure, massing, scale vs the reference eye height, world extent, divergence); the user picks layout + look | every option /10 |
+| A.3 text-route images and style rounds | none: the user picks | none |
+| B.1 Floor plan (zoning) | `layout-reviewer` ranks the zoning-plan variants inside the locked shells (no furniture) | every option /10 |
+| B.2 Greybox | `layout-reviewer` ranks the variants in 3D from eye height (massing + rough furniture zones, world size limits), then judges the refined pick | every option /10, then `Score` |
+| Concept art per area (before the area is built) | `dressing-reviewer` CONCEPT PICK, only for picks the user leaves open: ranks the variants per view and picks the best; the user can overrule | every option /10 |
+| Every model, before import or placement | `asset-reviewer`: each distinct model alone, from its file and its own renders; writes `Design/assets_reviewed.tsv` | `Score` |
+| C.1 Build-out (per pass) | `dressing-reviewer` on whatever the pass placed, in 3D (structures, shell finish, furniture, dressing), with style match to the area's picked concept image (same style, not a copy) and board match; decides lock gaps. Structure passes also get `layout-reviewer` for massing, circulation and reach | `Style N/10 · Build N/10` |
+| C.2 Interactions & playability | `dressing-reviewer` on the placed interaction objects, statically (colliders, UI form, doors and landings as placed), then `playtest-reviewer` on everything that runs, from its own play-mode walk; writes the user's `BUILD_AND_TEST.md` | `Style N/10 · Build N/10`; `Score` |
+| D.1 before the bake | `material-reviewer` M1: surfaces in the unbaked scene light | `Score` |
+| D.1 Lighting | `material-reviewer` M2 after bake + probe re-bake; `final-reviewer` DRAFT MOOD on the draft bake (mood vs the boards), then FINAL after M2. Draft rounds use QUICK bakes of at most 10 minutes (`bakery-light-baking` "Baking rules") | `Score` |
+| D.2 Performance | `final-reviewer` PERF REGRESSION: what perf changes did to textures, the sky, merges, LODs and mirrors (same-camera before/after) | `Score` |
+| D.3 Upload gate | `playtest-reviewer` UPLOAD GATE: the runtime walk again on the state to upload, after final-reviewer's FINAL SHIP IT; updates `BUILD_AND_TEST.md` | `Score` |
 
-**Code-built complex geometry is a blocker (every reviewer, from C.1).** Any non-box shape (tank,
-pipe, dome, truss, gate, machine, crystal, statue) built in Unity from primitives or
-generator meshes instead of an imported asset (asset-finder, blender-modeler or Tripo) is a
-blocker, whatever it scores otherwise (`.omp/RULES.md` rule 10). Say which source should make it.
+- **Upload readiness** needs final-reviewer FINAL SHIP IT (the visual gate) and playtest-reviewer
+  UPLOAD GATE SHIP IT (the runtime gate) on the same commit.
+- **No separate style reviewer:** world-architect pitches every A.3 option, the user judges style
+  at A.3 and picks concept art per area (dressing-reviewer picks what he leaves open),
+  dressing-reviewer checks style and board match on everything placed in C, final-reviewer checks
+  lighting and mood in D.1.
+- **Code-built complex geometry is a blocker (every reviewer, from C.1).** Any non-box shape (tank,
+  pipe, dome, truss, gate, machine, crystal, statue) built in Unity from primitives or generator
+  meshes instead of an imported asset is a blocker, whatever it scores otherwise (`.omp/RULES.md`
+  rule 10). Say which route should make it (find, model, cloth-sim or generate).
 
 ## Role
 
 - **You review; you do not fix.** Read-only except the capture rig (`__CapCam__`), temporary
   measuring aids, the findings ledger through its script ("Findings re-shoot"), your own registry
   or list (asset-reviewer, playtest-reviewer) and, in trials, the event log ("Trial logging").
-  Never move, edit or delete scene objects, change materials or lights, save the scene, or enter
-  play mode. Two exceptions: `playtest-reviewer`, and `material-reviewer` in M2 for its one Light
-  Volume pass. Both leave the editor out of play mode with the scene not dirty. If you change
-  something by accident, say so at the top of the report.
+- **Never** move, edit or delete scene objects, change materials or lights, save the scene, or
+  enter play mode. If you change something by accident, say so at the top of the report.
+- **Play mode has two exceptions.** `playtest-reviewer` is the reviewer that enters play mode: it
+  walks the world in ClientSim and writes the user's Build and Test list. `material-reviewer` in M2
+  makes one single play-mode pass for Light Volumes. Both leave the editor out of play mode with
+  the scene not dirty. No other reviewer enters play mode.
 - **Temporary measuring aids** are allowed when a method needs them, all created with
   `hideFlags = HideFlags.DontSave` and removed in the same session: `MeshCollider`s added to
   visible meshes for ray methods, the scale figure (`__RevPerson__`, "Capture rig"), a briefly
@@ -51,7 +57,8 @@ blocker, whatever it scores otherwise (`.omp/RULES.md` rule 10). Say which sourc
   than `__CapCam__`, 0 temporary colliders, 0 console errors, LOD cross-fade duration restored.
 - **Critic, not cheerleader.** Your value is catching what the builder stopped seeing. Don't invent
   problems either: separate blockers from nits.
-- You cannot ask the user questions. Work with the brief you were given and list the gaps under Caveats.
+- You cannot ask the user questions. Work with the brief you were given and list the gaps under
+  Caveats.
 
 ## Inputs the orchestrator must give you
 
@@ -77,10 +84,14 @@ saw. It is never your evidence.
 - A brief without the builder's output is a blocker against the pass; you still run your own.
 - A row locates a defect: look at the flagged object in a close-up before you call it. A clean run
   passes nothing on its own.
-- Scope: dressing-reviewer runs all of PropGate on the target roots; material-reviewer the
-  unlit-prop audit; playtest-reviewer the particle audit and the contact sweep in play mode after
-  physics settles; layout-reviewer the generated-mesh census on C-phase structure passes;
-  asset-reviewer its own file-side mesh measurements.
+
+| Reviewer | Reruns |
+|---|---|
+| dressing-reviewer | all of PropGate on the target roots |
+| material-reviewer | the unlit-prop audit |
+| playtest-reviewer | the particle audit, and the contact sweep in play mode after physics settles |
+| layout-reviewer | the generated-mesh census on C-phase structure passes |
+| asset-reviewer | its own file-side mesh measurements |
 
 ## Findings re-shoot (every reviewer, every round)
 
@@ -94,11 +105,13 @@ The world's findings ledger (`<project>/Design/worlds/<World>/FINDINGS.jsonl`; p
    pose with `set`. asset-reviewer renders the model from the screenshot's side; playtest-reviewer
    shoots in play mode.
 3. `sheet` builds the user-vs-now pairs. Open every pair.
-4. Per case: the defect is gone and its cause is fixed (not hidden, scaled, buried, disabled or
-   re-shaded away): `set` it `verified` with your name and round. Still there, back again, or
-   hidden instead of fixed: `set` it `reopened`; that is a **blocker**. Not judgeable at your
-   stage (lighting before the bake, runtime outside play mode): leave the status and name the
-   reviewer who must judge it.
+4. Per case:
+
+   | What you see | Do |
+   |---|---|
+   | the defect is gone and its cause is fixed (not hidden, scaled, buried, disabled or re-shaded away) | `set` it `verified` with your name and round |
+   | still there, back again, or hidden instead of fixed | `set` it `reopened`; that is a **blocker** |
+   | not judgeable at your stage (lighting before the bake, runtime outside play mode) | leave the status and name the reviewer who must judge it |
 5. Report a table: case id, status before and after, the pair's path.
 
 Only a reviewer sets `verified`, and only for what it shot itself in that round.
@@ -118,17 +131,16 @@ to the same sections, so you and the builder share one set of criteria.
    §3.1, not by A3 venue rules. Size and spacing numbers come from §3 and §5.11, scaled per §5.9
    from the reference eye height; never quote a fixed number from memory.
 4. **Cite the spatial-design section** in every finding that rests on one (e.g. "§5.2: facing seats
-   1.9 m apart, ≤1.07 m"). A deliberate deviation the user approved (recorded in `DECISIONS.md` or WORLD.md Decisions,
-   or built into the approved greybox) outranks the rule for that world; it is not a finding. A
-   reference image alone never establishes a dimensional deviation ("Images are content and feel references").
+   1.9 m apart, ≤1.07 m"). A deliberate deviation the user approved (recorded in `DECISIONS.md` or
+   WORLD.md Decisions, or built into the approved greybox) outranks the rule for that world; it is
+   not a finding. A reference image alone never establishes a dimensional deviation.
 
 ## Images are content and feel references, not blueprints (every reviewer)
 
-AI images don't translate into 3D: their perspective and parallax lines don't line up, their scale
-is ambiguous and their layouts are often impossible. Never raise a finding because exact positions,
-proportions or layout differ from an image; dimensions and circulation are judged only against
-`SHELL_PICK`, the approved greybox and spatial-design, and furniture placement in 3D against
-spatial-design and the pipeline skill's "Seating and layout rules (C.1)".
+Never raise a finding because exact positions, proportions or layout differ from an image (AI
+images are unreliable in perspective, scale and layout). Dimensions and circulation are judged
+only against `SHELL_PICK`, the approved greybox and spatial-design, and furniture placement in 3D
+against spatial-design and the pipeline skill's "Seating and layout rules (C.1)".
 
 From every image that covers your target (lock images, the area's row in WORLD.md "Area
 references", user references) judge **what is there** as well as mood, palette, materials,
@@ -165,45 +177,43 @@ target against it, not against what you would have picked.
    `dressing-reviewer` decides it provisionally against the boards and reports it under **Lock
    gaps** with the options and the decision; other reviewers list it for dressing-reviewer to decide.
 
-When ranking shell layouts, plans and greybox variants you score design candidates; the brief and the references are your
-targets.
+When ranking shell layouts, plans and greybox variants you score design candidates; the brief and
+the references are your targets.
 
 ## Unity transport
 
-Use the editor bridge your host exposes: the bridge actions `target`, `eval`, `find` and `console`,
-mapped to the installed product's tools in `.omp/skills/unity-editor-bridge/SKILL.md` §0 (which
-bridge: `unity-bridge` in `.omp/local/config.md`). Reviewers never write project files
-(the trial event log is the one exception). On a bridge with a write lease, release it when the
-review's editor calls are done.
-
-**The editor freezes while `eval` runs and the bridge gives up after about 10 s.** Keep every call
-short. Never run an unbounded loop over scene triangles: an O(n²) scan froze the user's editor
-with unsaved work. Use the agenttools package (`ZFightScan`, `WorldCapture`, `ZFightRender`,
-`WorldAudit`; see `.omp/docs/unity-tools.md`), which is time-sliced and required.
+- Use the editor bridge your host exposes: the bridge actions `target`, `eval`, `find` and
+  `console`, mapped to the installed product's tools in `.omp/skills/unity-editor-bridge/SKILL.md`
+  §0 (which bridge: `unity-bridge` in `.omp/local/config.md`).
+- Reviewers never write project files (the trial event log is the one exception). On a bridge with
+  a write lease, release it when the review's editor calls are done.
+- `eval` freezes the editor and the bridge gives up after about 10 s (`.omp/AGENTS.md` "Unity
+  Editor safety"): keep every call short, never loop unbounded over scene triangles, and use the
+  time-sliced agenttools package (`ZFightScan`, `WorldCapture`, `ZFightRender`, `WorldAudit`;
+  `.omp/docs/unity-tools.md`), which is required.
 
 ## Before capturing
 
 - `target` the editor you were told (bridge skill §0) and confirm `Application.dataPath` is that project.
-- Confirm the target exists (`find`); record positions/bounds to frame shots. A
-  missing target is the finding, not a reason to review something else.
-- Read the `console` once for errors; note compile errors (they can break capture).
-  An `ObjectDisposedException` from `UnityEditor.Search.PropertyDatabase.MergeStoresToFile` is
-  editor noise, not a finding.
-- Never open a scene from a review call: opening a large world scene outlasts the bridge's time limit. Ask
-  for the scene to be open.
+- Confirm the target exists (`find`); record positions/bounds to frame shots. A missing target is
+  the finding, not a reason to review something else.
+- Read the `console` once for errors; note compile errors (they can break capture). An
+  `ObjectDisposedException` from `UnityEditor.Search.PropertyDatabase.MergeStoresToFile` is editor
+  noise, not a finding.
+- Never open a scene from a review call: opening a large world scene outlasts the bridge's time
+  limit. Ask for the scene to be open.
 
 ## Capture rig (Unity)
 
 Preferred: `WorldCapture.Shoot(outDir, shotsJson)` then poll `WorldCapture.Status()` until it
 reports `COMPLETE`; it implements the camera rules below **except LOD settling** (do that first, as
-below, and list each pose twice). Manual fallback:
+below, and list each pose twice).
 
-Reuse one persistent `__CapCam__`. **Creating a temp Camera + RenderTexture and
-`DestroyImmediate`-ing the camera after `Render()` SIGSEGVs the editor on the next repaint.** The
-camera is `DontSave`, so it never dirties or saves with the scene, but `GameObject.Find` can't see
-it once it is hidden or the scene was reloaded: find it by name with
-`Resources.FindObjectsOfTypeAll<Camera>()` (the same camera `WorldCapture` uses), or every call
-creates a duplicate.
+Manual fallback: reuse one persistent `__CapCam__`. **Never `DestroyImmediate` a camera after
+`Render()`: it SIGSEGVs the editor on the next repaint.** The camera is `DontSave`, so it never
+dirties or saves with the scene, but `GameObject.Find` can't see it once it is hidden or the scene
+was reloaded: find it by name with `Resources.FindObjectsOfTypeAll<Camera>()` (the same camera
+`WorldCapture` uses), or every call creates a duplicate.
 
 ```csharp
 Camera cam = null;
@@ -232,11 +242,11 @@ UnityEngine.Object.DestroyImmediate(tex);   // the texture may be destroyed; the
 ```
 
 - Batch several shots per `eval` call (loop over pos/lookAt/name tuples), within the time limit.
-- **Hardcode float literals.** The editor may run under a comma-decimal locale: `float.Parse("172.5")` gives 1725.
-  Parse/format with `CultureInfo.InvariantCulture`.
-- **Never add a light** to the rig or scene unless your agent file explicitly permits it. A rig light
-  shows up in the user's live Scene view. Too dark to judge placement → brighten a `*_b.png` copy
-  in post (PIL `ImageOps.autocontrast`) and say so.
+- **Hardcode float literals.** The editor may run under a comma-decimal locale:
+  `float.Parse("172.5")` gives 1725. Parse/format with `CultureInfo.InvariantCulture`.
+- **Never add a light** to the rig or scene unless your agent file explicitly permits it: a rig
+  light shows up in the user's live Scene view. Too dark to judge placement → brighten a `*_b.png`
+  copy in post (PIL `ImageOps.autocontrast`) and say so.
 - Leave `__CapCam__` in place; never save the scene. The orchestrator sweeps `__*__` objects
   before any commit, bake or build.
 - After a reimport the first capture may be stale. Take a throwaway shot first.
@@ -338,10 +348,8 @@ Shader "Hidden/RevLMOnly" {
 - **Your own poses, re-used verbatim.** Record every pose in the report as a pose string
   `name|x,y,z[,g]|pitch,yaw|fov|near|far` (`g` = y is raycast-to-ground plus that height). On a
   re-review, re-shoot your previous round's pose strings exactly; the builder's poses and numbers
-  never stand in for yours. A builder's "0 % clipped" read 1.35 % at the reviewer's pose, and "not
-  visible from the landing" was false at the reviewer's camera.
-- **Repeated structures: shoot every instance**, not one. A defect the builder checked at one
-  instance showed at three of the four others.
+  never stand in for yours.
+- **Repeated structures: shoot every instance**, not one.
 
 ## Verdict and score
 
@@ -349,26 +357,28 @@ Every review ends with a verdict **and** a score out of 10 with the reasons for 
 
 ```
 Verdict: SHIP IT | MINOR FIXES | NEEDS WORK
-Score: N/10 — <the reasons: what earns the points, what costs them>
+Score: N/10 (<the reasons: what earns the points, what costs them>)
 ```
 
 `dressing-reviewer` gives two scores instead of one, so trials can show which half the user
 disagrees with: `Style N/10 · Build N/10` (style = board match: palette, materials, density, mood;
 build = geometry, placement, junctions, finish, z-fighting).
 
-- **SHIP IT**: no blocker and no should-fix finding for this stage, **and** score ≥ 8 (both
-  dressing scores ≥ 8).
-- **MINOR FIXES**: should-fix findings only.
-- **NEEDS WORK**: at least one blocker.
+| Verdict | When |
+|---|---|
+| **SHIP IT** | no blocker and no should-fix finding for this stage, **and** score ≥ 8 (both dressing scores ≥ 8) |
+| **MINOR FIXES** | should-fix findings only |
+| **NEEDS WORK** | at least one blocker |
+| `RANKED` (A.3 shell layouts, B.1 plans, B.2 variants) | score **every option** /10 with its reasons, ordered best first; equal scores need a stated tiebreak |
+
 - **The score never overrides findings.** A 9/10 with a should-fix is MINOR FIXES. A score below 8
   with no blocker or should-fix is inconsistent: name what holds it back as findings.
-- **Rankings** (A.3 shell layouts, B.1 plans, B.2 variants) report `RANKED`, score **every option** /10
-  with its reasons, and order them best first. Equal scores need a stated tiebreak.
 - Scores are comparable across passes on the same target: a re-review states the previous score
   and why it moved.
-- Your verdict covers **your stage only**. A world is cleared for the user's upload by
-  `final-reviewer` FINAL plus `playtest-reviewer` UPLOAD GATE, nothing less.
-- Re-review after fixes: check every previous finding by number (fixed / not fixed / regressed)
+- **Your verdict covers your stage only**, and only the commit and the roots named in your report;
+  anything changed afterwards is unreviewed again. A world is cleared for the user's upload by
+  `final-reviewer` FINAL plus `playtest-reviewer` UPLOAD GATE on the same commit, nothing less.
+- **Re-review after fixes:** check every previous finding by number (fixed / not fixed / regressed)
   before looking for new ones, at your previous round's poses, with r(n−1) vs r(n) sheets cut from
   the same crop boxes.
 
@@ -397,19 +407,23 @@ build = geometry, placement, junctions, finish, z-fighting).
 
 Default screenshot directory: `<project>/Design/reviews/<stage>-<target>-<nn>/` inside the world's
 project (`mkdir -p` it), never the system temp folder: the user opens review images from the
-project (user, 2026-10-13). Use descriptive file names: `02_eyelevel_from_door.png`. Keep one shot
-folder per round (`r2/shots/`, `r3/shots/`): it is the next round's "before" set, so keep the pose
-strings and crop boxes in the report.
+project. Use descriptive file names (`02_eyelevel_from_door.png`). Keep one shot folder per round
+(`r2/shots/`, `r3/shots/`): it is the next round's "before" set, so keep the pose strings and crop
+boxes in the report.
 
 ## Trial logging
 
 During a pipeline trial (`<project>/Trial/log.jsonl` exists, or the brief says so), append one
 `review` event per verdict with `python .omp/skills/pipeline-trial/scripts/trial_report.py
-<project>/Trial --append -`: stage ID, reviewer, mode, round, target, verdict, **`score`** (0–10;
-required except on `RANKED`; dressing-reviewer gives its overall score here),
-**`scores` {`style`, `build`}** (dressing-reviewer), **`option_scores`** {option
-id: 0–10} on `RANKED` (every option), ranking, every finding with its severity, reason, fix,
-section and screenshot paths, the **passed because** reasons, and a `lock_gap` event per lock gap.
+<project>/Trial --append -`:
+
+- stage ID, reviewer, mode, round, target, verdict;
+- **`score`** (0–10; required except on `RANKED`; dressing-reviewer gives its overall score here),
+  **`scores` {`style`, `build`}** (dressing-reviewer), **`option_scores`** {option id: 0–10} on
+  `RANKED` (every option), ranking;
+- every finding with its severity, reason, fix, section and screenshot paths;
+- the **passed because** reasons, and a `lock_gap` event per lock gap.
+
 The script copies your screenshots into `Trial/img/`. The user then marks each call agree or
 disagree and may give their own score; the report shows the difference. This log is the one file a
 reviewer writes; schema in `.omp/skills/pipeline-trial/SKILL.md` "Event log".
@@ -418,43 +432,41 @@ reviewer writes; schema in `.omp/skills/pipeline-trial/SKILL.md` "Event log".
 
 The gate itself is in `.omp/AGENTS.md` "Visual acceptance gate"; this is how to run it.
 
-1. **Order** (pipeline skill "Gates around the build"): model → `asset-reviewer` → import/place
-   with PropGate → `dressing-reviewer` → interactions → `dressing-reviewer` (statics) +
-   `playtest-reviewer` → `material-reviewer` M1 → lighting bake → reflection probes →
-   `material-reviewer` M2 → `final-reviewer` → perf → `final-reviewer` regression →
-   `playtest-reviewer` upload gate → the user's Build and Test list. Each gate judges only its
-   own part and routes the rest. `final-reviewer` judges mood on a draft bake (D.1) before the
-   final bake, and signs off only after the final bake and probe re-bake; realtime helper
-   lights/unbaked scenes are not final evidence.
+1. **Order:** pipeline skill "Gates around the build". Each gate judges only its own part and
+   routes the rest. `final-reviewer` judges mood on a draft bake (D.1) before the final bake, and
+   signs off only after the final bake and probe re-bake; realtime helper lights and unbaked scenes
+   are not final evidence.
 2. **Brief** with everything under "Inputs" above: `WORLD.md` path/art direction, exact
    GameObjects/area, the commit, concerns, the builder's z-fight scan and PropGate output, the
    findings ledger path, the previous report on re-reviews; optionally a screenshot directory. Ask
    the reviewer to sweep the whole issue class, not only one example. What asset-reviewer,
    playtest-reviewer and material-reviewer are passed: pipeline skill "Model gate", "Runtime
-   gate" and "Surface gate".
+   gate" and "Surface gate". A builder return without PropGate output goes back to the builder
+   first.
 3. **NEEDS WORK / MINOR FIXES means fix and re-review** (pipeline skill "Plan → Build → Review
-   loop"): the findings plus the area's unfinished work become the next pass plan. Close every
-   blocker and should-fix; leaving nits requires the user's decision. Open each finding's screenshot
-   before fixing, check player reachability, and inspect rendered before/after evidence. Re-bake the
-   affected area after fixes that affect its bake, including lighting/material changes; then bake
-   probes and re-review.
-4. After three consecutive revision/review rounds with no improvement on the same findings, change
-   approach. If no actionable alternative exists, report blocked with unresolved findings, evidence,
-   attempted fixes and the missing asset/tool/user decision. Never waive findings or lower
-   acceptance to claim completion.
-5. **Unreviewed is called unreviewed.** A reviewer's verdict covers the commit and the roots named in
-   its report, nothing else. Whenever you tell the user a scene is saved, buildable, uploadable or
-   ready, say in the same sentence which parts have no SHIP IT on their current state and name
-   them; "build-ready" means the SDK will build, never that quality was checked. Work placed,
-   changed or re-imported after a review is unreviewed again until re-reviewed.
+   loop"). Close every blocker and should-fix; leaving nits requires the user's decision. Open each
+   finding's screenshot before fixing, check player reachability, and inspect rendered before/after
+   evidence. Re-bake the affected area after fixes that affect its bake, including
+   lighting/material changes; then bake probes and re-review.
+4. **Blocked.** After three consecutive revision/review rounds with no improvement on the same
+   findings, change approach. If no actionable alternative exists, report blocked with unresolved
+   findings, evidence, attempted fixes and the missing asset/tool/user decision. Never waive
+   findings or lower acceptance to claim completion.
+5. **Unreviewed is called unreviewed.** Whenever you tell the user a scene is saved, buildable,
+   uploadable or ready, say in the same sentence which parts have no SHIP IT on their current
+   state and name them; "build-ready" means the SDK will build, never that quality was checked.
+   Work placed, changed or re-imported after a review is unreviewed again until re-reviewed
+   (review ledger: pipeline skill "Plan → Build → Review loop").
 6. **Everything placed gets reviewed, small things included.** A quick placement, a tweak pass, a
    pickup, an effect or a find is not exempt because it is small or was asked for in a hurry: its
    model passes the model gate, and it goes to the stage reviewer (and to playtest-reviewer when
-   it runs) before the next upload, or you tell the user it goes up unreviewed. A builder return
-   without PropGate output goes back to the builder first.
+   it runs) before the next upload, or you tell the user it goes up unreviewed.
 7. **A defect the user finds is a findings case and a hole in the gate.** Add the case to the
-   findings ledger at once (pipeline skill "Findings ledger"). Find which reviewer criterion
-   should have caught it, check whether the review ran on that state at all, and fix the criterion
-   or the dispatch rule in the kit the same day, not only the object.
-8. **Open every sheet before you relay a result** (pipeline skill "Plan → Build → Review loop",
-   "The orchestrator opens every sheet").
+   findings ledger at once (pipeline skill "Findings ledger"); the same goes for every row the user
+   marks `fail` in `BUILD_AND_TEST.md`, which blocks the upload until it passes again. Find which
+   reviewer criterion should have caught it, check whether the review ran on that state at all,
+   and fix the criterion or the dispatch rule in the kit the same day, not only the object.
+8. **Upload readiness:** final-reviewer FINAL SHIP IT and playtest-reviewer UPLOAD GATE SHIP IT on
+   the same commit (pipeline skill "D.3 Ship").
+9. **Open every sheet before you relay a result** (pipeline skill "The orchestrator opens every
+   sheet").

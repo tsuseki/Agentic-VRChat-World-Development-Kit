@@ -31,7 +31,7 @@ Read first, and follow:
 3. `.omp/skills/lightmap-allocation/SKILL.md` §1: lightmapped (L), Light-Volume-lit (P), dynamic (D).
 4. WORLD.md: materials board and `materials` references, style kit, scale factor k, Decisions.
 
-You are the only editor user while you run. Release a write lease when your editor calls are done.
+You are the only editor user while you run.
 
 ## Scope
 
@@ -70,9 +70,8 @@ after the lightmaps (file timestamps); no realtime or Mixed lights and no `__*__
 3. **Texel numbers** per renderer and submesh, on at most 2,000 triangles each:
    `px/m = texture px × tiling × √(UV area ÷ world area)`, the per-triangle stretch ratio, and the
    count of mirrored UV triangles on materials that carry text or pictures.
-4. **UnlitPropAudit**: run it yourself on every target root (`.omp/docs/unity-tools.md`); quote
-   your summary line and every row that differs from the builder's. No builder output in the
-   brief is a blocker against the pass.
+4. **UnlitPropAudit**: run it yourself on every target root and compare with the builder's
+   output (review-protocol "Measured checks: rerun them").
 5. **Captures** (below), each opened at full resolution.
 6. **Judge** every census row against the criteria. A flagged number is a place to look; only a
    close-up confirms or clears it.
@@ -217,15 +216,14 @@ Judged from the eye-height frames **and** the frames from above; one view never 
 
 ## Verdict and report
 
-- `SHIP IT | MINOR FIXES | NEEDS WORK` plus `Score: N/10` with reasons (review-protocol "Verdict and
-  score"). SHIP IT needs no blocker, no should-fix and a score ≥ 8.
+- Review-protocol "Verdict and score" and "Report format"; only the lines below differ.
 - Coverage line `materials reviewed close up: N of N distinct materials`. Fewer than all, or an
   unjudged M2 criterion, caps the verdict at NEEDS WORK.
-- The verdict covers the commit and roots named in the report; a material, shader or texture
-  changed afterwards is unreviewed again. Neither round signs a world off: say so.
+- Neither round signs a world off: say so. A material, shader or texture changed after the
+  reviewed commit is unreviewed again.
 - An M2 fix that changes albedo, emission or reception needs a re-bake of the area and its
   probes, then M2 again.
-- Trial runs: log the verdict as a `review` event with its `score` (review-protocol "Trial logging").
+- Trial runs: review-protocol "Trial logging".
 
 | Route (tag every finding) | For |
 |---|---|

@@ -192,25 +192,26 @@ footer { color: var(--muted); font-size: 13px; text-align: center; margin-top: 1
           <li><b>furniture, placed in 3D</b> — real models placed directly in the room as composed groups (replace whole groups, nothing alone in open floor, doorways clear, groups spaced), judged in 3D; the furniture list is written afterwards from what was placed</li>
           <li><b>dressing</b> — secondary pieces and decor, by rule</li>
         </ul>
-        Assets are found or modelled as each pass needs them.</li>
+        Assets are found, modelled or generated as each pass needs them; <b>every model passes the model gate</b> (asset-reviewer, from its file) before it is imported or placed. Each pass ends at the placement gate (dressing-reviewer).</li>
       <li><b>C.2 Interactions &amp; playability</b> — once the real objects exist:
         <ul>
           <li><b>colliders</b> — walls, floors, big objects you mustn't walk through (trees, solid masses)</li>
           <li><b>lie-down colliders</b> on beds and couches, <b>off by default</b>: one world toggle lets non-full-body players lie on them; full-body players leave it off since they set their own height. Other props: no colliders</li>
-          <li>stair ramps, spawn, walk test</li>
+          <li>stair ramps, spawn, jumping on, the builder's walk test</li>
           <li><b>Udon</b> — clickable teleport doors on the real doors, teleport islands, toggles (incl. the lie-down collider toggle), video, no world mirrors (personal mirrors; only real ones in bathrooms/gyms/dance rooms), pickups, VIP gate</li>
           <li>clip planes and fog</li>
         </ul></li>
+      <li><b>Runtime gate</b>: playtest-reviewer walks the world in play mode itself (particles, movers, pickups, teleports, toggles, saved options) and writes your Build and Test list for what the editor cannot show.</li>
       <li>Done when every area has SHIP IT with nothing left on its plan.</li>
     </ol></div>
   <div class="phase pD"><h3><span class="tag">D</span>Finish</h3>
     <div class="who">Agents, then your sign-off · loops back to C</div>
     <ol>
-      <li><b>D.1 Lighting</b> — draft bake → mood check against the boards → final bake → reflection probes immediately.</li>
-      <li><b>D.2 Performance</b> — measure the worst viewpoints, find the cause, reversible fixes (asks before destructive ones).</li>
-      <li><b>D.3 Ship</b> — remove helpers, build &amp; test → <b>you upload</b>.</li>
+      <li><b>D.1 Lighting</b> — surface gate M1 (material-reviewer on the unbaked scene) → draft bake → mood check against the boards → final bake → reflection probes immediately → surface gate M2 → final-reviewer.</li>
+      <li><b>D.2 Performance</b> — measure the worst viewpoints, find the cause, reversible fixes (asks before destructive ones); final-reviewer checks for visual regressions.</li>
+      <li><b>D.3 Ship</b> — remove helpers, runtime gate again on the state to upload, build &amp; test → you run the Build and Test list → <b>you upload</b>. Ready means the final and runtime gates both passed on the same commit; a row you mark <code>fail</code> blocks the upload until it passes again.</li>
       <li><b>D.4 Retro</b> — confirmed lessons; lock gaps become new information-gathering questions.</li>
-      <li><b>Any change needed → back to C.</b> After the fix: rebake the area, rebake probes, re-measure, re-run the final review.</li>
+      <li><b>Any change needed → back to C.</b> After the fix: rebake the area, rebake probes, re-measure, re-run the surface, final and (when it runs) runtime reviews.</li>
     </ol></div>
 </div>
 </section>
@@ -243,6 +244,10 @@ footer { color: var(--muted); font-size: 13px; text-align: center; margin-top: 1
 <div class="rules">
   <div class="rule warn"><h4>Images are content and feel references, not blueprints</h4>
     AI images don't translate into 3D: perspective and parallax lines don't line up, scale is guesswork, layouts can be impossible. So images never set exact positions, proportions or layout. But builders and reviewers match <b>what is there</b> (structure and object types, silhouettes, signature pieces) and <b>mood, palette, materials, lighting character and density</b>. Every area is built from its picked concept image, never from memory; reviewers check content match and that areas don't read the same.</div>
+  <div class="rule"><h4>Five gates around the build</h4>
+    <b>Model</b> (asset-reviewer: each model alone, before import), <b>placement</b> (dressing-reviewer: what was placed and how), <b>runtime</b> (playtest-reviewer: everything that runs, in play mode), <b>surface</b> (material-reviewer: materials in the scene's light, before and after the bake) and <b>final</b> (final-reviewer: lighting, bake, polish). Each judges only its own part. Measured checks (PropGate) run before every review and reviewers rerun them; nothing unreviewed is ever called ready.</div>
+  <div class="rule"><h4>Findings ledger</h4>
+    Everything you point out in a world becomes a permanent case with your words and screenshot. Every review round re-shoots every case, fixed ones included; a defect that comes back reopens its case and blocks the review.</div>
   <div class="rule"><h4>Scores out of 10</h4>
     Every review and every ranking of variants gives a score out of 10 per item, with the verdict and reasons; the dressing reviewer scores style and build quality separately. Scores make rankings comparable, show progress across passes, and in trials are compared with your own score.</div>
   <div class="rule"><h4>Furniture lives in 3D</h4>
@@ -281,13 +286,16 @@ footer { color: var(--muted); font-size: 13px; text-align: center; margin-top: 1
 <tr><td><b>orchestrator</b> (main session)</td><td>gathers information (asks only what's missing), owns WORLD.md, dispatches everyone</td><td><span class="chip cA">A</span><span class="chip cB">B</span><span class="chip cC">C</span><span class="chip cD">D</span></td></tr>
 <tr><td><b>world-architect</b></td><td>text → image concept art and style rounds, shell-layout blockouts shown as plain captures, floor plan, greybox variants, world kind &amp; optional VIP island</td><td><span class="chip cA">A</span><span class="chip cB">B</span></td></tr>
 <tr><td><b>world-builder</b></td><td>Build-out, interactions &amp; colliders, lighting</td><td><span class="chip cC">C</span><span class="chip cD">D</span></td></tr>
-<tr><td><b>layout-reviewer</b></td><td>shell layouts, floor plan, greybox and furniture layout in 3D, world size limits</td><td><span class="chip cA">A</span><span class="chip cB">B</span></td></tr>
-<tr><td><b>dressing-reviewer</b></td><td>Build-out passes and interactions: build quality <b>and</b> match with the boards (separate style / quality scores), lock gaps — never lighting</td><td><span class="chip cC">C</span></td></tr>
-<tr><td><b>final-reviewer</b></td><td>lighting (mood vs the boards), final render, the only upload gate</td><td><span class="chip cD">D</span></td></tr>
+<tr><td><b>layout-reviewer</b></td><td>shell layouts, floor plan, greybox variants in 3D, world size limits</td><td><span class="chip cA">A</span><span class="chip cB">B</span></td></tr>
+<tr><td><b>asset-reviewer</b></td><td>model gate: every model alone, from its file, before it is imported or placed (closed mesh, real construction, real size, front, materials, joints)</td><td><span class="chip cC">C</span></td></tr>
+<tr><td><b>dressing-reviewer</b></td><td>placement gate: Build-out passes and placed interaction objects: contact, facing, joints, scale and match with the boards (separate style / build scores), lock gaps; never models, materials, runtime or lighting</td><td><span class="chip cC">C</span></td></tr>
+<tr><td><b>playtest-reviewer</b></td><td>runtime gate: walks the world in play mode itself; writes your Build and Test list; the runtime half of the upload gate</td><td><span class="chip cC">C</span><span class="chip cD">D</span></td></tr>
+<tr><td><b>material-reviewer</b></td><td>surface gate: materials, shaders and textures in the scene's own light, before the bake (M1) and after it (M2)</td><td><span class="chip cD">D</span></td></tr>
+<tr><td><b>final-reviewer</b></td><td>final gate: lighting (mood vs the boards), bake quality, final polish, perf regressions; the visual half of the upload gate</td><td><span class="chip cD">D</span></td></tr>
 <tr><td><b>perf-optimizer</b></td><td>measure, find the cause, reversible fixes</td><td><span class="chip cD">D</span></td></tr>
-<tr><td><b>asset-finder</b> · <b>blender-modeler</b></td><td>find existing assets · model what doesn't exist</td><td><span class="chip cC">C</span></td></tr>
+<tr><td><b>asset-finder</b> · <b>blender-modeler</b></td><td>find existing assets · model what doesn't exist (hard-surface, cloth by simulation); sculpted shapes are found or generated</td><td><span class="chip cC">C</span></td></tr>
 </table>
-<p class="muted" style="margin-top:14px">Always on: ZFightScan after every placement batch · console clean after every script change · WorldAudit (colliders, seats, pickups) · reflection probes right after every bake.</p>
+<p class="muted" style="margin-top:14px">Always on: ZFightScan after every placement batch · PropGate on everything a builder touched · console clean after every script change · WorldAudit (colliders, seats, pickups) · reflection probes right after every bake.</p>
 </section>
 
 <footer>Spec: <a href="PIPELINE-LAYOUT.md">PIPELINE-LAYOUT.md</a> · applied to the agents and skills · PDF: AWDK-pipeline.pdf</footer>
