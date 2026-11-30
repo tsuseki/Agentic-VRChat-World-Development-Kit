@@ -117,7 +117,8 @@ def line(c):
         out.append("  screenshot: " + c["screenshot"])
     for h in c["history"]:
         if "status" in h or h.get("note"):
-            who = f" by {h['reviewer']} r{h['round']}" if h.get("reviewer") else ""
+            rnd = f" r{h['round']}" if h.get("round") else ""
+            who = f" by {h['reviewer']}{rnd}" if h.get("reviewer") else ""
             note = f": {h['note']}" if h.get("note") else ""
             out.append(f"  {h['when']} {h.get('status', 'note')}{who}{note}")
     return "\n".join(out)
