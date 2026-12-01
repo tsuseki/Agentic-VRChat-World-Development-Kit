@@ -84,6 +84,22 @@ Never judged here: composition, models, materials, runtime. The earlier gates ow
 `perf-optimizer` measures in play mode, finds what each part of the world costs, and applies fixes that can be undone.
 Any fix that changes the look goes to `final-reviewer` as a same-camera before and after pair.
 
+### Compressed too much
+
+Compression is kept only while the look does not noticeably drop. Each setting is judged from the same camera, at the distance a player gets, with a crop of the same pixels.
+
+![The same rug four times: original, crunch quality 75 which looks the same, crunch quality 5 which is slightly blockier, and Max Size 512 where the woven pattern turns to blur](img/compressed-too-much-texture.jpg)
+
+- **Kept:** crunch at quality 75. The rug looks the same and its download drops from 1.33 MB to 0.43 MB.
+- **Too much:** Max Size cut to 512. The woven pattern turns to blur at close range.
+- Crunch quality is the gentle setting; Max Size is the harsh one. Crunch shrinks the download only, not texture memory.
+
+![A bar terrace floor and a hideout wall three times: original lightmaps, half resolution which looks the same, and one-eighth resolution where the soft shadow around a pole is gone](img/compressed-too-much-lightmap.jpg)
+
+- **Kept:** lightmaps at half resolution. Ten same-camera pairs showed no change, and lightmap memory drops from 96 MB to 24 MB.
+- **Too much:** one-eighth resolution. The soft shadow ring around the pole disappears and the wall shading goes flat.
+- Contact shadows of thin things (poles, stool legs) are the first to go, so those are the crops to check.
+
 ## A change goes back to C
 
 ```mermaid

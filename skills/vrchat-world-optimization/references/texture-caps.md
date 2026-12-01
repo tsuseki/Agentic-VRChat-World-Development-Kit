@@ -57,6 +57,22 @@ BC6H banded a 4096×2048 sky gradient. A world-owned RGB9E5 copy (shared-exponen
 for only ~2.5 MB of bundle (the sky compresses well in LZ4; RGBA Half bundled almost as small). Count 4 bytes per texel
 of VRAM. Sky format changes go toward fidelity only (BC6H → RGB9E5), never smaller or lossier.
 
+## Where "too much" starts (measured example)
+
+The rule is the user's: compress while quality does not noticeably drop. Judge every setting by a same-camera
+before/after at ≤ 1 m, world's own light brightened the same for both, plus a 1:1 and a 3× crop of the same pixels.
+Pictures: `website/pipeline/img/compressed-too-much-texture.jpg`, `compressed-too-much-lightmap.jpg`.
+
+- **Texture** (rug albedo 1024×2048, fine woven pattern): DXT1 1.33 MiB → crunch q75 0.43 MiB, looks the same (kept);
+  crunch q5 0.27 MiB, only slightly blockier at 3×; **Max Size 512** 0.06 MiB, the pattern is mush at close range.
+  Crunch quality is the gentle knob, Max Size the harsh one.
+- **Lightmaps** (BC6H, Max Size only, no re-bake): Unity has no crunch for HDR, so Max Size is the only importer
+  lever. Half resolution looked the same in 10 pairs (96 → 24 MiB VRAM, 83.6 → 21.3 MiB in the bundle); quarter held
+  in 4 pairs; **one-eighth** lost the soft ring shadow around a pole and flattened wall shading. Thin props' contact
+  shadows go first: crop those. Re-check Max Size after every re-bake (Bakery rewrites the maps).
+- Revert what shows loss even when the numbers are small: lettering and dials (radio dial, scale engraving) and the
+  hero ground texture failed by eye in the same pass.
+
 ## Upload size: attribute it, don't guess
 
 Upload size and frame cost are separate problems with separate tools; never quote one as evidence
