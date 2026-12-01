@@ -96,9 +96,10 @@ Compression is kept only while the look does not noticeably drop. Each setting i
 
 ![A bar terrace floor and a hideout wall three times: original lightmaps, half resolution which looks the same, and one-eighth resolution where the soft shadow around a pole is gone](img/compressed-too-much-lightmap.jpg)
 
-- **Kept:** lightmaps at half resolution. Ten same-camera pairs showed no change, and lightmap memory drops from 96 MB to 24 MB.
+- **Kept:** half resolution on four of six lightmaps (trees, a second prop group, both hidden rooms): no visible change.
 - **Too much:** one-eighth resolution. The soft shadow ring around the pole disappears and the wall shading goes flat.
-- Contact shadows of thin things (poles, stool legs) are the first to go, so those are the crops to check.
+- **Caught only by the reviewer:** half resolution on the furniture and ground lightmaps. Stool, chair and lounger shadows turned into faint smudges, so those two went back to full size. The builder's own ten pairs had missed it.
+- Contact shadows of thin things (poles, stool legs, chair legs) are the first to go, so those are the crops to check, at 1:1 from eye height.
 
 ## A change goes back to C
 

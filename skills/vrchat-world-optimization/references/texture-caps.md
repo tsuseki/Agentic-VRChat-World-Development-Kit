@@ -67,9 +67,13 @@ Pictures: `website/pipeline/img/compressed-too-much-texture.jpg`, `compressed-to
   crunch q5 0.27 MiB, only slightly blockier at 3×; **Max Size 512** 0.06 MiB, the pattern is mush at close range.
   Crunch quality is the gentle knob, Max Size the harsh one.
 - **Lightmaps** (BC6H, Max Size only, no re-bake): Unity has no crunch for HDR, so Max Size is the only importer
-  lever. Half resolution looked the same in 10 pairs (96 → 24 MiB VRAM, 83.6 → 21.3 MiB in the bundle); quarter held
-  in 4 pairs; **one-eighth** lost the soft ring shadow around a pole and flattened wall shading. Thin props' contact
-  shadows go first: crop those. Re-check Max Size after every re-bake (Bakery rewrites the maps).
+  lever. Half resolution held on four of six maps (Trees, Props2, Cave, Hideout). It FAILED on the two that carry
+  furniture and ground contact shadows (Props 2048→1024, Terrain 4096→2048): stool, chair and lounger shadows became
+  faint smudges, loungers read as floating. The builder's 10 pairs passed it; the final-reviewer's 1:1 eye-height
+  crops of thin-legged furniture caught it. **One-eighth** also lost the ring shadow around a pole and flattened
+  wall shading. Decide per map, crop thin props' contact shadows, re-check Max Size after every re-bake.
+- Size caps, not crunch, are what removes fabric weave (mattress, kilim pillows, plush knit failed at 1024/512 while
+  crunch alone passed on every texture tested).
 - Revert what shows loss even when the numbers are small: lettering and dials (radio dial, scale engraving) and the
   hero ground texture failed by eye in the same pass.
 
