@@ -1602,7 +1602,7 @@ def flare_axis(br):
         if d0.z > 1e-4: sp = pts[0] - Vector((d0.x / d0.z * sk / sa, d0.y / d0.z * sk / sa, sk))
     return [sp] + pts, [radii[0]] + radii, sk, h
 
-def tube(bm, br, sides, lobe_amt, cap):
+def tube(bm, br, sides, lobe_amt, cap, phase=0.0):  # phase: ring start angle (far levels: `phase`, so two LODs in one file share no ring edges)
     rings = []; acc = 0.0; prev_n = None
     pts, radii, skirt, fh = flare_axis(br)
     SD = CFG.get("stem_dome") if br.depth == 0 and not getattr(br, "stem_cont", False) else None
@@ -1642,7 +1642,7 @@ def tube(bm, br, sides, lobe_amt, cap):
                 k = s // 2; sz = 1.0 + FL.get("vary", 0.4) * (((k * 0.618034 + 0.31) % 1.0) * 2 - 1)
                 lobe = 1.0 + amp * (sz if s % 2 == 0 else -1.0)
             else:
-                a = 2 * math.pi * s / sides
+                a = 2 * math.pi * s / sides + phase
                 lobe = 1.0 + lb * math.sin(3 * a + ph)
             q = p + (n * math.cos(a) + b * math.sin(a)) * r * lobe
             if br.depth == 0 and i == (1 if skirt is not None else 0): q.z = 0.0
@@ -3078,7 +3078,7 @@ def make_lod(name, seed, lod1, full_rings=frozenset(), base_over=None, base_roun
         if getattr(b, "bflare", None): b.pts, b.radii = base_flare_axis(b, b.bflare)  # opt-in flared socket (mesh only)
         if bi in base_over: b.pts, b.radii = base_axis(b.pts, b.radii, base_over[bi])  # base fix (mesh only)
         f0 = len(bm.faces); v0 = len(bm.verts)
-        tube(bm, b, sides, CFG.get("lobe", 0.16), CFG.get("caps", False))  # lobe: trunk cross-section wobble (lumpy base)
+        tube(bm, b, sides, CFG.get("lobe", 0.16), CFG.get("caps", False), lv.get("phase", 0.0) if lv is not None else 0.0)  # lobe: trunk cross-section wobble (lumpy base)
         if getattr(b, "bflare", None) and getattr(b, "bflare_prof", None): flare_stretch(bm, v0, b.bflare_prof)  # along
         spans.append((bi, f0, len(bm.faces))); meshed[bi] = (list(b.pts), list(b.radii))
         vspans.append((bi, v0, len(bm.verts)))
