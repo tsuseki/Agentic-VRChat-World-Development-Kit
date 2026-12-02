@@ -18,7 +18,7 @@ One lesson per file in `notes/`. Each has front matter (`title`, `topic`, `tags`
 - [agent-workflow-verification](#agent-workflow-verification) (48)
 - [assets-sourcing](#assets-sourcing) (8)
 - [audio-video-ui](#audio-video-ui) (12)
-- [blender-modeling](#blender-modeling) (14)
+- [blender-modeling](#blender-modeling) (15)
 
 ## lighting-baking
 
@@ -505,5 +505,6 @@ One lesson per file in `notes/`. Each has front matter (`title`, `topic`, `tags`
 - [Limb "scarf" bands and shoot-through-limb-tip clashes come from the wave and the merge taper, not the angles](notes/tree-limb-scarf-and-shoot-clash-fixes.md) — Limbs that leave a trunk top and run across it as a level band are pitched level by the limb wave's first step, so fade the wave in (`lead`) before touching the angle; a shoot clipping out through its own limb tip is thicker than the tip after the merge blend and end taper, so cap children at 0.8× the host radius (`kid_cap`).
 - [Multi-stem trees read as an X on screen unless exactly two planar stems share one vertical plane](notes/tree-multi-stem-screen-crossings-planar-stems.md) — A mesh with no bark clash can still show one stem crossing another on screen; two stems in one vertical plane whose merged continuations stay in that plane never cross from any eye, three stems from separate feet always cross from some direction, and the acceptance test is an all-round eye-height ring plus the real in-world cameras, never one set camera.
 - [Opaque column and dome crowns need no inner trunk or limbs](notes/opaque-crowns-need-no-inner-wood.md) — For species whose crown hides all wood, build only a short visible trunk with root flare and fill a spindle/ellipsoid volume with cards (84 bark tris, 0.03 sky); open species keep their visible limbs because those identify the species.
+- [Smooth shading across steep concave facets gives triangles normals that point against their own face](notes/smooth-shading-across-steep-facets-flips-corner-normals.md) — On decimated scan meshes, smooth shading across facets steeper than ~70 degrees averages corner normals past 90 degrees from the triangle, which only a per-triangle corner-normal test catches; mark those edges hard and require normal_flip=0 from the model gate.
 - [Split a posed Blender kit into per-object FBXs by baking rotation into vertex data](notes/bake-decorative-rotations-into-vertices-before-fbx-export.md) — Kit scenes pose buildings with yaw split between object rotation and mesh data; zero it, sweep for the min-area yaw, apply transforms into vertices, then export — renderer bounds will not reveal a leftover slant.
 - [The Blender MCP bridge can silently talk to a headless or wrong Blender instance](notes/blender-mcp-may-connect-to-a-ghost-headless-blender.md) — The Blender MCP add-on listens on a TCP port inside whichever Blender process bound it first, so an orphaned headless Blender or a second GUI window can capture the bridge; agents work headless only, so kill stray background Blenders after batch runs.

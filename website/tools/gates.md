@@ -97,7 +97,7 @@ The views:
 
 Look renders use back-face culling, as Unity does. A hole or a flipped face shows the background.
 
-`measure.json` holds, among others: `tris`, `material_slots`, `open_edges`, `non_manifold_edges`, `inward_faces`, `coplanar_overlapping_pairs`, `size_wdh_measured_m` and `joints`.
+`measure.json` holds, among others: `tris`, `material_slots`, `open_edges`, `non_manifold_edges`, `inward_faces`, `normal_flip` (triangles whose imported corner normals point against their own face, with `normal_flip_min_dot` and `normal_flip_at`), `coplanar_overlapping_pairs`, `size_wdh_measured_m` and `joints`.
 
 **Prove the tool first.** Once per session the reviewer runs:
 

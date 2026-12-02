@@ -3,7 +3,8 @@
   python .omp/scripts/tool.py blender --script .omp/skills/asset-import/scripts/model_gate.py -- \
       --model <file.fbx|.glb|.obj> --out <dir> [--json <stem>.model.json] \
       [--base-z 0.0] [--eye 1.3] [--focus=x,y,z ...] [--no-render]
-  ... -- --selftest --out <dir>      known-bad control: must report open edges, inward faces, back faces
+  ... -- --selftest --out <dir>      known-bad control: must report open edges, inward faces, back faces,
+                                     and 2 normal-flip triangles on an FBX round-tripped cube (0 on a clean one)
 
 One model per file; the sidecar beside the file is read when --json is not given.
 Writes <out>/measure.json and <out>/views/*.png, prints one `MODEL_GATE ...` line.
@@ -72,6 +73,61 @@ def selftest_model():
         bm.to_mesh(me)
         bm.free()
         bpy.context.scene.collection.objects.link(bpy.data.objects.new(name, me))
+
+
+def normal_flips(objs):
+    """Triangles whose corner (split) normals point against their own geometric normal.
+
+    Per loop triangle, in mesh space: sum of the 3 corner normals . triangle normal < 0.
+    Returns (count, lowest normalised dot or None, Unity-frame centroid of that triangle or None).
+    """
+    count, worst, at = 0, None, None
+    for o in objs:
+        me = o.data
+        me.calc_loop_triangles()
+        n = len(me.loop_triangles)
+        if not n:
+            continue
+        cn = np.empty(len(me.loops) * 3, dtype=np.float32)
+        me.corner_normals.foreach_get("vector", cn)
+        loops = np.empty(n * 3, dtype=np.int32)
+        me.loop_triangles.foreach_get("loops", loops)
+        tn = np.empty(n * 3, dtype=np.float32)
+        me.loop_triangles.foreach_get("normal", tn)
+        s = cn.reshape(-1, 3)[loops].reshape(n, 3, 3).sum(axis=1)
+        dot = (s * tn.reshape(n, 3)).sum(axis=1) / np.maximum(np.linalg.norm(s, axis=1), 1e-9)
+        count += int((dot < 0).sum())
+        k = int(dot.argmin())
+        if worst is None or dot[k] < worst:
+            worst = float(dot[k])
+            t = me.loop_triangles[k]
+            at = to_unity(o.matrix_world @ (sum((me.vertices[i].co for i in t.vertices), Vector()) / 3))
+    return count, worst, at
+
+
+def normal_flip_control(out):
+    """Cube through FBX export and import: one face's custom normals reversed, then untouched. Returns both counts."""
+    counts = []
+    for reverse in (True, False):
+        clear_scene()
+        bm = bmesh.new()
+        bmesh.ops.create_cube(bm, size=0.2)
+        me = bpy.data.meshes.new("NormalFlipControl")
+        bm.to_mesh(me)
+        bm.free()
+        normals = [None] * len(me.loops)
+        for p in me.polygons:
+            for li in p.loop_indices:
+                normals[li] = -p.normal if reverse and p.index == 0 else p.normal.copy()
+        me.normals_split_custom_set(normals)
+        bpy.context.scene.collection.objects.link(bpy.data.objects.new(me.name, me))
+        path = os.path.join(out, "selftest_normal_flip_%s.fbx" % ("reversed" if reverse else "clean"))
+        bpy.ops.export_scene.fbx(filepath=path, mesh_smooth_type='FACE', axis_forward='-Z', axis_up='Y')
+        clear_scene()
+        import_model(path)
+        counts.append(normal_flips([o for o in bpy.data.objects if o.type == 'MESH'])[0])
+    clear_scene()
+    return counts
 
 
 
@@ -490,6 +546,7 @@ def main():
 
     clear_scene()
     if args.selftest:
+        flip_control = normal_flip_control(args.out)
         selftest_model()
     elif args.model:
         import_model(os.path.abspath(args.model))
@@ -554,6 +611,9 @@ def main():
         res["size_error_pct"] = [round(100 * (m - w) / w, 1) for m, w in zip(res["size_wdh_measured_m"], want)]
 
     res.update(topology(bm))
+    res["normal_flip"], res["normal_flip_min_dot"], res["normal_flip_at"] = normal_flips(meshes)
+    if res["normal_flip_min_dot"] is not None:
+        res["normal_flip_min_dot"] = round(res["normal_flip_min_dot"], 4)
     n, complete = coplanar_pairs(bm)
     res["coplanar_overlapping_pairs"] = n
     res["coplanar_complete"] = complete
@@ -586,11 +646,13 @@ def main():
     r = res.get("render", {})
     print(f"MODEL_GATE {res['model']} tris={res['tris']} mats={len(res['material_slots'])} "
           f"open={res['open_edges']} nonmanifold={res['non_manifold_edges']} inward={res['inward_faces']} "
-          f"inward_open_est={res['inward_faces_open_parts_estimate']} coplanar={n}{'' if complete else '+INCOMPLETE'} "
+          f"inward_open_est={res['inward_faces_open_parts_estimate']} "
+          f"normal_flip={res['normal_flip']} normal_flip_min_dot={res['normal_flip_min_dot']} coplanar={n}{'' if complete else '+INCOMPLETE'} "
           f"backface_max={r.get('backface_max_side_or_above', 'n/a')} backface_below={r.get('backface_max_below', 'n/a')} "
           f"joints={len(joints)} size_wdh={res['size_wdh_measured_m']}")
     if args.selftest:
-        ok = res["open_edges"] > 0 and res["inward_faces"] > 0 and (
+        print(f"MODEL_GATE SELFTEST normal_flip reversed_face={flip_control[0]} (want 2) clean={flip_control[1]} (want 0)")
+        ok = res["open_edges"] > 0 and res["inward_faces"] > 0 and flip_control == [2, 0] and (
             args.no_render or r.get("backface_max_side_or_above", 0) > 0)
         print("MODEL_GATE SELFTEST " + ("PASS" if ok else "FAIL: the tool missed a known defect"))
 

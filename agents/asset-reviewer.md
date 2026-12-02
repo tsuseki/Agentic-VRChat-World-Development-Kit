@@ -93,7 +93,7 @@ The criteria every model passes before import. Numbers are per model file, from 
 
 | # | Criterion | Blocker | Should-fix |
 |---|---|---|---|
-| 1 | **Closed mesh and normals** (`open_edges`, `non_manifold_edges`, `inward_faces`, `e_diag_*` back-face fraction, `coplanar_overlapping_pairs`) | any magenta in a reachable `e_diag_*` view; an open edge, non-manifold edge or inward face on a reachable side; an opening (rim, tear, slot) with no real inside: no inner faces, no wall thickness, or parts floating behind it; coplanar overlapping faces a player can see | the same defects on an unreachable side; zero-area faces, wire edges; `coplanar_complete` false |
+| 1 | **Closed mesh and normals** (`open_edges`, `non_manifold_edges`, `inward_faces`, `normal_flip`, `e_diag_*` back-face fraction, `coplanar_overlapping_pairs`) | any magenta in a reachable `e_diag_*` view; an open edge, non-manifold edge or inward face on a reachable side; `normal_flip` above 0 on a reachable side; an opening (rim, tear, slot) with no real inside: no inner faces, no wall thickness, or parts floating behind it; coplanar overlapping faces a player can see | the same defects on an unreachable side; zero-area faces, wire edges; `coplanar_complete` false |
 | 2 | **Real object, not a stand-in** ("Crude stand-ins") | any row of the stand-in table; a round silhouette of radius 1.5 cm or more with under 12 sides; flat-shaded facets on a round thing | a round silhouette below its segment count; a stiff dead-straight rope, cable or stem |
 | 3 | **Real-world size** (`size_wdh_measured_m` against `real_size_m` × `size_factor`, and the 1.4 m person view) | any axis off by more than 10 %; `real_size_m` not the size of the real object; furniture with `size_factor` other than 1.0; a factor that is neither 1.0 nor the world's k | any axis off by more than 2 % and 5 mm |
 | 4 | **Declared front and up** (`a_fit_front`) | `a_fit_front` does not show the face a player should see (dial, drawers, screen, seat opening, label, face); `none` on a model that has a front; not upright; mirrored or upside-down text or images | front on an axis other than +Z in a kit-made file |
@@ -106,7 +106,10 @@ The criteria every model passes before import. Numbers are per model file, from 
 Notes:
 - **Numbers locate, renders decide.** `inward_faces` is measured on closed parts;
   `inward_faces_open_parts_estimate` is a guess for open shells. Confirm both in the `e_diag_*`
-  and close-up views, and never pass a model on clean numbers alone.
+  and close-up views, and never pass a model on clean numbers alone. `normal_flip` counts triangles
+  whose imported corner normals point against their own face (they light from the wrong side, the
+  winding is fine, so no diagnostic view turns magenta); `normal_flip_at` is the worst one and
+  `normal_flip_min_dot` its dot, -1 = fully reversed.
 - **Open objects:** look into every shade, vase, bowl, cup, glass, pot, crate, bag and hollow
   sculpture from above and at eye height (`--focus` on the opening). A missing inner face shows
   the background through the object.
@@ -168,7 +171,7 @@ Review-protocol "Report format", one report per model, with this header and thes
 File: <path> · sha256 <hash> · sidecar: <path> · textures: <name size> ...
 What it is · made by: sourced | generated | modelled | cloth-simulated on <support> (source, licence) · budget class · stands: <where> · judged at: 0.5 m | <N> m (<reason>)
 Numbers (my measure.json): tris, materials, size measured vs declared (error % per axis), open edges,
-  non-manifold, inward faces, back-face max side/above and below, coplanar pairs, texel median per
+  non-manifold, inward faces, normal flips (worst dot), back-face max side/above and below, coplanar pairs, texel median per
   material, pivot offset, joints (name, on-surface mm, json-vs-empty mm, max gap, embed)
 ```
 
