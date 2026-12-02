@@ -44,6 +44,7 @@ resolve from the file that contains them.
 | [spatial-design](../spatial-design/SKILL.md) | Architecture and interior-design guide (`references/spatial-design.md`): space archetypes, massing, per-archetype rules, intimacy gradient, checklists for architect and reviewers; plus the research and case studies behind it |
 | [clip-planes](../clip-planes/SKILL.md) | Clip planes, fog vs the far cut, float precision and world extent (256/512 m radii), teleport-island placement, distant scenery, z-fight separation; setup checklist |
 | [references/review-protocol.md](references/review-protocol.md) | Shared rules for all reviewers (capture, verdict and score, images as content and feel references, judging against the lock, reviewers by stage, trial logging) and for the agent that dispatches them |
+| [references/island-projects.md](references/island-projects.md) | Building a teleport island in its own Unity project in parallel to the main world: setup, what stays in the main project, build rules, ready-to-merge test, the merge, reviews after it |
 | [pipeline-trial](../pipeline-trial/SKILL.md) | Trial runs: checkpoint after every stage, `Trial/log.jsonl` event log, HTML/PDF reports, agreement rate |
 | `ZFightScan`, `WorldCapture`, `ZFightRender`, `PerfSample`, `WorldAudit`, `PropGate` (`MeshScan`, `ContactSweep`, `OverhangCheck`, `ParticleAudit`, `UnlitPropAudit`, `GeneratedMeshCensus`, `JointCheck`) | Editor package `com.awdk.agenttools` (`.omp/docs/unity-tools.md`); the checks every gate uses |
 

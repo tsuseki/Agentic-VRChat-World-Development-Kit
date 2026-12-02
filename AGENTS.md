@@ -81,6 +81,7 @@ exit code 4 means ask the user to approve the spend.
 | Scale, reference eye height, dimensions | spatial-design guide ([spatial-design.md](skills/spatial-design/references/spatial-design.md)) §5.9, §5.11 |
 | Clip planes, fog vs far clip, float precision, world extent, teleport-island placement, distant scenery/skybox backdrops, z-fight separation | [`.omp/skills/clip-planes/SKILL.md`](skills/clip-planes/SKILL.md) |
 | Separate rooms as teleport islands | agent `world-architect` "Separate rooms: teleport islands" (design); `world-builder` "Unity rules" (doors, landings) |
+| Build a teleport island (private or hidden room, VIP area, separate floor) in its own Unity project in parallel to the main world, then merge it | [`.omp/skills/world-pipeline/references/island-projects.md`](skills/world-pipeline/references/island-projects.md) |
 | Execute a build stage (Build-out, interactions, lighting); collision fitting, lie-down colliders, geometry standard, in-world UI ("show, don't tell"), underwater effect on enterable water | agent `world-builder`; kit `.omp/templates/underwater/` |
 | Review anything visual; dispatching reviewers and the fix loop; rerunning measured checks; the findings re-shoot | agents in "Visual acceptance gate"; [`.omp/skills/world-pipeline/references/review-protocol.md`](skills/world-pipeline/references/review-protocol.md) |
 | Gate a delivered model before import or placement (modelled, optimized, found, image-to-3D or a pack prefab) | agent `asset-reviewer`; pipeline skill "Model gate" |

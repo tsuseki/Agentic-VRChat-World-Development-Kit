@@ -85,6 +85,7 @@ Three shell layouts for the mall floor of Valley Citadel, all real captures of t
 - 2 to 3 layouts that really differ, massing only.
 - No paint-overs: a text image never defines geometry.
 - The picked shell is locked as a scene object and its data file, never taken from an image.
+- You can pick a layout and change it in the same sentence. A worked example: [A pick with changes](pick-with-changes.md).
 
 ## Style rounds
 

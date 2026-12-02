@@ -98,10 +98,12 @@ nav:
   - How the pipeline works:
       - pipeline/index.md
       - Concept: pipeline/concept.md
+      - A pick with changes: pipeline/pick-with-changes.md
       - Structure: pipeline/structure.md
       - Assets: pipeline/assets.md
       - Review gates: pipeline/gates.md
       - Lighting and performance: pipeline/lighting.md
+      - Islands in their own project: pipeline/island-projects.md
       - Findings: pipeline/findings.md
       - Done: pipeline/done.md
   - Getting started:
