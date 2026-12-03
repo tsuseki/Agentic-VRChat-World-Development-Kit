@@ -235,6 +235,12 @@ planned position; world-builder places the real spawn in C.2.
   `GREY_B`, …) in a scratch area of the open world scene, well clear of the real build origin, at
   fixed offsets far enough apart not to overlap in shots (≥ 2× the footprint). Greybox colours:
   floors, interior walls and exterior walls in three different neutral tones.
+- **Labels are unique across rounds.** A new round of variants never restarts at A/B/C when
+  earlier variants of the same area still exist in the scene or were shown to the user: continue
+  the letters or use distinct names, in root names, sheets, tables and messages. Two roots or two
+  pictures both called "B" get mixed up, and the user then picks one while the agents build the
+  other. Users often judge variants by walking the scene, not from the sheets: root names must
+  tell the variants apart on their own, and a pick is confirmed by root name before any work.
 - **At most rough furniture zones**: each `furnitureZones` entry as a flat, few-millimetre floor
   patch in a fourth neutral tone, with a world-space text label of its use, under
   `GREY_<X>/Zones/<room>/`. Never true-to-size furniture placeholders, small props or wall
