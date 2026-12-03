@@ -41,7 +41,7 @@ Package version 0.4.0 ships these and the PropGate checks further down.
 |---|---|---|
 | `ZFightScan` | overlapping coplanar triangle pairs from different renderers: the cause of z-fighting | a text report ending `PAIRS=<n> COMPLETE` |
 | `ZFightRender` | which z-fights are visible from given camera shots | `<name>_zmask.png` per shot, z-fight pixels in magenta; a report ending `SHOTS=<n> ZFIGHT_PIXELS=<total> COMPLETE` |
-| `WorldCapture` | nothing: it takes screenshots | `outDir/<name>.png` per shot; a report ending `SHOTS=<n> COMPLETE` |
+| `WorldCapture` | nothing: it takes screenshots | `outDir/<name>.jpg` per shot (`"png":true` for a lossless PNG); a report ending `SHOTS=<n> COMPLETE` |
 | `PerfSample` | play-mode frame cost: `Camera.Render` time, GPU frame time, draw calls, batches, triangles | one JSON file per sample |
 | `WorldAudit` | rule breaks, with object paths | a text report |
 | `WorldUploader` | nothing: it builds and uploads several scenes of one project | the upload itself |

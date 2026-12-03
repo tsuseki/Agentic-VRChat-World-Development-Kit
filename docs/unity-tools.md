@@ -91,7 +91,8 @@ WorldCapture.Status()
 `"near"` / `"far"` (defaults 0.03 / 1000; other defaults fov 60, 1600×900, max 8192 px per side). Poll `Status()`
 until the report ends `SHOTS=<n> COMPLETE`. Uses one persistent `__CapCam__` (destroying a camera after `Render()`
 crashes the editor), renders with occlusion culling off (baked occlusion data still holds moved statics at their old
-bounds) and adds no lights. PNGs land in `outDir/<name>.png`. Sweep `__*__` objects before saving the scene.
+bounds) and adds no lights. Shots land as `outDir/<name>.jpg` (quality `WorldCapture.JpgQuality`, 90); add
+`"png":true` to a shot for a lossless `<name>.png` (pixel-diff proofs only). Sweep `__*__` objects before saving the scene.
 
 - **Quoting JSON inside bridge `eval`:** write it with single quotes in the C# string and convert:
   `WorldCapture.Shoot(dir, "[{'name':'01','pos':[0,1.3,0],'look':[0,1.3,5]}]".Replace('\'', '"'))`.

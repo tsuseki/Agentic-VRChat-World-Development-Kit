@@ -9,13 +9,16 @@ namespace AWDK.AgentTools
     /// <summary>
     /// Renders review screenshots from the one persistent __CapCam__ (created on first use, never
     /// destroyed, camera component kept disabled, no lights added). One shot per editor tick.
-    /// Output: &lt;outDir&gt;/&lt;name&gt;.png. Uses the scene's lighting, lightmaps and skybox as they are.
+    /// Output: &lt;outDir&gt;/&lt;name&gt;.jpg (quality 90), or .png for shots with "png":true (pixel diffs).
+    /// Uses the scene's lighting, lightmaps and skybox as they are.
     /// </summary>
     public static class WorldCapture
     {
         public const string Kind = "WorldCapture";
         /// <summary>MSAA samples for captures (1, 2, 4 or 8).</summary>
         public static int Msaa = 8;
+        /// <summary>JPEG quality of default captures (1-100).</summary>
+        public static int JpgQuality = 90;
 
         /// <summary>
         /// shotsJson: [{"name":"01_wide","pos":[x,y,z],"look":[x,y,z],"fov":60,"w":1600,"h":900}]
@@ -49,8 +52,8 @@ namespace AWDK.AgentTools
             {
                 var s = shots[i];
                 job.Progress = string.Format(Util.Inv, "shot {0}/{1} {2}", i + 1, shots.Length, s.name);
-                var file = Path.Combine(dir, s.name + ".png");
-                File.WriteAllBytes(file, RenderPng(cam, s));
+                var file = Path.Combine(dir, s.name + (s.png ? ".png" : ".jpg"));
+                File.WriteAllBytes(file, Render(cam, s));
                 sb.AppendLine(string.Format(Util.Inv, "{0}: {1}x{2} fov={3} pos={4} look={5} -> {6}",
                     s.name, s.w, s.h, s.fov, Util.F3(s.Pos), Util.F3(s.Look), file));
                 yield return null;
@@ -59,7 +62,7 @@ namespace AWDK.AgentTools
             job.Result = sb.ToString();
         }
 
-        static byte[] RenderPng(Camera cam, Shot s)
+        static byte[] Render(Camera cam, Shot s)
         {
             var msaaRt = RenderTexture.GetTemporary(new RenderTextureDescriptor(s.w, s.h, RenderTextureFormat.ARGB32, 24)
                 { sRGB = true, msaaSamples = Mathf.Clamp(Mathf.ClosestPowerOfTwo(Msaa), 1, 8) });
@@ -74,7 +77,7 @@ namespace AWDK.AgentTools
                 cam.Render();
                 Graphics.Blit(msaaRt, rt); // resolves MSAA
                 var tex = Util.ReadBack(rt);
-                try { return tex.EncodeToPNG(); }
+                try { return s.png ? tex.EncodeToPNG() : tex.EncodeToJPG(JpgQuality); }
                 finally { UnityEngine.Object.DestroyImmediate(tex); }
             }
             finally

@@ -21,6 +21,8 @@ namespace AWDK.AgentTools
         public float near;
         /// <summary>Optional far clip plane (default 1000).</summary>
         public float far;
+        /// <summary>Optional: write a lossless PNG instead of the default JPEG (pixel-diff proofs).</summary>
+        public bool png;
 
         public Vector3 Pos => Util.Vec(pos, "pos");
         public Vector3 Look => Util.Vec(look, "look");

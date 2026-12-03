@@ -118,7 +118,7 @@ namespace AWDK.AgentTools.Tests
             // The flagged region lines up with the real render: decal or floor colour at its centre.
             WorldCapture.ShootBlocking(Out, Shot.Replace("\"top\"", "\"top_visual\""));
             var tex = new Texture2D(2, 2);
-            tex.LoadImage(File.ReadAllBytes(Path.Combine(Path.GetFullPath(Out), "top_visual.png")));
+            tex.LoadImage(File.ReadAllBytes(Path.Combine(Path.GetFullPath(Out), "top_visual.jpg")));
             var c = tex.GetPixel((int)r.Box.center.x, r.Height - 1 - (int)r.Box.center.y);
             Object.DestroyImmediate(tex);
             Assert.Greater(Mathf.Max(c.r, c.g), 0.8f, "flag box centre is not on the planted pair: " + c);
@@ -200,7 +200,7 @@ namespace AWDK.AgentTools.Tests
             var report = WorldCapture.ShootBlocking(Out, "[{\"name\":\"cap\",\"pos\":[0,3,-3],\"look\":[0,0,0],\"w\":320,\"h\":180}]");
             StringAssert.EndsWith("SHOTS=1 COMPLETE", report);
 
-            var png = Path.Combine(Path.GetFullPath(Out), "cap.png");
+            var png = Path.Combine(Path.GetFullPath(Out), "cap.jpg");
             var tex = new Texture2D(2, 2);
             Assert.IsTrue(tex.LoadImage(File.ReadAllBytes(png)));
             Assert.AreEqual(320, tex.width);
