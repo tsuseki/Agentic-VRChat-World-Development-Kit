@@ -321,6 +321,96 @@ Measured from the point to the nearest visible surface that is not on or under t
 Limits per joint: name suffix, else sidecar, else 2 mm gap and 20 mm embed (the `spec` column says which). A
 trailing `.001` or ` (1)` on the object name is ignored, so joint names are unique per model.
 
+## Bake checks
+
+Measured checks of the bake loop (`.omp/skills/bakery-light-baking/SKILL.md` "Bake loop"). They
+locate defects after a QUICK or a normal bake; the look check of that loop decides. Rendered
+brightness of Light-Volume-lit props against their lightmapped neighbours is not a tool here: it
+is the grey-sphere pair of `material-reviewer` criterion 5, which the builder uses the same way.
+
+### bake_fingerprint.py: what a bake rewrote (file-side)
+
+```
+python .omp/scripts/bake_fingerprint.py snapshot <project> <before.json> [--root DIR ...] [--watch CATEGORY=GLOB ...]
+python .omp/scripts/bake_fingerprint.py compare <before.json> <after.json> [--scope GLOB ...] [--selected] [--atlas-tol 0.10]
+```
+
+No editor needed; read-only on the project. `snapshot` hashes the lightmaps, Bakery volume textures,
+the Light Volume atlas (with its width × height × depth), light-probe assets and reflection-probe
+files; `compare` lists what changed per category and exits 1 on any flag. Flags and patterns:
+`.omp/scripts/README.md`. Take the first snapshot before the bake and one after every post-bake
+sequence.
+
+- Cannot see: anything inside a file (a volume baked dark or hot keeps its size), the volume count
+  (only the atlas size), probes or lightmaps under names it does not watch (`NO_FILES`; add
+  `--watch`), whether a change is right.
+
+### LightVolumeAudit → `lightvolumes.tsv`, `lv_renderers.tsv` (specified, not implemented)
+
+Not in the package yet: it needs a compile and a test run in an editor, and a compile error in
+this package stops every agent's tooling. Until it exists, measure the same thing by hand in short
+bridge `eval` calls (export the volume transforms and the renderer bounds, compute containment
+outside Unity) and report the same columns and classes.
+
+```
+LightVolumeAudit.Start(string rootPath, string outDir, string areaRoots, string refTsv = null)   // → "STARTED ..."
+LightVolumeAudit.Status()   // ends "LVAUDIT volumes=<n> active=<n> renderers=<n> FINDINGS=<n> BLOCKERS=<n> COMPLETE"
+```
+
+Run before every bake whenever a room, wall, island or shell part was moved, resized, cut or added
+since the last bake, and after every bake (`bakery-light-baking` "Light Volumes follow the
+geometry", "Post-bake sequence").
+
+- `rootPath`: where to look for Light-Volume-lit renderers (`null` = whole scene).
+- `areaRoots`: `;`-separated hierarchy paths, one per room group, building or teleport island (the
+  rows of the world's review ledger). An area's **box** is the encapsulated `Renderer.bounds` of
+  the static lightmapped renderers under it.
+- `refTsv`: the `lightvolumes.tsv` of the last accepted bake, for the `level_ratio` and `moved_m`
+  columns.
+- **Volume** = every `LightVolume` in the scene, regular or additive (type found by name through
+  reflection, like the VRC types). Its box is the unit cube under its transform.
+- **Light-Volume-lit renderer** = a drawn MeshRenderer or SkinnedMeshRenderer under `rootPath`
+  that is not lightmapped: `receiveGI = LightProbes`, or not `ContributeGI` (P and D of
+  `lightmap-allocation` §1).
+- A volume's **area** = the area whose box holds the largest share of the volume's box, sampled
+  on a 5 × 5 × 5 grid (`area_share`). A renderer's area = the `areaRoots` entry above it.
+- A renderer is **inside** a volume when its bounds centre lies in the volume's box.
+
+`lightvolumes.tsv`, one row per volume. Columns: `class, volume, area, area_share, active,
+additive, weight, center, size, voxels, baked, l0_mean, ref_l0_mean, level_ratio, moved_m,
+lit_renderers, shell_renderers`.
+
+- Classes: **`NO_ROOM`** (`area_share` below 0.5: the volume lies mostly outside every area box,
+  so its room is no longer there), **`EMPTY`** (no static lightmapped renderer touches the box
+  and no Light-Volume-lit renderer is inside), **`UNBAKED`** (active with no baked texture, a
+  texture missing from the atlas, or in Bakery mode not exactly one `Bakery Volume - <name>`
+  helper child), **`LEVEL`** (`level_ratio` = `l0_mean` ÷ `ref_l0_mean` outside 0.5–2.0), `MOVED`
+  (centre or size more than 1 cm from the `refTsv` row, in `moved_m`: it must have been baked by
+  a full Render since, which the `bakery_volume` list of `bake_fingerprint.py compare` shows),
+  `OVERHANG` (`area_share` 0.5–0.9: crop it to its room's walls), `INACTIVE`, `OK`.
+- `l0_mean`: mean luminance of the volume's first baked texture (L0) on a 5 × 5 × 5 grid of
+  `GetPixelBilinear` samples, zero voxels skipped.
+- The summary line adds `OVER_CAP` when more than 32 volumes are active.
+
+`lv_renderers.tsv`, one row per Light-Volume-lit renderer with a finding. Columns: `class,
+renderer, area, shader, volumes, volume_areas, corners_in, position`.
+
+- Classes: **`OUTSIDE`** (bounds centre in no active baked volume: lit by the fallback probes),
+  **`FOREIGN`** (inside volumes, none of them of the renderer's own area; for an island any
+  volume of another island or of the main world), `EDGE` (centre in an own-area volume, but fewer
+  than 8 bounds corners: `corners_in`), `NO_AREA` (under no `areaRoots` entry: fix the list).
+- Starting thresholds, public static fields: `MinAreaShare` 0.5, `OverhangShare` 0.9, `MoveTol`
+  0.01 m, `LevelMin` 0.5, `LevelMax` 2.0, `MaxActive` 32.
+- Positive control: shift one volume by its own size in memory (no save) and run again; `NO_ROOM`
+  on it and `OUTSIDE` or `FOREIGN` on its props must appear. Restore it.
+- Tests to ship with it (`Tests/Editor/GateTests.cs` pattern): a planted volume beside its room,
+  a planted prop outside every volume, a prop inside another area's volume.
+- Cannot see: whether a covered prop looks right (weights and blending of overlapping volumes, a
+  light bitmask that leaves the room's lights out, a volume baked from part of the scene by a
+  selected-groups render when no `refTsv` is given, the shader's map packing), leaks through thin
+  walls between voxels, avatars, coverage of the walk zone at feet, eye and head height (its own
+  measure: `bakery-light-baking` lessons-probes), rooms missing from `areaRoots`.
+
 ## WorldUploader: batch build + upload of worlds
 
 `Editor/WorldUpload/` (own asmdef, compiles only when `com.vrchat.worlds` ≥ 3.8 is installed). The

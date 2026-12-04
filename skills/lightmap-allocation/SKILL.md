@@ -166,7 +166,7 @@ renderer with the metrics above. Metric definitions and the time-budgeted loop:
   - never hard-code lightmap ids, which shift when a group is added or emptied;
   - prefab families re-imported since the bake are unbound (new LOD child IDs) until a re-bake: count
     `lightmapIndex < 0` under them.
-- **Visual:**
+- **Visual** (after the normal bake; a QUICK bake's density cannot show them):
   - a lightmap-only render of each room;
   - near-reach shots (≤ 0.6 m, eye height) of every soft or organic piece and every audit-flagged
     renderer;
@@ -181,9 +181,13 @@ Procedure: [references/audit.md](references/audit.md) §2–§3.
 ## Stage hooks
 
 - **C.1 Build-out:** set reception and scale per §1–§2 as each piece is placed. Fix UV2 at import.
-- **D.1 before every final bake:** run the §4 audit and attach the TSV and flag counts to the bake
-  report.
-- **D.1 after the bake:** run the §5 checks, then bake the reflection probes.
+- **D.1 before the first QUICK bake of an area,** and again before the normal bake when anything
+  was re-unwrapped, rescaled or regrouped since: run the §4 audit and attach the TSV and flag
+  counts to the bake report.
+- **D.1 after every bake, QUICK or normal:** first the post-bake sequence of `bakery-light-baking`
+  (reflection probes are never left for later), then the §5 binding checks. The §5 visual checks
+  follow the normal bake. Looking at every surface kind after every bake is the bake loop's job
+  (`bakery-light-baking` "Bake loop" step 4), not this section's.
 - **final-reviewer criterion F2** reruns §4 and §5 on the area.
 
 Lessons checklist (one rule per note): [references/lessons-lightmap-allocation.md](references/lessons-lightmap-allocation.md).

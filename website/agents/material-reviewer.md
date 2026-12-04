@@ -9,11 +9,11 @@ The material-reviewer is the surface gate. It judges, in the open Unity scene an
 
 ## When it runs
 
-| | M1 | M2 |
-|---|---|---|
-| When | after the dressing-reviewer's SHIP IT, before the bake | after the bake and the probe re-bake, before the final-reviewer |
-| Catches | wrong shader, emissive props, texel density, mirrored images | rim highlights, glass, "reads unlit", mismatch between lightmapped and Light-Volume-lit props |
-| SHIP IT means | cleared for the bake | surfaces cleared for the final-reviewer |
+| | M1 | DRAFT | M2 |
+|---|---|---|---|
+| When | after the dressing-reviewer's SHIP IT, before the bake | once, on the quick bake that the normal bake will follow | after the normal bake and the probe re-bake, before the final-reviewer |
+| Catches | wrong shader, emissive props, texel density, mirrored images | props lit by Light Volumes that come out white, black or unlike their neighbours; pictures gone dark or blocky | rim highlights, glass, "reads unlit", mismatch between lightmapped and Light-Volume-lit props |
+| Verdict means | SHIP IT: cleared for the bake | DRAFT OK: no surface blocks the normal bake | SHIP IT: surfaces cleared for the final-reviewer |
 
 The bake is the step that computes the world's lighting into textures. M1 problems are cheap to fix before it.
 

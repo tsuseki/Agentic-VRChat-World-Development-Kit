@@ -28,6 +28,7 @@ description: "Diagnose and fix baked-lighting artifacts (red/green chroma blobs,
 | A glowing lampshade lights nothing | Sealed shell traps the bulb, **or** the glow is the SSS pass — which does not re-radiate | Count boundary edges; add an invisible emitter or open the shade |
 | SSS does nothing on a translucent mesh | It's a **per-group** checkbox and needs a closed volume | Give the mesh its own group asset + selector; model real thickness; `shadowCastingMode = On` |
 | Glossy surfaces glow/reflect sky inside dark baked corners ("Unity shine") even with correct probes | Standard has no lightmap-driven specular occlusion | Default: lower smoothness / probe intensity on the affected materials. Only if the user approves a shader change: Filamented (Exposure Occlusion), ORL Standard (Reflection Probe Occlusion) or Graphlit Lit; these also support Bakery MonoSH and bicubic lightmaps. Offer, never swap unasked |
+| Light-Volume-lit props white, near-black or off their lightmapped neighbours after a bake or after rooms moved | Volumes not re-fitted and re-baked with the moved geometry; a selected-groups render rewrote the Bakery volumes from part of the scene; the atlas packed twice at once | "Light Volumes follow the geometry"; restore volumes and atlas from the last full Render; `bake_fingerprint.py compare` and the `LightVolumeAudit` definition locate it; "Bake loop" step 4 is where it must be seen |
 
 ## Baking rules (user rules, 2026-11-05)
 
@@ -60,23 +61,15 @@ as much"; a transcription job held 88 % of VRAM at 33 % utilization).
    quick bake, turn strip rows, rail strips and shaft slots into chains of point lights and keep
    only a handful of mesh lights. (rp-world 2026-11-05: 108 mesh lights ran past 25 min before
    being killed, breaking the cap; the point-chain version baked in 3 min 46 s.)
-3. **Re-bakes are allowed** as often as the work needs, each one QUICK. Run reflection probes after
-   every bake. Noise and blotches are expected and are never a finding at this quality.
-   **A QUICK bake is a look check of everything, not of the lightmaps alone** (user, 2026-12-04:
-   "you're supposed to check if everything looks all right after a quick bake"; a house QUICK was
-   passed on "no black, no leaks" while Light-Volume props came out full-bright white and the
-   picture canvases dark, found by the user after the slow bake). Before the slow bake starts,
-   run the whole post-bake chain on the QUICK result (LV atlas pack, light-probe repair,
-   reflection probes) and look, from eye height, with no capture light, at same-camera pairs
-   against the last accepted bake, at one of EACH kind of surface in every baked area:
-   lightmapped shell and furniture, Light-Volume-lit props (small props, pickups, fumos, fruit),
-   picture canvases and screens, emissive lamps and SSS shades, glass and mirrors, plants, plus
-   one spot in every area that was NOT baked (islands). Anything that differs from the accepted
-   bake and is not the change being baked is a failure of the QUICK: fix it and re-QUICK. The
-   slow bake runs only on a QUICK that passed this list; the orchestrator looks at the sheets
-   too and names what he checked and what he did not.
-4. **The slow, clean bake** (final quality, any length) runs only when the user explicitly asks for
-   the final lighting.
+3. **Re-bakes are allowed** as often as the work needs, each one QUICK. At this quality only
+   low-sample artefacts are excused: grain, soft colour blotches, soft or stair-stepped shadow
+   edges, seams. Those are never a finding on a QUICK bake; everything else is. "Noise is never a
+   finding" never means "nothing is a finding".
+4. **The normal bake** (final preset, any length; also called the final, full-quality or slow
+   bake) runs only when the user explicitly asks for the final lighting, and then only on a QUICK
+   that passed the "Bake loop" below on the current scene state. Within that request the loop
+   decides when it runs. A QUICK that has not passed never leads to a normal bake, however small
+   the open defect looks.
 
 **Stopping a bake.** Follow these steps in order, then check that the editor is back on the real
 scene:
@@ -90,6 +83,121 @@ scene:
 5. Re-enable anything disabled for the bake, then save.
 
 Killing the agent that launched the bake does not stop the bake.
+
+### Bake loop: QUICK, look at everything, tweak, then the normal bake
+
+The kit's one bake workflow (user, 2026-12-04: "you're supposed to check if everything looks all
+right after a quick bake"; "you do tweaks until everything looks allright then do a normal bake").
+A QUICK bake exists to show every defect the normal bake would have, the ones made by the
+post-bake steps included, while a re-bake still costs minutes. "No black, no leaks" is not a pass:
+one QUICK passed that way was followed at once by the normal bake, and only then did the user find
+Light-Volume-lit props rendering full-bright white (the volume atlas file had doubled in size)
+and picture canvases covered in blocky lightmap rectangles and darker than before.
+
+**Words.** QUICK and normal name the quality (rules 1 and 4). Full Render and selected groups name
+the scope. The pipeline's "draft bake" is a QUICK bake.
+
+1. **Baseline, before anything changes.**
+   - Write the **pose list** (a shots file kept with the bake report). For every area in the bake
+     scope: one pose per kind of the look list (step 4) that the area contains. For every area
+     outside the scope (other lightmap groups, other buildings, every teleport island): its
+     entrance view, one Light-Volume-lit prop, one glossy or glass surface and one picture or
+     screen.
+   - Shoot it on the last accepted bake with the review rig (`WorldCapture`, eye height, no added
+     light, the capture preconditions of `agent-verification`: reflection intensity re-set, Light
+     Volume `UpdateVolumes()`, `ResetAspect()`, LOD cross-fade settled). Frames from an earlier
+     session or commit are not a baseline. An area's first bake has no baseline; its frames are
+     judged on their own.
+   - `python .omp/scripts/bake_fingerprint.py snapshot <project> <before.json>` (`.omp/scripts/README.md`).
+   - Light Volumes fitted to the geometry and the coverage check clean ("Light Volumes follow the
+     geometry", under "Workspace lighting standard").
+2. **QUICK bake** (rules 1–2, GPU gate).
+3. **The post-bake sequence on the QUICK result, all of it:** exactly the steps the normal bake
+   will get (Light Volume atlas, light probes, reflection probes, the world's own re-samples,
+   verify, save; "Post-bake sequence"). A defect a post-bake step makes must show here, not after
+   the slow bake. Then `bake_fingerprint.py compare <before.json> <after.json>` and read every flag.
+4. **Look check.** Re-shoot the pose list and open every baseline | QUICK pair at full resolution.
+   Light-Volume-lit kinds are also shot in play mode, where the volumes are live (wait for
+   `Shader.GetGlobalFloat("_UdonLightVolumeEnabled") == 1`); the edit-mode frame stays in the set
+   because it is the view the user opens first. Each frame gets two tests: does it look right for
+   what it is, and does it differ from the baseline by anything but the change being baked.
+
+   | Kind (one pose per kind per area) | Fails when |
+   |---|---|
+   | Lightmapped shell: walls, floor, ceiling, from the entrance and in each room | a black, leaking or flat face; a room at another level than before |
+   | Lightmapped furniture and big props | a black, flat or unbaked piece (`lightmapIndex == -1`); parts of one piece in different tones |
+   | Light-Volume-lit static props: sculptures, bowls, books, fruit, small decor | white, black, tinted or flat beside their lightmapped neighbours |
+   | Dynamic Light-Volume-lit objects: pickups, plushies, Udon-moved and animated parts | the same, at their rest position |
+   | Pictures, canvases, posters, signs, screens, head-on | rectangles or blocks across the image; darker or brighter than before; glowing |
+   | Lamps, lit signs and SSS shades, each with its pool | a lamp without a pool, a pool without a lamp, a shade gone flat or dark |
+   | Glass, mirrors, metal and glossy surfaces, at a grazing angle | sky-blue or black reflections; the wrong room reflected |
+   | Plants and soft goods: cushions, bedding, curtains | black or grey crowns; a piece off its neighbours |
+   | Water, where there is any | flat, black or reflecting the wrong thing |
+   | Doorways and seams to areas outside the scope | a step in brightness or colour across the threshold |
+   | Every area outside the scope (its four poses) | any visible change at all |
+
+   A kind an area does not have is written down as such ("no water"). A kind that is there and
+   was not shot is "not looked at", and the QUICK has not passed.
+
+   Measured locators, each pointing at frames and never clearing one: the `bake_fingerprint.py`
+   flags, the post-bake verify numbers, the `LightVolumeAudit` classes (`.omp/docs/unity-tools.md`),
+   and in play mode one grey sphere on an LV shader beside one on Standard per baked area
+   (`material-reviewer` criterion 5: a luminance ratio to the lightmapped neighbour outside
+   0.5–2.0 fails).
+5. **Verdict on the QUICK.** It fails on any frame that fails either test, unless the difference
+   is the change being baked or an artefact rule 3 excuses. "It will come right at full quality"
+   explains only those artefacts: a suspected resolution effect is proven by re-baking that one
+   object's group at final density inside the 10-minute cap, or it is a failure. On a failure fix
+   the cause, re-QUICK (10 minutes at most; selected groups when one area changed, by "Partial
+   bakes" below) and repeat steps 3–4 for the changed scope plus every outside-scope pose, until
+   everything looks all right.
+6. **Who looks.**
+   - **The builder** opens every pair and returns the QUICK evidence (below).
+   - **The orchestrator** opens every sheet himself, writes down per area and kind what he saw,
+     and names what he did not look at. The builder's word passes nothing.
+   - **The reviewers, once,** on the QUICK that builder and orchestrator pass, saved and
+     committed: `final-reviewer` DRAFT (mood, plus the lighting side of the look list from its
+     own captures) and `material-reviewer` DRAFT (light response and the Light Volume pass in
+     play mode). Not on every iteration. Own frames are no gate (hard rule 4); the defects of the
+     case above belong to these two reviewers' criteria, which until then ran only after the slow
+     bake; and Light-Volume-lit props can only be judged in play mode, which among the lighting
+     gates only `material-reviewer` enters.
+7. **The normal bake is refused** (the builder does not launch it, the orchestrator does not
+   brief it) unless all of this holds for the current commit: the QUICK evidence is complete with
+   every kind looked at; the orchestrator's own look is written down; both DRAFT rounds returned
+   DRAFT OK; the user asked for the final lighting; nothing changed since that QUICK except the
+   quality preset. A change to geometry, lights, materials, reception or volumes means a new
+   QUICK. After a preset switch the bake is a full Render.
+8. **After the normal bake:** the post-bake sequence, `bake_fingerprint.py compare`, then the look
+   check again with the passed QUICK's frames as the baseline. Expected differences are less
+   grain, sharper shadows and finer detail. Anything else is a finding and goes back to step 5
+   with QUICK bakes, never straight into another normal bake. Then the post-bake allocation
+   checks (`.omp/skills/lightmap-allocation/SKILL.md` §5), `material-reviewer` M2 and
+   `final-reviewer` FINAL.
+
+**QUICK evidence: what the builder returns for every QUICK he calls passed.**
+- the pose list file and the commit hash;
+- one contact sheet per area of baseline | QUICK pairs, one pair per kind; the outside-scope
+  sheet; the play-mode sheet of the Light-Volume-lit kinds;
+- the look table: area × kind → frame, `same` / `changed as intended` / `not present`, and one
+  line of what was seen;
+- the post-bake verify numbers, the `bake_fingerprint.py compare` output, the `LightVolumeAudit`
+  numbers, the bake's scope and wall time.
+
+**Partial bakes** (selected groups, one area, one island). The rest of the world must be proven
+unchanged and looked at:
+- lightmap files of every group outside the scope byte-identical
+  (`bake_fingerprint.py compare --scope <glob of the baked groups>`);
+- Bakery volume textures and the Light Volume atlas byte-identical to the last full Render
+  (`--selected`). A selected-groups render rewrites every Bakery volume from the selected groups
+  alone: restore the volumes and the atlas from the last full Render and verify the hashes. A
+  volume whose bounds or surroundings changed needs a full Render;
+- the light-probe asset byte-identical, or re-rendered on purpose and verified (selected renders
+  skip light probes);
+- bindings: dump path → `lightmapIndex` and scale-offset before and after; only renderers in the
+  scope differ, and the storage `maps` count equals the live count;
+- reflection probes are re-rendered after every bake, so frames prove them, not hashes;
+- the outside-scope poses of step 1 for every other area and island, opened as pairs.
 
 ## Workspace lighting standard (user rules)
 
@@ -106,6 +214,20 @@ change and the user's words go in that world's `WORLD.md` Decisions log, and the
   exceptions below. Each uses an LV-compatible shader (`Light Volume Samples/Light Volume PBR`, or
   lilToon, Poiyomi and similar listed shaders for stylised assets) through a `<name>_LV.mat` copy;
   a Standard-shader dynamic prop is a finding. Setup traps: lessons-probes "VRC Light Volumes".
+- **Light Volumes follow the geometry** (user, 2026-12-04: "everytime you move the rooms around
+  you also have to move the LV"). Whenever a room, wall, island or shell part is moved, resized,
+  cut or added, in the same pass:
+  - re-fit the volumes that light it to the new geometry, each cropped to its own room's walls; a
+    new room gets a volume, a removed room loses its volume and that volume's Bakery helper;
+  - re-bake them with the new geometry by a full Render (a selected-groups render never bakes a
+    changed volume correctly) and let the atlas re-pack once;
+  - before any bake, run the coverage check: every Light-Volume-lit renderer lies inside a baked
+    volume of its own area or island, and no volume sits where its room no longer is
+    (`.omp/docs/unity-tools.md` "LightVolumeAudit"; by hand from that definition while the tool
+    is not built).
+
+  Until that bake, the moved area's Light-Volume-lit props are reported as unbaked. Reflection
+  probes and the fallback probe grid of the moved part are re-seated in the same pass.
 - **Light probes are a fallback only**: legacy avatars on non-LV shaders and pixels outside every
   volume (Light Probes Blending on). A simple coverage grid is enough; don't tune probe placement or
   brightness for world objects, and never judge world props by probe light.
@@ -167,13 +289,16 @@ Static `ftRenderLightmap.RenderLightmap()` **silently does nothing**. The workin
 
 Selective bake: use the installed version's **Render Selected Groups** path with `Selection.objects` set to the area's renderers/roots. **Bakery 1.96 `RenderButton(false)` resets `selectedOnly=false`; setting the flag beforehand silently requests a full bake.** Inspect the native button implementation and verify unrelated atlas hashes/timestamps remain unchanged. Per-area `BakeryLightmapGroup` assets make subset rebakes cheap. Selector fields: `active`, `lmgroupAsset` (NOT `lmgroup`), `instanceResolutionOverride`, `instanceResolution`.
 
+What a partial bake must prove unchanged, and what is looked at afterwards: "Bake loop",
+"Partial bakes".
+
 Full code: `reference/examples.md` (Snippets 2–3).
 
 ### Two-stage workflow: draft preset → final preset
 
 Iterating lighting at final quality is the single biggest time sink in a world project. Keep **two named settings presets** and switch between them instead of hand-editing the Bakery window each time.
 
-**Quick bakes** (GI 4, Samples Multiplier 1/8, half the draft texel density, bounces equal to final) are the only kind of bake before final lighting; see "Baking rules" above.
+**Quick bakes** (GI 4, Samples Multiplier 1/8, half the draft texel density, bounces equal to final) are the only kind of bake before final lighting; see "Baking rules" above. What is checked on each one before the normal bake may run: "Bake loop".
 
 Bakery already has the mechanism: `ftSettingsAsset` ScriptableObjects, exposed in the Bakery window under **Presets** (only visible when Settings Mode = Experimental). Assigning one copies its values into the scene's `ftLightmapsStorage`. Both classes use identical `renderSettings*` field names, so presets can be created and applied by copying fields by name — see `reference/examples.md` (Snippet 6).
 
@@ -190,7 +315,7 @@ Bake cost scales roughly as **(texel count) × (ray count)**, texel count scales
 
 Full render: **22 min → 95 s**.
 
-**Keep `bounces` the same in both presets.** Bounce count changes how bright a sealed room bakes (multi-bounce gain is `1/(1-albedo)`), and judging brightness is the entire point of a test bake. Lowering it makes the draft lie in exactly the dimension you are testing.
+**Keep `bounces` the same in both presets.** Bounce count changes how bright a sealed room bakes (multi-bounce gain is `1/(1-albedo)`), and brightness is one of the things every test bake is judged on. Lowering it makes the draft lie in a dimension you are testing.
 
 **Bakery has a lighter-weight draft knob of its own: "Samples Multiplier".** It is a single slider (displayed inverted, as `1/N`), stored as `renderSettingsSampleDiv` / static `ftRenderLightmap.sampleDivisor`, and applied as `SampleCount(s) = max(s / sampleDivisor, 1)` to **GI samples and every light's sample count** — the manual's own advice is "use this to quickly change between draft and final quality". The crucial difference from a texel-based draft preset:
 
@@ -206,10 +331,12 @@ Rules that make the two-stage loop actually work:
 - **Applying a preset in play mode is a silent no-op** — the storage is a scene component, so the change is discarded on play-mode exit. Guard on `EditorApplication.isPlaying`.
 - **Leave `storage.renderSettingsAsset` null after applying.** If a preset stays assigned, `AreSettingsEnabled()` returns `modifySettingsAsset` and the whole settings UI greys out — it reads like a broken window.
 
-What a draft bake can and cannot tell you:
+What the lightmaps of a draft bake can and cannot tell you:
 
 - **Can**: light placement and reach, leaks, surfaces baking black, occluder mistakes, overall brightness balance, albedo blowouts.
 - **Cannot**: shadow crispness, seams, denoiser artifacts, texel-starvation blotches — all of those are resolution-dependent. **Re-render reflection probes immediately after every draft bake too**; otherwise mirrors/glossy surfaces cannot be judged. This workspace requirement has no draft exception.
+
+That is the lightmap side only. A draft bake is also where Light-Volume-lit props, pictures and screens, lamps, reflections and the areas that were not baked are looked at, after the whole post-bake sequence: "Bake loop" step 4.
 
 ### Probes after every bake (non-optional)
 
@@ -222,19 +349,31 @@ Code: `reference/examples.md` (Snippets 4–5).
 
 1. **Finished:** the bake log's finished line, `bakeInProgress` false, the active scene back from
    `_tempScene`, lightmap files newer than the launch.
-2. **Reflection probes** (cube and box-projected), file mtimes newer than the lightmaps. Under closed canopy,
-   box-projected Custom probes over the woods plus a sky-only default probe (`cullingMask = 0`); also re-bake
-   them after any fog change.
-3. **Restore the project-wide storage** if version control tracks it and the change was not intended:
+2. **Light Volumes and light probes**, whatever this bake wrote or invalidated:
+   - the volume atlas packed once from this render's volumes (a full Render with Light Volumes
+     packs it itself; never start a second pack beside it);
+   - after a selected-groups render, the Bakery volume textures and the atlas restored from the
+     last full Render and hash-verified;
+   - the light-probe pass or repair the world uses, verified at 2–3 differently lit spots
+     ("Probes after every bake").
+3. **Reflection probes** (cube and box-projected), rendered last of the baked data, file mtimes
+   newer than the lightmaps. Under closed canopy, box-projected Custom probes over the woods plus
+   a sky-only default probe (`cullingMask = 0`); also re-bake them after any fog change.
+4. **Restore the project-wide storage** if version control tracks it and the change was not intended:
    `git restore -- Assets/Bakery/ftGlobalStorage.asset`.
-4. **Re-sample whatever copies baked data**: merged probe-lit cells' SH tables, the lightmapped-renderers probes-Off
+5. **Re-sample whatever copies baked data**: merged probe-lit cells' SH tables, the lightmapped-renderers probes-Off
    lever (`lightProbeUsage = Off` on `0 <= lightmapIndex < 65534`; `vrchat-world-optimization`
    `scripts/LightmappedProbes.cs.txt`), baked lookups.
-5. **Verify:** expected lightmap count; every lightmapped renderer bound with a finite, non-negative scale-offset
+6. **Verify:** expected lightmap count; every lightmapped renderer bound with a finite, non-negative scale-offset
    (`.omp/skills/lightmap-allocation/SKILL.md` §5); renderers of any prefab family re-imported since the last bake
-   bound (a re-import gives new LOD child IDs and unbinds every instance until a re-bake); Light Volume count and
-   textures non-null; 0 lights that are not Baked.
-6. **Guarded save:** active scene path is the world scene, play mode off, `MarkSceneDirty`, save, commit.
+   bound (a re-import gives new LOD child IDs and unbinds every instance until a re-bake); Light Volume count as
+   planned and textures non-null; the atlas file's size and dimensions against the last accepted bake
+   (`python .omp/scripts/bake_fingerprint.py compare`: a change of more than 10 % with no volume added, removed or
+   resized is explained before anything else happens); the `LightVolumeAudit` classes; 0 lights that are not Baked.
+7. **Guarded save:** active scene path is the world scene, play mode off, `MarkSceneDirty`, save, commit.
+
+The sequence is the same after a QUICK and after a normal bake, and it ends in the look check of
+"Bake loop" step 4. A bake nobody looked at is not finished.
 
 ### Emissive fixtures and SSS
 
@@ -293,9 +432,8 @@ Lightmapper order: **Bakery** (paid) if the user owns it, else **GLIM** (free, M
 **Progressive GPU** (below). GLIM ([z3y/glim](https://github.com/z3y/glim)) is a Vulkan GPU
 lightmapper for the Built-in pipeline that reads normal Unity light components. It does
 non-directional, dominant-direction and MonoSH lightmaps, emissive materials, area/disc lights,
-L2 light probes, VRC Light Volumes, lightmap groups, OIDN denoising and seam stitching. Same flow
-as `.omp/skills/world-pipeline/SKILL.md` D.1 Lighting: draft bake → mood check → final bake →
-reflection probes.
+L2 light probes, VRC Light Volumes, lightmap groups, OIDN denoising and seam stitching. Same
+workflow as with Bakery: "Bake loop" above (QUICK → post-bake steps → look check → normal bake).
 
 - **Install:** the VPM listing <https://z3y.github.io/vpm-package-listing/> in VCC/ALCOM (or the
   release zip as a UPM package from disk). Close Unity before updating it. It is young and
@@ -343,8 +481,8 @@ reflection probes.
 
 ### Without Bakery or GLIM: Progressive GPU
 
-Worlds without Bakery or GLIM bake with Unity's lightmapper. Same flow as `.omp/skills/world-pipeline/SKILL.md`
-D.1 Lighting: draft bake → mood check → final bake → reflection probes.
+Worlds without Bakery or GLIM bake with Unity's lightmapper. Same workflow as with Bakery: "Bake
+loop" above (QUICK → post-bake steps → look check → normal bake).
 
 **Presets** (`var s = Lightmapping.lightingSettings;` then set fields; create a `LightingSettings`
 asset first if the scene has none):

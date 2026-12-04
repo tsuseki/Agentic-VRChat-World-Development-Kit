@@ -214,6 +214,11 @@ half texel density, bounces equal to final. It is cancelled if it runs past 10 m
 Then the agent shrinks the scope and starts again. Re-baking is fine.
 Only the final bake you ask for may be slow.
 
+A quick bake is there to be checked. Everything that follows a bake runs on it, and the agent looks
+at every kind of surface in every baked area and at every area that was not baked, next to the same
+view before the bake: props lit by Light Volumes, pictures, lamps and reflections, not the lightmaps
+alone. It fixes and re-bakes quickly until everything looks all right. Only then the normal bake.
+
 Only one bake runs on the machine at a time. Before any bake the agent runs:
 
 ```

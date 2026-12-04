@@ -111,6 +111,11 @@ In force for the whole session. Details, numbers and procedures: `.omp/AGENTS.md
       half texel density, bounces equal to final) and is cancelled if it runs past 10 minutes of
       wall time; shrink the scope and relaunch. Re-baking is fine. Only the final bake the user
       asks for may be slow. Details and the cancel procedure: `bakery-light-baking` "Baking rules".
+    - A QUICK bake is there to be checked. Run the whole post-bake sequence on it and look at
+      every kind of surface in every baked area and at every area that was not baked, as
+      same-camera pairs: Light-Volume-lit props, pictures, lamps and reflections, not the
+      lightmaps alone. Tweak and re-QUICK until everything looks all right; only then the normal
+      bake (`bakery-light-baking` "Bake loop").
     - Several agents share one GPU. Before launching any bake (Bakery, GLIM, Progressive), run
       `python .omp/scripts/gpu_bake_gate.py acquire --owner "<project>/<agent>"`. Exit 1 = busy (a
       lock held by another agent, a Bakery tracer process running, GPU ≥ 60 % over 10 s, or ≥ 50 %

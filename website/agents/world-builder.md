@@ -13,7 +13,7 @@ The world-builder executes one build pass in the open Unity editor and hands evi
 |---|---|
 | C.1 build-out | one area: shell finish, real furniture placed in 3D, dressing |
 | C.2 interactions and playability | colliders, spawn, teleport doors, toggles, world sounds, the underwater effect, clip planes and fog |
-| D.1 lighting | the lighting bake, then reflection probes |
+| D.1 lighting | quick test bakes, each checked from end to end, then the normal bake and reflection probes |
 | D to C loop-back | a fix that a later stage or the owner asked for |
 
 ## What you give it
@@ -65,6 +65,8 @@ It cannot return without these. See [Unity checks](../tools/unity-checks.md).
 - Never puts colliders on small props, and never adds barrier colliders or invisible walls.
 - Never hand-edits scene files. It drives the editor through the editor bridge.
 - Never runs a test bake past 10 minutes.
+- Never starts the normal bake on its own word: a quick bake must have passed its look check and both draft reviews first.
+- Never moves a room, wall or island without moving its Light Volumes with it.
 
 Who judges its work: [dressing-reviewer](dressing-reviewer.md) for placement, [playtest-reviewer](playtest-reviewer.md) for what runs, [material-reviewer](material-reviewer.md) for surfaces, [final-reviewer](final-reviewer.md) for lighting.
 

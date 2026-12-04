@@ -1,6 +1,6 @@
 # Light, bake, final
 
-Quick test bakes, probes right after, then `final-reviewer` signs the look.
+Quick test bakes that are checked from end to end, then the normal bake, then `final-reviewer` signs the look.
 { .lead }
 
 <figure markdown="span">
@@ -8,16 +8,26 @@ Quick test bakes, probes right after, then `final-reviewer` signs the look.
   <figcaption>D.1 Lighting and D.2 Performance, in order. M1 and M2 are the two rounds of the surface gate.</figcaption>
 </figure>
 
+The order of a bake, in words (the diagram shows the stage, not this loop):
+
+1. A quick test bake, at most 10 minutes.
+2. Everything that follows a bake runs on it: Light Volumes, light probes, reflection probes.
+3. The agent looks at one of every kind of surface in every baked area, and at every area that was not baked, next to the same view before the bake: walls and furniture, props lit by Light Volumes, pictures, lamps, reflections.
+4. Anything that changed without a reason is fixed, and the quick bake runs again, until everything looks all right.
+5. `final-reviewer` and `material-reviewer` each look once at that quick bake.
+6. Only then the normal, slow bake, followed by the same steps and the same look.
+
 A bake computes the lighting once and stores it in textures called lightmaps.
 Light Volumes light the things that move, such as players and pickups.
 
-## Three bake rules
+## Four bake rules
 
 | Rule | Why |
 |---|---|
 | Every test bake is a QUICK bake of at most 10 minutes | a test must not cost an hour. Re-baking is fine. |
 | Reflection probes are baked right after every lighting bake | a new bake makes the old reflections wrong |
 | One bake on the machine at a time | several agents share one graphics card |
+| A quick bake is checked before the slow one | a slow bake must not be the place where a white prop or a dark picture is first seen |
 
 ## What a bake fixes
 
@@ -63,8 +73,8 @@ Crescent Lagoon after a bake. These are captures of a baked state, not sign-off 
 
 | Mode | When | Judges |
 |---|---|---|
-| **DRAFT MOOD** | on the draft bake | mood against the style boards |
-| **FINAL** | after the final bake, the probes and M2 | lighting, bake quality, probes, final polish, world extent. The visual sign-off. |
+| **DRAFT** | once, on the quick bake that passed its look check | mood against the style boards, and that nothing is broken or changed outside the baked area |
+| **FINAL** | after the normal bake, the probes and M2 | lighting, bake quality, probes, final polish, world extent. The visual sign-off. |
 | **PERF REGRESSION** | after performance work | what the performance changes did to the look |
 
 <div class="chips" markdown>

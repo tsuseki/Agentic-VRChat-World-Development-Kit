@@ -87,7 +87,7 @@ Dynamic objects:
 4. Click "Generate Lighting" in the Lighting window
 5. Wait for completion (minutes to hours)
 6. Immediately bake reflection probes; capture renderers require ReflectionProbeStatic separately from ContributeGI
-7. Review results and adjust; require `final-reviewer` SHIP IT after the final bake and probes
+7. Review results and adjust on quick test bakes first (the bake loop of the `bakery-light-baking` skill); require `final-reviewer` SHIP IT after the final bake and probes
 
 ```
 

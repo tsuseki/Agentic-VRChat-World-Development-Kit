@@ -207,7 +207,7 @@ footer { color: var(--muted); font-size: 13px; text-align: center; margin-top: 1
   <div class="phase pD"><h3><span class="tag">D</span>Finish</h3>
     <div class="who">Agents, then your sign-off · loops back to C</div>
     <ol>
-      <li><b>D.1 Lighting</b> — surface gate M1 (material-reviewer on the unbaked scene) → draft bake → mood check against the boards → final bake → reflection probes immediately → surface gate M2 → final-reviewer.</li>
+      <li><b>D.1 Lighting</b> — surface gate M1 (material-reviewer on the unbaked scene) → quick test bake, with everything that follows a bake run on it → the agent looks at every kind of surface and every unbaked area, fixes and quick-bakes again until everything looks all right → draft reviews (final-reviewer mood and breakage, material-reviewer Light Volume props) → normal bake → reflection probes immediately → surface gate M2 → final-reviewer.</li>
       <li><b>D.2 Performance</b> — measure the worst viewpoints, find the cause, reversible fixes (asks before destructive ones); final-reviewer checks for visual regressions.</li>
       <li><b>D.3 Ship</b> — remove helpers, runtime gate again on the state to upload, build &amp; test → you run the Build and Test list → <b>you upload</b>. Ready means the final and runtime gates both passed on the same commit; a row you mark <code>fail</code> blocks the upload until it passes again.</li>
       <li><b>D.4 Retro</b> — confirmed lessons; lock gaps become new information-gathering questions.</li>

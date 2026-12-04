@@ -57,7 +57,9 @@ C.2, surfaces, lighting, every reviewer on its stage.
 - **Island scripts take their links as fields** (exit target, sound, toggles), so the merge only
   re-points them.
 - **Bakes here are QUICK test bakes only**, behind the GPU gate, one at a time across all projects,
-  reflection probes right after. They serve `final-reviewer` DRAFT MOOD and `material-reviewer`.
+  each followed by the whole post-bake sequence and the look check of `bakery-light-baking` "Bake
+  loop". The one the builder and orchestrator pass serves `final-reviewer` DRAFT and
+  `material-reviewer` DRAFT.
 - **Occlusion** is not baked here.
 - Design the island at the origin. Its place in the world (distance, float-precision radius, clip
   planes) is checked from the planned island position, not from where it stands in this project.
@@ -67,7 +69,8 @@ C.2, surfaces, lighting, every reviewer on its stage.
 An island is ready when, on one commit of the island project:
 
 - every ledger row of the island is SHIP IT at its gate (model, placement, runtime at C.2, surface
-  M1, draft mood), no findings case open;
+  M1) and its QUICK bake has DRAFT OK from final-reviewer and material-reviewer, no findings case
+  open;
 - the user has seen it and says it looks good;
 - no `__*__` object except `__ISLAND_TEST__`; no realtime or mixed lights; no MeshCollider on
   anything walked on; no seat stations.
@@ -87,8 +90,10 @@ One agent owns the main editor for the whole merge.
 4. **Re-point the links**: entrance and exit teleports both ways, world sound, settings toggles and
    their Persistence keys, video player toggles, view blockers, the respawn height.
 5. **Lightmap group**: the island gets its own group in the main scene.
-6. **Bake** the island's group only (the main area keeps its lightmaps), then reflection probes,
-   then Light Volumes re-done from the full scene, then occlusion.
+6. **Bake** the island's group only (the main area keeps its lightmaps) by the bake loop
+   (`bakery-light-baking` "Bake loop": QUICK first, and its "Partial bakes" list proves the main
+   area unchanged), then reflection probes, then Light Volumes re-done from the full scene with
+   the island's volume at the island's position, then occlusion.
 7. `PropGate` on the island root; sweep `__*__`; realtime and mixed light count 0.
 
 ## 6. After the merge
@@ -97,8 +102,8 @@ The island's rows are unreviewed again for everything the merge changed:
 
 | Gate | Round |
 |---|---|
-| `material-reviewer` | M2 on the baked island |
-| `final-reviewer` | FINAL on the island |
+| `material-reviewer` | DRAFT on the island's passed QUICK bake, M2 after its normal bake |
+| `final-reviewer` | DRAFT on the same QUICK bake, FINAL on the island after the normal bake |
 | `playtest-reviewer` | teleports both ways, toggles, sound, respawn; then UPLOAD GATE on the whole world |
 
 Placement and model gates carry over while the merged geometry is unchanged (same commit of the

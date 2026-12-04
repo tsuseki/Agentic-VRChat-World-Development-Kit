@@ -37,6 +37,7 @@ The entries below are diagnostic candidates, not current runtime guarantees.
 | Udon player array overflows at a packed event | Recommended Capacity is not Maximum; privileged joins may exceed Maximum | Plan headroom, bounds-check and handle a full pool; no universal 2×+2 rule |
 | Mirror-like surfaces black; wrong probe sampled | Historical asset-pack camera rendering-path issue | Inspect assigned Reference Camera and test Use Graphics Settings |
 | Custom probe lost its cubemap after probe baking | Historical Bakery reference-loss report | Check/restore intended Custom and Sky Light cubemaps post-bake |
+| Light-Volume-lit props white, near-black or wrongly tinted after rooms were moved or one area was re-baked | Volumes left where the room used to be; a partial bake rewrote the volumes from part of the scene | `bakery-light-baking` "Light Volumes follow the geometry" and "Bake loop" (partial bakes); compare the atlas with the last full Render |
 | Lightmap quality dropped after FBX changes | Historical importer/UV-packing report | Compare generated UV2 and isolated export |
 | Black squares in a Progressive GPU bake | Historical Double-Sided GI mitigation | Test relevant materials; not a universal cure |
 | Off-screen parts of level baked incorrectly | Historical Prioritize View/MIS report | Compare settings on installed Unity; no blanket MIS disable |

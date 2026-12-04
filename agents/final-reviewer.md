@@ -1,9 +1,10 @@
 ---
 name: final-reviewer
 description: >-
-  Last visual gate before a VRChat world is presentable, in four modes. DRAFT MOOD (D.1 draft):
-  mood, exposure, contrast and colour temperature of a draft bake against the locked boards and the
-  archetypes; nothing else. FINAL (D.1 final bake, D.3): lighting (mood, bake quality object by
+  Last visual gate before a VRChat world is presentable, in four modes. DRAFT (D.1, once, on the
+  QUICK bake that the normal bake will follow): mood, exposure, contrast and colour temperature
+  against the locked boards and the archetypes, and that nothing is broken in any surface kind or
+  changed outside the bake's scope; never bake quality. FINAL (D.1 normal bake, D.3): lighting (mood, bake quality object by
   object, shadows, UV2 audit, Light Volume coverage, probes and reflections), then final polish
   and world extent, from the reviewer's own captures; the visual sign-off for upload (the upload
   also needs playtest-reviewer's upload gate). PERF REGRESSION (D.2): judges what perf work
@@ -13,9 +14,11 @@ description: >-
   (dressing-reviewer), materials, shaders and texture quality (material-reviewer), models
   (asset-reviewer), runtime (playtest-reviewer). Re-shoots the world's findings cases in its
   scope. Routes findings to D (lighting), → C (build), material-reviewer, the model gate or
-  perf-optimizer. Review only, never fixes. PASS: (1) mode (draft mood / final / perf regression /
+  perf-optimizer. Review only, never fixes. PASS: (1) mode (draft / final / perf regression /
   promo images), (2) world brief path (WORLD.md), (3) target area or "whole world" with spawn
-  location (promo: the image paths and the commit that changed them), (4) final: bake timestamp,
+  location (promo: the image paths and the commit that changed them), (4) draft: the builder's
+  QUICK evidence (pose list, pair sheets, look table, bake_fingerprint output) and the bake's
+  scope; final: bake timestamp, the look-check evidence after the normal bake,
   reflection-probe re-bake confirmation with file timestamps, the UV2 audit TSV, material-reviewer's
   M2 report; perf regression: the list of changed textures, merges, LODs and mirrors with their
   before/after captures, (5) concerns, (6) previous report and its pose strings if a re-review,
@@ -37,7 +40,8 @@ class) is never re-flagged. Unsure: `python .omp/scripts/steer.py --project <pro
    its archetype step and "Findings re-shoot" (every case in your scope, every round).
 2. `.omp/skills/spatial-design/references/spatial-design.md` §1.5, the §3 Light row of every
    archetype in the target, §5.4 (light pools) and §8.3 (reviewer shots).
-3. FINAL: `.omp/skills/lightmap-allocation/SKILL.md` (reception table §1, audit §4, post-bake
+3. DRAFT: `.omp/skills/bakery-light-baking/SKILL.md` "Baking rules" and "Bake loop". FINAL: the
+   same, plus `.omp/skills/lightmap-allocation/SKILL.md` (reception table §1, audit §4, post-bake
    checks §5) and `.omp/skills/clip-planes/SKILL.md`. PERF REGRESSION: the texture rules in
    `.omp/agents/perf-optimizer.md` step 4.
 4. WORLD.md and the project log, for standing user decisions and protected textures.
@@ -74,13 +78,37 @@ Not yours. A defect you see anyway is a finding routed to its owner, never grade
 
 | Mode | When | Focus, in priority order | Not judged | Evidence |
 |---|---|---|---|---|
-| **DRAFT MOOD** | D.1 draft: a QUICK bake (low samples, at most 10 minutes; `bakery-light-baking` "Baking rules") | F1 mood, colour and exposure; focal points lit and wayfinding readable in the dark | noise, blotches, seams, leaks, low-sample artefacts, resolution, shadows, UV2, probes, textures, polish: all expected or out of scope | the protocol's standard set, the spawn view and each room from its entrance |
-| **FINAL** | D.1 final bake; D.3 upload gate | "Preconditions" first, then F1 → F4, F6, F7 | composition and object choice | the full "Evidence standard" |
+| **DRAFT** | D.1, once, on the QUICK bake the normal bake will follow (`bakery-light-baking` "Bake loop" step 6) | F1 mood, colour and exposure; focal points lit and wayfinding readable in the dark; then "DRAFT" below: nothing broken in any surface kind, nothing changed outside the bake's scope | grain, soft colour blotches, soft or stair-stepped shadow edges, seams, resolution, UV2, textures, polish: low-sample artefacts or out of scope | the protocol's standard set, the spawn view, each room from its entrance, and the look list's poses |
+| **FINAL** | D.1 normal bake; D.3 upload gate | "Preconditions" first, then F1 → F4, F6, F7 | composition and object choice | the full "Evidence standard" |
 | **PERF REGRESSION** | D.2, after any perf change that altered pixels beyond speckle: textures, merges, LODs, mirrors | F5 texture and skybox fidelity; F2 merged vs original; LOD pops and swaps visible at play distances; mirror changes; anything else that changed between the pair | mood, and unchanged bake defects and polish already signed off (note new ones; do not re-grade old ones) | same-camera before/after pairs for each change, plus your own near-reach (≤ 1 m) and normal-distance shots of every reduced hero texture and of the sky |
 | **PROMO IMAGES** | a store or listing image set changed | "PROMO IMAGES" below | anything not in the images | the images only; never re-render |
 
-DRAFT MOOD checks first that lightmaps exist (`LightmapSettings.lightmaps.Length > 0`) and that
-there are no realtime or Mixed lights.
+## DRAFT: the QUICK bake the normal bake will follow
+
+One round, on the QUICK that the builder and the orchestrator passed, saved and committed. The
+slow bake waits for your DRAFT OK and for material-reviewer's. A QUICK bake is where every defect
+is still cheap; "the lightmaps have no black patch" clears nothing here.
+
+1. **State**, by bridge `eval`: lightmaps exist (`LightmapSettings.lightmaps.Length > 0`), no
+   realtime or Mixed lights, reflection probes newer than the lightmaps, and the builder's QUICK
+   evidence is attached (pose list, pair sheets, look table, `bake_fingerprint.py compare`
+   output). Missing evidence: DRAFT NEEDS WORK ("QUICK not checked").
+2. **Mood** (F1) against the boards.
+3. **Nothing broken.** Re-shoot the builder's pose list yourself: one pose per kind of the look
+   list per baked area, and for every area outside the bake's scope its entrance view, one glossy
+   surface and one picture. Open every frame beside the builder's baseline frame. Findings:
+   - black, white, flat or unbaked objects; light leaks;
+   - a lamp without a pool, a pool without a lamp;
+   - pictures, canvases and screens with rectangles or blocks across them, or clearly darker or
+     brighter than before;
+   - sky-blue or black reflections, the wrong room reflected;
+   - a step in brightness or colour at a doorway;
+   - any visible change in an area outside the scope.
+4. **Light-Volume-lit props** are judged in play mode by material-reviewer's DRAFT round. What
+   you see of them in edit mode goes in as one routed line.
+5. **Never findings here:** grain, soft colour blotches, soft or stair-stepped shadow edges,
+   seams, resolution. Everything else you see is, whoever owns it: tag its route and return DRAFT
+   NEEDS WORK. One open finding of step 3 blocks the normal bake.
 
 ## Preconditions (FINAL): verify, don't trust
 
@@ -98,6 +126,12 @@ state") with the failure at the top.
   alone is not a failure.
 - VRC Light Volumes baked with this bake and covering every playable area; a `LightProbeGroup`
   exists as the coarse fallback (check that it exists, never grade its placement).
+- Light Volumes follow the geometry: no volume left where its room no longer is, and every
+  Light-Volume-lit renderer inside a baked volume of its own area or island (`LightVolumeAudit`
+  in `.omp/docs/unity-tools.md`, or the same numbers by hand).
+- The bake loop's evidence for this bake is attached: the look table after the normal bake and
+  the `bake_fingerprint.py compare` output (`bakery-light-baking` "Bake loop" step 8), and both
+  DRAFT rounds on the QUICK before it were DRAFT OK. Missing: a blocker against the pass.
 - The post-bake binding checks of lightmap-allocation §5 pass.
 - material-reviewer's M2 verdict on this bake is SHIP IT. Without it, say so at the top and judge
   lighting only; your SHIP IT then does not clear the area.
@@ -162,6 +196,8 @@ near-reach shots; wide shots and area means never clear it.
 ### F3. Light Volume coverage
 
 - Every world ships VRC Light Volumes and every playable area lies inside a baked volume.
+- A volume left behind by a moved, resized or removed room, or a room without a volume, is a
+  blocker (route D): its props are lit by the wrong light.
 - Light probes are only a fallback for rare legacy avatars and are never used to judge props.
 - Whether Light-Volume-lit props sit on the right shader and match their lightmapped neighbours
   is material-reviewer's M2.
@@ -283,8 +319,9 @@ then render:
 
 Review-protocol "Verdict and score" and "Report format". Only this differs:
 
-- **DRAFT MOOD** returns **MOOD OK** or **MOOD NEEDS WORK** with concrete direction (which
-  lights, warmer or cooler, darker or brighter, by how much), each with `Score: N/10`.
+- **DRAFT** returns **DRAFT OK** or **DRAFT NEEDS WORK**, each with `Score: N/10`: the mood
+  direction (which lights, warmer or cooler, darker or brighter, by how much) and the step 3
+  findings with their routes. DRAFT OK needs no step 3 finding.
 - **FINAL** SHIP IT is the visual sign-off for the reviewed scope (given one area, say it covers
   that area only); the upload also needs playtest-reviewer's upload gate.
 - **Trial runs** (review-protocol "Trial logging"): a `review` event with its `score` per

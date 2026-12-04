@@ -27,6 +27,11 @@ and its measured checks): `.omp/docs/unity-tools.md`.
 - **Done rules** (a looked-at close-up of that exact thing; never scale, hide, bury, disable or
   re-shade to satisfy a check; re-check what a fixed part connects to; delete one-shot generator
   scripts): `.omp/agents/world-builder.md` "Done rules". They bind every agent that builds.
+- **A look passes only the kinds it listed.** Before calling a state clean, write down the kinds
+  of things it contains (lightmapped, Light-Volume-lit, emissive, reflective, pictures and
+  screens, areas the job was not meant to touch) and look at one of each; whatever was not on the
+  list is reported as "not looked at". For a bake the list is fixed: `bakery-light-baking` "Bake
+  loop" step 4, looked at after the whole post-bake sequence and before any slow bake.
 
 ## 2. Proving a fix
 
@@ -100,6 +105,7 @@ mask selected nothing, threshold typo. A zero arrives exactly when you most want
 | Viewing a PNG downscaled (an image viewer fitting it to the window) | true edge pixels: resampling paints a pale net (fake halo) around every leaflet | inspect 1:1 and 4× nearest-neighbour crops, and a magenta-sky render, before blaming crunch, alpha-to-coverage, cutoff or mips |
 | Frozen stills (wind off, one pose) | wind motion, walking cull and pop-in | wind A/B with the keyword on, a `lodBias` step for walking distance; list what stays unchecked |
 | Geometric visibility model (crown rays, bounds) to choose what to cull | real occlusion (it over-culled 6× and exposed skyline objects) | the id-buffer hide-and-diff (§5) |
+| A look list of lightmap defects (black patches, leaks) after a bake | Light-Volume-lit props, pictures, reflections, areas outside the bake, anything a post-bake step breaks | the bake loop's look list as same-camera pairs, after the whole post-bake sequence (`bakery-light-baking` "Bake loop") |
 
 ## 5. Measuring rendered frames
 
@@ -221,6 +227,9 @@ review-protocol. Per finding:
 - Findings closed, already-closed (with the proving measurement), pre-existing (with numbers from
   the other state), and deviations from reviewer numbers with the reason.
 - Findings-ledger cases worked on, by id; only a reviewer marks them verified.
+- For a bake: the QUICK evidence list of `bakery-light-baking` "Bake loop" (pose list, pair sheets
+  per area, outside-scope sheet, play-mode sheet, look table, fingerprint output), for the QUICK
+  and again for the normal bake.
 - The verdict of every gate that applies (`.omp/AGENTS.md` "Visual acceptance gate"). Without
   SHIP IT the work is not done.
 

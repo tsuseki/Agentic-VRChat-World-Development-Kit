@@ -116,7 +116,7 @@ stage (that skill's "Checkpoints").
 | B review | orchestrator | none | optional user review of plan and greybox: off by default, on in "Every step" | none / user |
 | C.1 Build-out | world-builder (+ asset-finder, blender-modeler, asset-reviewer) | finished, furnished areas; furniture record; PropGate output | per area: asset-reviewer SHIP IT on every model before import → z-fight scan clean + PropGate output → dressing-reviewer SHIP IT per pass, judged in 3D | agent / checkpoint |
 | C.2 Interactions & playability | world-builder, then playtest-reviewer | working Udon, collision, the filled WORLD.md C.2 table, PropGate output, underwater job logs and preset sheet, world-extent data; `PLAYTEST_r<N>.md`, `BUILD_AND_TEST.md` | console clean; z-fight scan + WorldAudit clean (incl. `NO_JUMPING` 0) + PropGate output → dressing-reviewer SHIP IT on the placed interaction objects (statics) **and** playtest-reviewer SHIP IT from its own play-mode walk ("Runtime gate") | agent / checkpoint |
-| D.1 Lighting (mood and final bake) | world-builder (`bakery-light-baking`, its Progressive GPU section without Bakery; `lightmap-allocation`), material-reviewer | baked scene + lightmap/probe timestamps + UV2 audit TSV; `MATERIAL_<area>_r<N>.md` | material-reviewer SHIP IT (M1 before the bake, M2 after it) → final-reviewer SHIP IT (mood vs boards, final render) | agent / checkpoint |
+| D.1 Lighting (QUICK bakes, then the normal bake) | world-builder (`bakery-light-baking`, its Progressive GPU section without Bakery; `lightmap-allocation`), material-reviewer, final-reviewer | baked scene + lightmap/probe timestamps + UV2 audit TSV; per bake the QUICK evidence (pair sheets, look table, fingerprint output); `MATERIAL_<area>_r<N>.md` | material-reviewer SHIP IT at M1 → QUICK bake passed by builder and orchestrator → DRAFT OK from final-reviewer and material-reviewer → normal bake → material-reviewer M2 SHIP IT → final-reviewer FINAL SHIP IT | agent / checkpoint |
 | D.2 Performance | perf-optimizer | measured report + applied fixes | budgets in `perf-optimizer` (`.omp/agents/perf-optimizer.md`) "Default budgets" met (or the brief's own); any visual change → final-reviewer PERF REGRESSION SHIP IT | agent / checkpoint |
 | D.3 Ship | orchestrator (+ playtest-reviewer) | build, `BUILD_AND_TEST.md`, the ready-to-upload report | final-reviewer FINAL and playtest-reviewer UPLOAD GATE SHIP IT on the same commit, no findings case open → the user uploads; never an agent decision | user / user |
 | D.4 Retro | orchestrator | notes/skills, intake.md | none | none |
@@ -144,12 +144,26 @@ What each stage does:
 - **C.1 Build-out.** "Build-out: the main build loop". Built at the real origin from the plan
   JSON, replacing `GREY_PICK`; the other `GREY_*` roots are deleted at the start of C.1.
 - **C.2 Interactions & playability.** "C.2 work list"; **D.3 Ship:** "D.3 Ship".
-- **D.1 Lighting.** In order: material-reviewer M1 on the unbaked scene → pre-bake allocation
-  audit → Light Volumes over every playable area + a coarse fallback probe grid → draft bake →
-  final-reviewer mood check against the boards → final bake (bakes the volumes) → reflection
-  probes immediately → post-bake allocation checks → material-reviewer M2 → final-reviewer FINAL.
-  Every bake before the user-requested final is a QUICK bake of at most 10 minutes; re-bakes are
-  fine (`bakery-light-baking` "Baking rules").
+- **D.1 Lighting.** The bake workflow is owned by `bakery-light-baking` "Baking rules" and "Bake
+  loop"; this is its place in the stage. In order:
+  1. material-reviewer M1 on the unbaked scene; the pre-bake allocation audit; Light Volumes
+     fitted to every playable area with the coverage check clean, plus a coarse fallback probe
+     grid.
+  2. QUICK bake (10 minutes at most) → the whole post-bake sequence on its result → the look
+     check of every surface kind in every baked area and of every area outside the bake's scope,
+     as same-camera pairs against the last accepted bake. Anything unexplained fails the QUICK:
+     the builder tweaks and re-QUICKs until everything looks all right.
+  3. The orchestrator opens every sheet of the builder's QUICK evidence and writes down, per
+     area and kind, what he saw and what he did not look at. A return without that evidence
+     goes back to the builder.
+  4. One reviewer round on the passed QUICK: final-reviewer DRAFT and material-reviewer DRAFT.
+  5. Only then, and only when the user asked for the final lighting, the normal bake (a full
+     Render bakes the volumes) → post-bake sequence, reflection probes included → the same look
+     check again → post-bake allocation checks → material-reviewer M2 → final-reviewer FINAL.
+
+  The orchestrator never briefs a normal bake while step 2, 3 or 4 is open for the current
+  commit, and the builder refuses one. A bake of one area or island also proves the rest of the
+  world unchanged ("Bake loop", "Partial bakes").
 - **D.2 Performance.** Measure, attribute, reversible fixes.
 - **D.4 Retro.** "Lessons capture"; every lock gap becomes an information-gathering question or a
   lock item ("Lock gaps").
@@ -222,9 +236,11 @@ change) goes back to C:
 
 1. The fix runs as a C.1 or C.2 pass with its gates for the affected area; a replaced or
    re-exported model passes the model gate first.
-2. Redo the affected D steps: rebake the area, rebake the reflection probes, re-measure
-   performance, rerun material-reviewer M2 and final-reviewer, and rerun playtest-reviewer when the
-   fix touched anything that runs.
+2. Redo the affected D steps: re-fit and rebake the Light Volumes when geometry moved
+   (`bakery-light-baking` "Light Volumes follow the geometry"), rebake the area by the bake loop
+   (QUICK, look check, DRAFT rounds, then the normal bake), rebake the reflection probes,
+   re-measure performance, rerun material-reviewer M2 and final-reviewer, and rerun
+   playtest-reviewer when the fix touched anything that runs.
 3. Log each loop back in WORLD.md Decisions; under `pipeline-trial` also as a `loop_back` event in
    the D stage (`to`: the C stage, `reason`, `ref`: the review that raised it, `redo`: the D steps
    to repeat).
@@ -329,13 +345,19 @@ ledger"):
 reviewer's verdict, a model sheet), open its contact sheets and close-ups and report what you saw,
 not what the agent said. A result whose images you have not opened is reported as "not looked at".
 A SHIP IT whose sheet shows a defect goes back to that reviewer with the image.
+At D.1 that means every pair sheet of a bake: per area and surface kind, the outside-scope sheet
+and the play-mode sheet (`bakery-light-baking` "Bake loop" step 6). "The lightmaps look clean" is
+not what was asked; name the Light-Volume-lit props, pictures, lamps, reflections and unbaked
+areas you looked at.
 
 ## Gates around the build
 
 ```
 model delivered → asset-reviewer (file-only) → import + place (world-builder, PropGate) →
 dressing-reviewer (C.1) → interactions (C.2) → dressing-reviewer (C.2 statics) + playtest-reviewer →
-material-reviewer M1 → bake + probes → material-reviewer M2 → final-reviewer → perf →
+material-reviewer M1 → QUICK bake + post-bake steps + look check (repeat until it passes) →
+final-reviewer DRAFT + material-reviewer DRAFT → normal bake + probes + look check →
+material-reviewer M2 → final-reviewer → perf →
 final-reviewer (regression) → playtest-reviewer (upload gate) → the user's Build and Test list →
 upload
 ```
@@ -346,8 +368,8 @@ upload
 | Model | `asset-reviewer` | before every import or placement | one model alone, from its file and its own headless renders; writes the registry. File-only, never the editor | placement, the scene |
 | Placement | `dressing-reviewer` | C.1, C.2 | what each Build-out pass placed and the placed interaction objects, statically, with separate **style** and **build** scores; CONCEPT PICK; decides lock gaps | model quality, material quality, runtime, lighting |
 | Runtime | `playtest-reviewer` | C.2, D.3 (upload gate) | everything that runs, from its own play-mode (ClientSim) walk; writes the user's `BUILD_AND_TEST.md`. Leaves the editor out of play mode, scene not dirty | looks of static things |
-| Surface | `material-reviewer` | D.1: M1 before the bake, M2 after bake + probes | materials, shaders, textures in the scene's own light | mood, bake quality, placement, a model alone |
-| Final | `final-reviewer` | D.1, D.2, D.3 | modes DRAFT MOOD (mood vs the boards), FINAL (lighting, bake quality, probes, final polish, world extent; the visual sign-off) and PERF REGRESSION (perf-driven visual losses) | composition, models, materials, runtime: anything the gates above own |
+| Surface | `material-reviewer` | D.1: M1 before the bake, DRAFT on the passed QUICK bake, M2 after the normal bake + probes | materials, shaders, textures in the scene's own light | mood, bake quality, placement, a model alone |
+| Final | `final-reviewer` | D.1, D.2, D.3 | modes DRAFT (on the passed QUICK bake: mood vs the boards, nothing broken or changed outside the bake's scope), FINAL (lighting, bake quality, probes, final polish, world extent; the visual sign-off) and PERF REGRESSION (perf-driven visual losses) | composition, models, materials, runtime: anything the gates above own |
 
 A defect seen by the wrong gate is routed to its owner, never scored twice.
 
@@ -395,16 +417,18 @@ not evidence.
 ### Surface gate
 
 `material-reviewer` judges whether every surface reads as the thing it is, in the open scene and
-its own light. It uses the editor (edit-mode captures; M2 adds one play-mode pass, because Light
-Volumes push no data in edit mode) and reruns `UnlitPropAudit` itself.
+its own light. It uses the editor (edit-mode captures; DRAFT and M2 add one play-mode pass,
+because Light Volumes push no data in edit mode) and reruns `UnlitPropAudit` itself.
 
 | Round | When | Catches |
 |---|---|---|
 | **M1** | after dressing-reviewer's SHIP IT, before the bake | wrong shader, emissive props, texel density, mirrored images: cheap to fix before a bake |
-| **M2** | after the bake and the reflection-probe re-bake, before final-reviewer | rim highlights, glass, "reads unlit", Light-Volume-lit vs lightmapped mismatch |
+| **DRAFT** | once, on the QUICK bake that builder and orchestrator passed, before the normal bake | Light-Volume-lit props white, black or off their lightmapped neighbours; pictures and screens gone dark, blocky or glowing; surfaces reading unlit |
+| **M2** | after the normal bake and the reflection-probe re-bake, before final-reviewer | rim highlights, glass, "reads unlit", Light-Volume-lit vs lightmapped mismatch |
 
-- **Pass:** the WORLD.md path, the round (M1 / M2), the area and roots, the commit, the boards'
-  materials sheet, M2: the bake and probe timestamps, the findings ledger path, the previous report.
+- **Pass:** the WORLD.md path, the round (M1 / DRAFT / M2), the area and roots, the commit, the
+  boards' materials sheet, DRAFT and M2: the bake and probe timestamps, DRAFT: the bake's scope
+  and the builder's QUICK evidence, the findings ledger path, the previous report.
 - **Result:** a report `Design/reviews/<World>/MATERIAL_<area>_r<N>.md`.
 - A material fix after M2 that changes what was baked means re-bake, probes and M2 again.
 

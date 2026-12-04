@@ -11,7 +11,7 @@ The final-reviewer is the last visual gate before a world is presentable. It jud
 
 | Mode | When | Focus |
 |---|---|---|
-| **DRAFT MOOD** | D.1, on a quick draft bake | mood, exposure, contrast and colour temperature against the locked boards. Nothing else |
+| **DRAFT** | D.1, once, on the quick bake that the normal bake will follow | mood, exposure, contrast and colour temperature against the locked boards, and that nothing is broken or changed outside the baked area. Never bake quality |
 | **FINAL** | D.1 after the final bake, and D.3 | lighting, bake quality object by object, shadows, probes and reflections, final polish, world extent |
 | **PERF REGRESSION** | D.2, after a performance change that altered pixels | texture and skybox fidelity, merges, LOD swaps, from same-camera before and after pairs |
 | **PROMO IMAGES** | a store or listing image set changed | the images only: grade, crops, captions, thumbnails |
@@ -52,7 +52,7 @@ A positive control is one shot of a known-bad piece, to show the method catches 
 ## Verdict and score
 
 - **FINAL:** SHIP IT, MINOR FIXES or NEEDS WORK, with a score out of 10. SHIP IT needs no blocker, no should-fix and a score of 8 or more.
-- **DRAFT MOOD:** MOOD OK or MOOD NEEDS WORK, each with a score and a concrete direction.
+- **DRAFT:** DRAFT OK or DRAFT NEEDS WORK, each with a score, a concrete mood direction and what it found broken. The normal bake waits for DRAFT OK.
 - FINAL SHIP IT is the visual sign-off for the reviewed scope. The upload also needs the [playtest-reviewer](playtest-reviewer.md)'s upload gate on the same commit.
 - A room without shots is unreviewed. A piece without a shot is unchecked, not clean.
 - **Numbers locate, never clear.** Only shots clear a finding.

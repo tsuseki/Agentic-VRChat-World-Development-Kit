@@ -84,8 +84,9 @@ so no stops or corrections are needed.
 - C ends when every area has SHIP IT with nothing left on its plan.
 
 ### D · Finish: loops back to C
-- **D.1 Lighting**: draft bake → mood check against the boards → final bake → reflection probes
-  immediately.
+- **D.1 Lighting**: quick test bake → everything that follows a bake, on that quick bake → look at
+  every kind of surface and every unbaked area → fix and quick-bake again until everything looks
+  all right → draft reviews → normal bake → reflection probes immediately → the same look again.
 - **D.2 Performance**: measure, attribute, reversible fixes.
 - **D.3 Ship**: sweep the helpers, build and test → **the user uploads** (final sign-off).
 - **D.4 Retro**: lessons, and lock gaps → new information-gathering questions.

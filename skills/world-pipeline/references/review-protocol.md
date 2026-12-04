@@ -21,7 +21,7 @@ files. Modes and scores per stage:
 | C.1 Build-out (per pass) | `dressing-reviewer` on whatever the pass placed, in 3D (structures, shell finish, furniture, dressing), with style match to the area's picked concept image (same style, not a copy) and board match; decides lock gaps. Structure passes also get `layout-reviewer` for massing, circulation and reach | `Style N/10 · Build N/10` |
 | C.2 Interactions & playability | `dressing-reviewer` on the placed interaction objects, statically (colliders, UI form, doors and landings as placed), then `playtest-reviewer` on everything that runs, from its own play-mode walk; writes the user's `BUILD_AND_TEST.md` | `Style N/10 · Build N/10`; `Score` |
 | D.1 before the bake | `material-reviewer` M1: surfaces in the unbaked scene light | `Score` |
-| D.1 Lighting | `material-reviewer` M2 after bake + probe re-bake; `final-reviewer` DRAFT MOOD on the draft bake (mood vs the boards), then FINAL after M2. Draft rounds use QUICK bakes of at most 10 minutes (`bakery-light-baking` "Baking rules") | `Score` |
+| D.1 Lighting | On the QUICK bake that builder and orchestrator passed, once, before the normal bake: `final-reviewer` DRAFT (mood vs the boards, nothing broken or changed outside the bake's scope) and `material-reviewer` DRAFT (light response, Light Volume pass). After the normal bake + probe re-bake: `material-reviewer` M2, then `final-reviewer` FINAL. Workflow and QUICK rules: `bakery-light-baking` "Baking rules", "Bake loop" | `Score` |
 | D.2 Performance | `final-reviewer` PERF REGRESSION: what perf changes did to textures, the sky, merges, LODs and mirrors (same-camera before/after) | `Score` |
 | D.3 Upload gate | `playtest-reviewer` UPLOAD GATE: the runtime walk again on the state to upload, after final-reviewer's FINAL SHIP IT; updates `BUILD_AND_TEST.md` | `Score` |
 
@@ -44,8 +44,8 @@ files. Modes and scores per stage:
 - **Never** move, edit or delete scene objects, change materials or lights, save the scene, or
   enter play mode. If you change something by accident, say so at the top of the report.
 - **Play mode has two exceptions.** `playtest-reviewer` is the reviewer that enters play mode: it
-  walks the world in ClientSim and writes the user's Build and Test list. `material-reviewer` in M2
-  makes one single play-mode pass for Light Volumes. Both leave the editor out of play mode with
+  walks the world in ClientSim and writes the user's Build and Test list. `material-reviewer` in
+  DRAFT and M2 makes one single play-mode pass for Light Volumes. Both leave the editor out of play mode with
   the scene not dirty. No other reviewer enters play mode.
 - **Temporary measuring aids** are allowed when a method needs them, all created with
   `hideFlags = HideFlags.DontSave` and removed in the same session: `MeshCollider`s added to
@@ -433,9 +433,11 @@ reviewer writes; schema in `.omp/skills/pipeline-trial/SKILL.md` "Event log".
 The gate itself is in `.omp/AGENTS.md` "Visual acceptance gate"; this is how to run it.
 
 1. **Order:** pipeline skill "Gates around the build". Each gate judges only its own part and
-   routes the rest. `final-reviewer` judges mood on a draft bake (D.1) before the final bake, and
-   signs off only after the final bake and probe re-bake; realtime helper lights and unbaked scenes
-   are not final evidence.
+   routes the rest. At D.1 the order is the bake loop's (`bakery-light-baking` "Bake loop"): the
+   builder's QUICK evidence, your own look at every sheet of it, then `final-reviewer` DRAFT and
+   `material-reviewer` DRAFT on that QUICK, and only after both DRAFT OK the brief for the normal
+   bake. `final-reviewer` signs off only after the normal bake and probe re-bake; realtime helper
+   lights and unbaked scenes are not final evidence.
 2. **Brief** with everything under "Inputs" above: `WORLD.md` path/art direction, exact
    GameObjects/area, the commit, concerns, the builder's z-fight scan and PropGate output, the
    findings ledger path, the previous report on re-reviews; optionally a screenshot directory. Ask

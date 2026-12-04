@@ -94,7 +94,10 @@ Run them after save, close and reopen, so you check what will ship:
 
 ## 3. Post-bake visual check
 
-Nothing here replaces final-reviewer criterion F2; it is the builder's own evidence.
+Nothing here replaces final-reviewer criterion F2; it is the builder's own evidence. It covers
+allocation only and follows the normal bake. The look check of every surface kind after every
+bake, QUICK included (Light-Volume-lit props, pictures, reflections, areas that were not baked),
+is `bakery-light-baking` "Bake loop" step 4.
 1. **Lightmap-only render of each room:** Scene view *Baked Lightmap* draw mode, or an unlit material
    showing only the lightmap. Texture detail can't hide a torn chart there.
 2. **Near-reach shots** at ≤ 0.6 m and eye height, from the side a player sees, of:

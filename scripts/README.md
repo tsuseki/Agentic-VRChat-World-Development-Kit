@@ -102,6 +102,40 @@ Regenerates `.omp/knowledge/INDEX.md` from the note front matter and validates e
 `.omp/knowledge/notes/` (known `topic`, a `summary`, well-formed `sources`). Exits non-zero and
 lists the bad notes on failure. Run it after adding or editing a note.
 
+## bake_fingerprint.py
+
+```
+python .omp/scripts/bake_fingerprint.py snapshot <project> <out.json> [--root DIR ...] [--watch CATEGORY=GLOB ...]
+python .omp/scripts/bake_fingerprint.py compare <before.json> <after.json> [--scope GLOB ...] [--selected] [--atlas-tol 0.10]
+```
+
+What a lighting bake rewrote, from the files alone (no editor; read-only on the project). Part of
+the bake loop (`skills/bakery-light-baking/SKILL.md` "Bake loop"): one snapshot before the bake,
+one after every post-bake sequence. It locates; the look check decides.
+
+| Category | Default file-name patterns |
+|---|---|
+| `lightmap` | `*_final.hdr`, `*_final.exr`, `*_dir.tga`, `*_dir.png`, `*_L1[xyz].hdr`, `Lightmap-*_comp_*.exr`, `Lightmap-*_comp_*.png` |
+| `bakery_volume` | `*Bakery Volume - *.asset` |
+| `lv_atlas` | `LightVolumeAtlas*.asset` (its width × height × depth is read when the asset is text) |
+| `light_probes` | `*_probes.asset`, `LightingData.asset` |
+| `reflection_probe` | `ReflectionProbe-*.exr` |
+
+`--watch CATEGORY=GLOB` adds a pattern (custom reflection-probe names, another lightmapper's
+output); `--root DIR` (repeatable, relative to the project) limits the scan to the world's own
+folders, since asset packs ship demo scenes with lightmaps and probes of their own.
+
+| Flag (exit 1 on any) | Raised when |
+|---|---|
+| `LV_ATLAS_SIZE` | the atlas bytes or dimensions changed by more than `--atlas-tol` (10 %) |
+| `VOLUME_CHANGED` | `--selected`: a Bakery volume texture or the atlas changed |
+| `PROBES_CHANGED` | `--selected`: the light-probe asset changed |
+| `OUT_OF_SCOPE` | `--scope`: a lightmap file not matching the baked groups changed, appeared or vanished |
+| `LIGHTMAP_COUNT` | the number of lightmap files changed |
+| `REFLECTION_STALE` | a reflection-probe file is older than the newest lightmap |
+| `NO_CHANGE` | no lightmap file changed between the snapshots |
+| `NO_FILES` | a category has no files: add `--watch` |
+
 ## findings.py
 
 ```

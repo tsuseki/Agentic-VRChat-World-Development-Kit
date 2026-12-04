@@ -137,6 +137,7 @@ The change and your words go into that world's `WORLD.md`, and then `WORLD.md` w
 | No realtime or Mixed lights | Lighting is fully baked, outdoors too. The sun stays in the scene as a Baked light |
 | Lightmapper | Bakery if licensed, else GLIM (free), else Unity Progressive GPU |
 | VRC Light Volumes in every world | Volumes cover every playable area. They light everything that is not lightmapped: pickups, moving parts, plushies |
+| Light Volumes follow the geometry | When a room, wall or island is moved, resized or added, its volumes are re-fitted and re-baked with it |
 | Light probes are a fallback only | For legacy avatars and for pixels outside every volume |
 | Nothing that does not move goes unlightmapped | Every static opaque object is lightmapped, however small |
 | Every interior space has its own light source | Sky and bounce alone leave enclosed spaces black. Corridor fixtures sit about 6 to 8 m apart |

@@ -192,8 +192,8 @@ report.
 <!-- ===================== D · Finish ===================== -->
 
 ## Lighting (D.1)
-| Area | material-reviewer M1 | Draft bake mood vs boards | Final bake | Light Volumes baked | Probes rebaked | material-reviewer M2 | final-reviewer |
-|---|---|---|---|---|---|---|---|
+| Area | material-reviewer M1 | Light Volumes fitted, coverage check | QUICK bake: look check passed (builder sheets, orchestrator looked) | DRAFT: final-reviewer, material-reviewer | Normal bake | Probes rebaked | Look check after the normal bake | material-reviewer M2 | final-reviewer |
+|---|---|---|---|---|---|---|---|---|---|
 
 ## Approved levels (never raise without asking)
 - e.g. lounge lamp intensity 0.35 approved YYYY-MM-DD

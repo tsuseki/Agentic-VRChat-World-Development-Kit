@@ -148,17 +148,24 @@ object: `python .omp/scripts/steer.py --project <project> find --like "<words>"`
   parts, dynamic props and the static exceptions get an LV-compatible shader (a `<name>_LV.mat`
   copy of their material, never Standard). Light probes are only a simple coarse grid for legacy
   avatars and outside the volumes; don't tune them for world objects.
+- **Moving geometry moves its lighting.** Whenever you move, resize, cut or add a room, wall,
+  shell part or teleport island, in the same pass: re-fit the Light Volumes that light it to the
+  new geometry (a new room gets one, a removed room loses its volume), re-seat its reflection
+  probes and fallback probe grid, and run the Light Volume coverage check before any bake
+  (`bakery-light-baking` "Light Volumes follow the geometry"). Report the area as needing a full
+  Render: its Light-Volume-lit props are unbaked until then.
 - **Baking prep** (C.1 placement and D.1 before every bake): set each renderer's reception
   (lightmap, Light-Volume-lit, dynamic on an LV shader), Scale In Lightmap and group, and run the
-  pre-bake UV2 audit; after the bake run the binding and near-reach checks
-  (`.omp/skills/lightmap-allocation/SKILL.md`).
+  pre-bake UV2 audit; after every bake run the binding checks, after the normal bake also the
+  near-reach checks (`.omp/skills/lightmap-allocation/SKILL.md`).
 - **Teleport islands:** separate private rooms sit ≥ 200 m apart **and** inside the `clip-planes`
   §3 radii (cuddle zones |coord| < 256 m, occupied space < 512 m); design rule: world-architect
   "Separate rooms: teleport islands".
   - Building-side door: a clickable UdonSharp teleport on the leaf; the wall behind stays solid,
     with no opening, room or shell behind it.
-  - Offsite room: fully built floor, walls, window, lights and probes; clear of city backdrop
-    boxes and terrace sightlines.
+  - Offsite room: fully built floor, walls, window, lights, its own Light Volume and probes; clear
+    of city backdrop boxes and terrace sightlines. An island that is moved takes its volume, probes
+    and lights with it.
   - Return door: teleports to a clear corridor landing beside the original door.
   - Every destination has a floor collider and a prop-free landing; verify both directions with
     downward raycasts after any move.
@@ -269,14 +276,24 @@ Applies to C.2 and any UI you build.
 
 ## Lighting (D.1)
 
-- **Bakes:** every test, mood and fix-loop bake is a QUICK bake capped at 10 minutes; cancel one
-  that runs past it, shrink the scope and relaunch. Re-bakes are fine. The slow, clean bake is only
-  for the final the user asks for (`bakery-light-baking` "Baking rules").
-- **Flow:** lay out VRC Light Volumes over every playable area (overlapping neighbours, ≤ 32
-  active) and a simple coarse light-probe grid → check volume coverage at feet, eye and head over
-  every reachable ground cell (again after adding any structure) → draft bake → final-reviewer's
-  mood check against the lighting board → final bake (the full render bakes the volumes) →
-  reflection probes immediately (box-projected under closed canopy).
+- **One workflow:** `bakery-light-baking` "Baking rules" and "Bake loop". You follow its steps in
+  order and skip none: baseline frames and file snapshot → QUICK bake (10 minutes at most; cancel
+  one that runs past it, shrink the scope and relaunch) → the whole post-bake sequence on the
+  QUICK result → the look check of every surface kind in every baked area and of every area you
+  did not bake, as same-camera pairs → fix and re-QUICK until everything looks all right → the
+  normal bake → post-bake sequence and the same look check again.
+- **Never launch the normal bake on your own verdict.** It needs your QUICK evidence, the
+  orchestrator's own look, DRAFT OK from final-reviewer and material-reviewer on that QUICK's
+  commit, and the user's request for the final lighting, all named in your brief. Without them
+  return the QUICK evidence and stop. A lightmap free of black patches and leaks is not a passed
+  QUICK.
+- **Before the first bake:** lay out VRC Light Volumes over every playable area (overlapping
+  neighbours, ≤ 32 active, each cropped to its room) and a simple coarse light-probe grid; check
+  volume coverage at feet, eye and head over every reachable ground cell and that every
+  Light-Volume-lit renderer lies inside a volume of its own area, again after adding or moving
+  any structure. A full Render bakes the volumes.
+- **Partial bakes** (selected groups, one area, one island): prove the rest unchanged and look at
+  it ("Bake loop", "Partial bakes").
 - **Levels:** light to the boards' lighting character and the archetypes' light rows; never raise
   a level the user approved.
 - **Launch** each Bakery render by `bakery-light-baking` "Scripted bakes": exactly one queued
@@ -291,7 +308,8 @@ Applies to C.2 and any UI you build.
 
 A D.1, D.2 or D.3 finding that needs a build change, or a user change request, comes to you as a C
 pass plan for the affected area. Fix it under the C rules, then report which D steps it invalidates
-(rebake the area, rebake the probes, re-measure, rerun the final review).
+(re-fit and rebake the Light Volumes when geometry moved, rebake the area by the bake loop, rebake
+the probes, re-measure, rerun the DRAFT and final reviews).
 
 ## Before you return
 
@@ -332,7 +350,10 @@ pass plan for the affected area. Fix it under the C rules, then report which D s
    ladder, toggle, pickup, water body, video and sound source) and attach the underwater job logs
    and Subtle/Strong sheet. playtest-reviewer walks it all itself; your logs are not its evidence.
 6. **D.1 only:** the newest lightmap file timestamp, every reflection-probe texture timestamp
-   (probes must be newer) and the post-bake verify numbers.
+   (probes must be newer), the post-bake verify numbers, and for every bake the QUICK evidence
+   list of `bakery-light-baking` "Bake loop": pose list, pair sheets per area, the outside-scope
+   sheet, the play-mode sheet, the look table, the `bake_fingerprint.py compare` output and the
+   Light Volume audit numbers.
 7. **Clean up:** delete the one-shot scripts of this pass (Done rule 4), save the scene, commit.
 
 ## Report
@@ -344,6 +365,8 @@ pass plan for the affected area. Fix it under the C rules, then report which D s
 - the scripts deleted; the findings cases you worked on (id, what changed);
 - C.1: the furniture record (plan JSON `furniture` entries and prop schedule rows written this
   pass) and the door-zone, spacing and LOD-ghost check output;
+- D.1: per bake its kind (QUICK or normal), scope and wall time, the evidence of item 6, every
+  kind you did not look at by name, and whether the bake loop allows the normal bake yet;
 - unfinished work for the next pass plan, open issues and lock gaps;
 - suggested reviewer shot positions (player-reachable).
 

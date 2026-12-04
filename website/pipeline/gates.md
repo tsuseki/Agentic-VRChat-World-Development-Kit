@@ -229,12 +229,12 @@ The gate runs twice: after the interactions pass, and again as the upload gate o
 
 <span class="gate surface">Surface gate · material-reviewer</span>
 
-Every surface, in the scene's own light. Twice.
+Every surface, in the scene's own light. Before the bake, on the quick bake, and after the normal bake.
 { .lead }
 
 ```mermaid
 flowchart LR
-  p["Placement gate<br/>SHIP IT"]:::placement --> m1["<b>M1</b><br/>before the bake"]:::surface --> bake["Bake +<br/>reflection probes"] --> m2["<b>M2</b><br/>after the bake"]:::surface --> f["Final gate"]:::final
+  p["Placement gate<br/>SHIP IT"]:::placement --> m1["<b>M1</b><br/>before the bake"]:::surface --> quick["Quick bake,<br/>checked end to end"] --> draft["<b>DRAFT</b><br/>on the quick bake"]:::surface --> bake["Normal bake +<br/>reflection probes"] --> m2["<b>M2</b><br/>after the bake"]:::surface --> f["Final gate"]:::final
   m2 -. "a late material fix:<br/>bake, probes and M2 again" .-> bake
   classDef placement stroke:#d9730d,stroke-width:2px
   classDef surface stroke:#d02d7c,stroke-width:2px
@@ -244,7 +244,8 @@ flowchart LR
 | Round | Catches |
 |---|---|
 | **M1**, before the bake | wrong shader, glowing props, low texel density, mirrored images. Cheap to fix before a bake. |
-| **M2**, after the bake and the probes | rim highlights, glass, surfaces that read unlit, a mismatch between lightmapped and Light-Volume-lit objects |
+| **DRAFT**, on the quick bake that passed its look check | props lit by Light Volumes that come out white, black or unlike their neighbours; pictures gone dark or blocky |
+| **M2**, after the normal bake and the probes | rim highlights, glass, surfaces that read unlit, a mismatch between lightmapped and Light-Volume-lit objects |
 
 A bake stores the lighting in textures. Reflection probes store what shiny surfaces reflect.
 

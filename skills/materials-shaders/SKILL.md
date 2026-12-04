@@ -23,7 +23,8 @@ Who applies and who reviews (`.omp/skills/world-pipeline/SKILL.md`):
 | C.1 Build-out | the builder | §1–§2 on shell finish, placed furniture and dressing, then §4 |
 | C.1, C.2 | `dressing-reviewer` | only whether the right material is on it per the board |
 | After the dressing SHIP IT, before the bake | `material-reviewer` M1 | shader, culling, emission, texel density, tiling, mirrored images, values per class |
-| After the bake and probe re-bake, before `final-reviewer` | `material-reviewer` M2 | light response, metals, glass, lamp fixtures, lightmapped against Light-Volume-lit neighbours, water |
+| On the QUICK bake that passed its look check, before the normal bake | `material-reviewer` DRAFT | Light-Volume-lit props against lightmapped neighbours, pictures and screens, surfaces reading unlit or self-lit |
+| After the normal bake and probe re-bake, before `final-reviewer` | `material-reviewer` M2 | light response, metals, glass, lamp fixtures, lightmapped against Light-Volume-lit neighbours, water |
 | D.2 texture-memory changes | `final-reviewer` PERF REGRESSION | reductions per texture-decisions.md, with §4 pairs |
 
 A material, shader or texture changed after a `material-reviewer` SHIP IT is unreviewed again. A
