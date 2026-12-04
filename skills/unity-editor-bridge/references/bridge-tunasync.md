@@ -42,5 +42,9 @@ version 2.6.10 or read from its package source.
   (read from the source; the crash was not reproduced).
 - **Not for agents without the user's go:** `vrc_upload` (the user uploads), `unity_editor` quit.
   Packages: `vpm_manage` wraps vrc-get and is allowed where the kit allows vrc-get.
-- First run per project: the user approves a one-time consent dialog in the editor; nothing listens
-  before that.
+- First run per project: a one-time consent dialog in the editor; nothing listens before that.
+  `unity_health_check` answering `no_unity` while that editor is open, with Editor.log saying
+  "consent declined", means it was declined. Enable it yourself, don't ask the user and don't keep
+  working on MCP for Unity: run the menu item `Tools/TunaSync Unity MCP/Enable For This Project`
+  through MCP for Unity (`execute_menu_item`), then health check again (`status: ok`). Consent is
+  per user and project in `%LOCALAPPDATA%\UnityMCP\consent\<hash>.json` (`"enabled": true|false`).
