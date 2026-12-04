@@ -62,6 +62,19 @@ as much"; a transcription job held 88 % of VRAM at 33 % utilization).
    being killed, breaking the cap; the point-chain version baked in 3 min 46 s.)
 3. **Re-bakes are allowed** as often as the work needs, each one QUICK. Run reflection probes after
    every bake. Noise and blotches are expected and are never a finding at this quality.
+   **A QUICK bake is a look check of everything, not of the lightmaps alone** (user, 2026-12-04:
+   "you're supposed to check if everything looks all right after a quick bake"; a house QUICK was
+   passed on "no black, no leaks" while Light-Volume props came out full-bright white and the
+   picture canvases dark, found by the user after the slow bake). Before the slow bake starts,
+   run the whole post-bake chain on the QUICK result (LV atlas pack, light-probe repair,
+   reflection probes) and look, from eye height, with no capture light, at same-camera pairs
+   against the last accepted bake, at one of EACH kind of surface in every baked area:
+   lightmapped shell and furniture, Light-Volume-lit props (small props, pickups, fumos, fruit),
+   picture canvases and screens, emissive lamps and SSS shades, glass and mirrors, plants, plus
+   one spot in every area that was NOT baked (islands). Anything that differs from the accepted
+   bake and is not the change being baked is a failure of the QUICK: fix it and re-QUICK. The
+   slow bake runs only on a QUICK that passed this list; the orchestrator looks at the sheets
+   too and names what he checked and what he did not.
 4. **The slow, clean bake** (final quality, any length) runs only when the user explicitly asks for
    the final lighting.
 

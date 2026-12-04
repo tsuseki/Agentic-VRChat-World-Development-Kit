@@ -12,6 +12,8 @@ Busy when ANY of:
      GLIM or anything else heavy). Idle editors sit around 10-25 %.
   4. GPU memory use >= 50 % of the card at any sample: another job (transcription, ML, a game)
      holds VRAM even at low utilization, and a bake would fight it for memory.
+  5. the VRChat client is running (VRChat.exe): the user is in VR or a multi-client test runs;
+     it can sit under both GPU thresholds and still stutter badly during a bake.
 """
 import argparse, json, os, subprocess, sys, tempfile, time
 
@@ -21,6 +23,7 @@ UTIL_BUSY = 60
 SAMPLE_S = 10
 MEM_BUSY = 50  # % of total VRAM in use
 BAKE_PROCS = ("ftrace", "lmrebake", "denoiser", "oidn", "optix")
+GAME_PROCS = ("vrchat",)
 
 
 def lock_state():
@@ -38,13 +41,13 @@ def lock_state():
     return d
 
 
-def bake_processes():
+def running(prefixes):
     try:
         out = subprocess.run(["tasklist", "/fo", "csv", "/nh"], capture_output=True, text=True).stdout
     except Exception:
         return []
     names = {line.split('","')[0].strip('"') for line in out.splitlines() if line}
-    return sorted(n for n in names if n.lower().startswith(BAKE_PROCS))
+    return sorted(n for n in names if n.lower().startswith(prefixes))
 
 
 def gpu_sample():
@@ -68,9 +71,12 @@ def check():
     lk = lock_state()
     if lk:
         reasons.append(f"lock held by {lk.get('owner', '?')} for {lk['age_min']} min ({LOCK})")
-    procs = bake_processes()
+    procs = running(BAKE_PROCS)
     if procs:
         reasons.append("bake processes running: " + ", ".join(procs))
+    games = running(GAME_PROCS)
+    if games:
+        reasons.append("VRChat is running: " + ", ".join(games))
     s = gpu_sample()
     if s is None:
         reasons.append("nvidia-smi unavailable: cannot prove the GPU is free")
