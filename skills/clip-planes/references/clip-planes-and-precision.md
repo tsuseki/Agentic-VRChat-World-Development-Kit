@@ -416,6 +416,12 @@ content doesn't move at all. Required depicted distance: **D_min = r / θ_max** 
 - Mirrors set to "From Reference Camera" show the skybox. Mirrors render **without
   Unity fog state** [in-house] (fog note). So real distant geometry with Unity fog shows unfogged in mirrors,
   while fog baked into the skybox stays correct. That is an argument for baking [INFERENCE].
+- **Mirrors do not honour the far clip off-axis.** The oblique near plane on the mirror surface destroys
+  the mirror camera's far plane once the mirror is about 2 degrees off perpendicular to the view: it then
+  draws objects and players at any distance (measured to 1200 m at far 50 m), also with Show World off, while
+  a head-on test looks correct. Any design that hides rooms or islands by distance needs
+  `.omp/templates/mirror-far-clip/` (a mirror-only depth sheet at the far distance) and a tilted-mirror test
+  with two clients [in-house].
 - The photo camera has its own near/far through `VRCCameraSettings.PhotoCamera`. The
   skybox overpaint in §2.5 applies to any skybox-clearing camera whose depth is reversed float, which includes
   mirrors and photos [INFERENCE].

@@ -11,8 +11,9 @@ the personal mirror's "Show World" toggle (Settings > Mirrors) renders players o
 geometry vanishes from it and the far players stay.
 
 **Measured (two local Build & Test desktop clients, players-only and world-on mirrors).**
-- The desktop personal mirror follows the screen camera's far clip: far 4 m hid a player 6 m away
-  and kept one 3 m away. A Player-layer cull distance on the screen camera changed nothing.
+- Looking straight at it, the desktop personal mirror follows the screen camera's far clip: far 4 m
+  hid a player 6 m away and kept one 3 m away. (Later finding: only head-on; a few degrees off the
+  mirror normal the far plane is lost, on desktop and in VR. See the Related note.) A Player-layer cull distance on the screen camera changed nothing.
   At far 150 m a player ~330 m away was not drawn in the mirror; at far 400 m it was.
 - The sighting itself happened in VR with far 150 m and was **not** reproduced on desktop.
   [Unverified] VR mirror rendering may not honour the far clip; treat the far clip alone as
@@ -44,3 +45,7 @@ In VR the owner checks once, since VR menus need controllers.
 **Pitfalls.** A plain black wall is visible as a black patch in every players-only mirror facing it,
 and in world-on mirrors that draw beyond the far clip. The skybox lookup must match the sky shader
 exactly or the patch shows an edge.
+
+**Related.** `mirror-oblique-projection-loses-far-clip-depth-sheet-fix.md`: the cause, and an
+invisible mirror-only depth sheet that replaces the sky-wall (nothing shows in players-only mirrors).
+Prefer it; keep the sky-wall only where the stencil-based sheet cannot be used.

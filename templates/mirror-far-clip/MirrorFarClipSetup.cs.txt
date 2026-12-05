@@ -1,0 +1,78 @@
+using UnityEditor;
+using UnityEditor.SceneManagement;
+using UnityEngine;
+
+/// Editor only. Menu AWDK > Mirror Far Clip > Add To Scene creates the "MirrorFarClip" object at the
+/// scene root with its mesh and four materials next to the shader's folder. Run again to rebuild.
+public static class MirrorFarClipSetup
+{
+    /// One quad with huge bounds and the four MirrorFarClip stages, on the Player layer so that
+    /// players-only mirrors draw it too.
+    [MenuItem("AWDK/Mirror Far Clip/Add To Scene")]
+    static void AddToScene()
+    {
+        var old = GameObject.Find("MirrorFarClip");
+        if (old != null) Object.DestroyImmediate(old);
+        string shader = AssetDatabase.GetAssetPath(Shader.Find("AWDK/MirrorFarClip"));
+        var g = Create(null, System.IO.Path.GetDirectoryName(System.IO.Path.GetDirectoryName(shader)).Replace('\\', '/'));
+        EditorSceneManager.MarkSceneDirty(g.scene);
+        Selection.activeGameObject = g;
+    }
+
+    public static GameObject Create(Transform parent, string dir)
+    {
+        string meshPath = dir + "/Meshes/MirrorFarClipQuad.asset";
+        var mesh = AssetDatabase.LoadAssetAtPath<Mesh>(meshPath);
+        if (mesh == null)
+        {
+            System.IO.Directory.CreateDirectory(dir + "/Meshes");
+            mesh = new Mesh { name = "MirrorFarClipQuad" };
+            AssetDatabase.CreateAsset(mesh, meshPath);
+        }
+        mesh.Clear();
+        mesh.vertices = new[] { new Vector3(-1f, -1f, 0f), new Vector3(1f, -1f, 0f), new Vector3(1f, 1f, 0f), new Vector3(-1f, 1f, 0f) };
+        mesh.triangles = new[] { 0, 2, 1, 0, 3, 2 };
+        mesh.bounds = new Bounds(Vector3.zero, Vector3.one * 40000f);   // never frustum-culled
+        EditorUtility.SetDirty(mesh);
+
+        // Mark at 2499 and Open at 2500: both after ordinary opaque (2000) and cutout (2450) queues,
+        // before the skybox. An opaque material with queue 2499-2500 in front of the plane would be
+        // drawn over by the sky; none is known on avatars.
+        var mats = new Material[4];
+        int[] queue = { 900, 2499, 2500, 2501 };
+        string[] names = { "MirrorFarClip_0_Mask", "MirrorFarClip_1_Mark", "MirrorFarClip_2_Open", "MirrorFarClip_3_MaskAgain" };
+        var Cmp = new System.Func<UnityEngine.Rendering.CompareFunction, float>(c => (float)c);
+        System.IO.Directory.CreateDirectory(dir + "/Materials");
+        for (int i = 0; i < 4; i++)
+        {
+            string p = dir + "/Materials/" + names[i] + ".mat";
+            var m = AssetDatabase.LoadAssetAtPath<Material>(p);
+            if (m == null) { m = new Material(Shader.Find("AWDK/MirrorFarClip")); AssetDatabase.CreateAsset(m, p); }
+            m.shader = Shader.Find("AWDK/MirrorFarClip");
+            bool mark = i == 1, open = i == 2;
+            m.SetFloat("_Open", open ? 1f : 0f);
+            if (open) m.EnableKeyword("_OPEN"); else m.DisableKeyword("_OPEN");
+            m.SetFloat("_ZTest", Cmp(mark ? UnityEngine.Rendering.CompareFunction.Equal : open ? UnityEngine.Rendering.CompareFunction.Always : UnityEngine.Rendering.CompareFunction.LessEqual));
+            m.SetFloat("_ZWrite", mark ? 0f : 1f);
+            m.SetFloat("_StencilComp", Cmp(open ? UnityEngine.Rendering.CompareFunction.Equal : UnityEngine.Rendering.CompareFunction.Always));
+            m.SetFloat("_StencilPass", (float)(mark ? UnityEngine.Rendering.StencilOp.Replace : open ? UnityEngine.Rendering.StencilOp.Zero : UnityEngine.Rendering.StencilOp.Keep));
+            m.SetFloat("_StencilRef", 64f);
+            m.SetFloat("_StencilMask", 64f);
+            m.renderQueue = queue[i];
+            EditorUtility.SetDirty(m);
+            mats[i] = m;
+        }
+        var g = new GameObject("MirrorFarClip");
+        g.transform.SetParent(parent, false);
+        g.layer = 9;
+        g.AddComponent<MeshFilter>().sharedMesh = mesh;
+        var r = g.AddComponent<MeshRenderer>();
+        r.sharedMaterials = mats;
+        r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+        r.receiveShadows = false;
+        r.lightProbeUsage = UnityEngine.Rendering.LightProbeUsage.Off;
+        r.reflectionProbeUsage = UnityEngine.Rendering.ReflectionProbeUsage.Off;
+        r.allowOcclusionWhenDynamic = false;
+        return g;
+    }
+}

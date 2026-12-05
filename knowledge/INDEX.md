@@ -12,7 +12,7 @@ One lesson per file in `notes/`. Each has front matter (`title`, `topic`, `tags`
 - [placement-layout-design](#placement-layout-design) (52)
 - [colliders-physics](#colliders-physics) (13)
 - [udonsharp-networking](#udonsharp-networking) (13)
-- [vrchat-sdk-upload-components](#vrchat-sdk-upload-components) (5)
+- [vrchat-sdk-upload-components](#vrchat-sdk-upload-components) (6)
 - [performance](#performance) (30)
 - [unity-editor-scripting-mcp](#unity-editor-scripting-mcp) (34)
 - [agent-workflow-verification](#agent-workflow-verification) (48)
@@ -342,6 +342,7 @@ One lesson per file in `notes/`. Each has front matter (`title`, `topic`, `tags`
 
 - [Edit-mode preview state that writes serialized fields gets uploaded with the world](notes/editor-preview-state-ships-on-upload.md) — The VRChat SDK saves the open scene during Build & Publish, so any edit-mode preview that mutates serialized fields ships as the world default if left applied.
 - [EditorOnly-tagged objects become null entries in wired arrays at runtime](notes/editoronly-objects-are-null-at-runtime.md) — ClientSim and the VRChat build strip EditorOnly-tagged GameObjects, so arrays wired to them in the inspector read null in play mode and in the shipped world.
+- [Mirrors lose the far clip when viewed off-axis; a mirror-only depth sheet at the far distance restores it](notes/mirror-oblique-projection-loses-far-clip-depth-sheet-fix.md) — A VRChat mirror camera's oblique near plane destroys its far plane a few degrees off the mirror normal, so mirrors show players at any distance; a depth-only sheet at _ProjectionParams.z drawn only in mirror cameras, with a stencil step that re-opens the sky, puts the far clip back without anything visible.
 - [Players-only personal mirrors still draw world objects on the Player layer; hide areas with a sky-wall](notes/personal-mirror-players-only-still-draws-player-layer.md) — The VRChat personal mirror with "Show World" off still renders world geometry on layer 9 (Player), so a skybox-painted, depth-writing wall on that layer, placed beyond the far clip of every normal view, hides distant players from players-only mirrors without being visible anywhere else.
 - [SaccFlightAndVehicles: folder-copy install, finding ground vehicles, and seating by wheel anchors](notes/saccflight-ground-vehicles-install-and-seating.md) — Sacc vehicles install by folder copy; their root pivot is not at the wheels and the body is skinned, so seat them from SaccWheel anchors, and each already has a hidden respawn trigger.
 - [VRChat camera clip planes and the fog math for hiding a far-plane cut](notes/vrchat-camera-clip-planes-and-far-cut-fog-math.md) — VRCCameraSettings clamps runtime near clip to 0.001–0.05; PC depth is float32 reversed-Z so near costs no precision, but the skybox paints over geometry beyond f_eff ≈ n·f/(n + 5.3e-7·(f−n)); ExpSq fog must hide the cut at that effective far.

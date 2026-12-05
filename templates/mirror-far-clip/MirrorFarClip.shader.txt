@@ -1,0 +1,90 @@
+// Restores the far clip plane inside mirrors.
+//
+// A mirror camera renders with an oblique near plane on the mirror surface. That projection has no
+// usable far plane once the mirror is a few degrees off perpendicular to the view, so the mirror
+// draws everything, however far (players in other rooms included). The camera's far clip VALUE is
+// still correct (_ProjectionParams.z), so this shader puts an invisible depth-only plane at exactly
+// that distance in front of the mirror camera: whatever lies beyond fails the depth test.
+//
+// One quad mesh with huge bounds and four materials of this shader (MirrorFarClipSetup, menu AWDK > Mirror Far Clip):
+//   0 Mask       queue  900  depth-only plane at the far distance: hides opaque things beyond
+//   1 Mark       queue 2500  where the plane is still the front-most surface, set a stencil bit
+//   2 Open       queue 2500  on marked pixels, push depth to the far end and clear the bit, so the
+//                            skybox (drawn next) fills them as usual
+//   3 MaskAgain  queue 2501  the plane again: transparent things beyond stay hidden
+// Draws nothing in ordinary cameras (_VRChatMirrorMode == 0): their far plane already works.
+Shader "AWDK/MirrorFarClip"
+{
+    Properties
+    {
+        [Toggle(_OPEN)] _Open ("Open stage (writes far depth)", Float) = 0
+        [Enum(UnityEngine.Rendering.CompareFunction)] _ZTest ("ZTest", Float) = 4
+        [Enum(Off,0,On,1)] _ZWrite ("ZWrite", Float) = 1
+        [Enum(UnityEngine.Rendering.CompareFunction)] _StencilComp ("Stencil Comp", Float) = 8
+        [Enum(UnityEngine.Rendering.StencilOp)] _StencilPass ("Stencil Pass", Float) = 0
+        _StencilRef ("Stencil Ref", Float) = 64
+        _StencilMask ("Stencil Read/Write Mask", Float) = 64
+        _Scale ("Far distance scale", Range(0.5, 1)) = 0.999
+        [Toggle] _AllCameras ("Debug: also in ordinary cameras", Float) = 0
+    }
+    SubShader
+    {
+        Tags { "RenderType" = "Opaque" "DisableBatching" = "True" "IgnoreProjector" = "True" }
+        Pass
+        {
+            ZWrite [_ZWrite]
+            ZTest [_ZTest]
+            Cull Off
+            ColorMask 0
+            Stencil
+            {
+                Ref [_StencilRef]
+                ReadMask [_StencilMask]
+                WriteMask [_StencilMask]
+                Comp [_StencilComp]
+                Pass [_StencilPass]
+            }
+            CGPROGRAM
+            #pragma vertex vert
+            #pragma fragment frag
+            #pragma multi_compile_instancing
+            #pragma shader_feature_local _OPEN
+            #include "UnityCG.cginc"
+
+            float _Scale, _AllCameras;
+            float _VRChatMirrorMode;
+
+            struct appdata { float4 vertex : POSITION; UNITY_VERTEX_INPUT_INSTANCE_ID };
+            struct v2f { float4 pos : SV_POSITION; UNITY_VERTEX_OUTPUT_STEREO };
+
+            v2f vert(appdata v)
+            {
+                v2f o;
+                UNITY_SETUP_INSTANCE_ID(v);
+                UNITY_INITIALIZE_OUTPUT(v2f, o);
+                UNITY_INITIALIZE_VERTEX_OUTPUT_STEREO(o);
+                float far = _ProjectionParams.z * _Scale;
+                // a plane perpendicular to the camera axis at the far distance, 40x the far distance wide
+                float3 viewPos = float3(v.vertex.xy * 40.0 * far, -far);
+                o.pos = mul(UNITY_MATRIX_P, float4(viewPos, 1.0));
+                if (_VRChatMirrorMode < 0.5 && _AllCameras < 0.5) o.pos = float4(0, 0, 0, 0);
+                return o;
+            }
+
+            #if defined(_OPEN)
+            fixed4 frag(v2f i, out float depth : SV_Depth) : SV_Target
+            {
+                #if defined(UNITY_REVERSED_Z)
+                    depth = 0.0;
+                #else
+                    depth = 1.0;
+                #endif
+                return 0;
+            }
+            #else
+            fixed4 frag(v2f i) : SV_Target { return 0; }
+            #endif
+            ENDCG
+        }
+    }
+}

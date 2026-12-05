@@ -80,6 +80,7 @@ exit code 4 means ask the user to approve the spend.
 | Concept (shell-layout blockouts + concept art, style rounds), floor plans, greybox | agent `world-architect`, `layout-reviewer`; [`.omp/skills/spatial-design/SKILL.md`](skills/spatial-design/SKILL.md) (guide, research, case studies) |
 | Scale, reference eye height, dimensions | spatial-design guide ([spatial-design.md](skills/spatial-design/references/spatial-design.md)) §5.9, §5.11 |
 | Clip planes, fog vs far clip, float precision, world extent, teleport-island placement, distant scenery/skybox backdrops, z-fight separation | [`.omp/skills/clip-planes/SKILL.md`](skills/clip-planes/SKILL.md) |
+| Mirrors (personal mirror included) showing players or objects beyond the far clip; hiding rooms by distance | kit `.omp/templates/mirror-far-clip/` (README: cause, install, two-client tilted-mirror test) |
 | Separate rooms as teleport islands | agent `world-architect` "Separate rooms: teleport islands" (design); `world-builder` "Unity rules" (doors, landings) |
 | Build a teleport island (private or hidden room, VIP area, separate floor) in its own Unity project in parallel to the main world, then merge it | [`.omp/skills/world-pipeline/references/island-projects.md`](skills/world-pipeline/references/island-projects.md) |
 | Execute a build stage (Build-out, interactions, lighting); collision fitting, lie-down colliders, geometry standard, in-world UI ("show, don't tell"), underwater effect on enterable water | agent `world-builder`; kit `.omp/templates/underwater/` |
