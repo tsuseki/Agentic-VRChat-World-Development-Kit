@@ -2,6 +2,18 @@
 
 Semantic versioning, one git tag `vX.Y.Z` per release; the current version is in `VERSION`.
 
+## 0.10.0 — 2026-12-05
+
+- **Mirrors ignore the far clip when viewed off-axis; new template `templates/mirror-far-clip/`.**
+  A mirror camera's oblique near plane removes its far plane a few degrees off the mirror normal,
+  so personal mirrors and `VRC_MirrorReflection` draw players and objects at any distance, also
+  with Show World off. The template (one shader, one editor setup script, readme) adds a
+  mirror-only depth sheet at the camera's far distance. Checked in the desktop client and in VR
+  in the personal mirror; Android untested.
+- clip-planes and world-SDK lessons: a world that hides something by distance installs the
+  template and tests mirrors tilted, never head-on. Knowledge note with the measurements, the
+  cause, the client-side one-line fix and its limits; routing row in `AGENTS.md`.
+
 ## 0.9.1 — 2026-12-05
 
 - clip-planes: three-zone summary of the far-clip rule: show within `far`, keep nothing that
