@@ -53,8 +53,6 @@ Show World modes.
 - Checked on desktop and, by a world owner, in VR in the personal mirror. Android untested.
 - Stencil bit 64 is taken inside mirror cameras; a shader using the same bit can show through or be
   cut in mirrors.
-- A shared `.unitypackage` carries its readme inside the package, next to the prefab; a readme
-  beside the package is lost when the package is passed on.
 
 **Related.** `personal-mirror-players-only-still-draws-player-layer.md` (the older sky-wall
 workaround, which shows as a patch in players-only mirrors; this replaces it).

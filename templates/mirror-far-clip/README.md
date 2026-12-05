@@ -63,12 +63,6 @@ moves.
   and in VR in the personal mirror by a world owner. Not checked: Quest/Android, a far clip changed
   while a mirror is open.
 
-## Sharing it outside the kit
-
-For people without the kit, export a `.unitypackage` of the prefab, shader, mesh and four materials and
-put a plain-text readme INSIDE the package next to the prefab: a readme that only sits beside the
-package is lost as soon as the package is passed on.
-
 ## Verify in a world
 
 Two Build & Test clients: observer with the personal mirror open and turned a few degrees, subject
