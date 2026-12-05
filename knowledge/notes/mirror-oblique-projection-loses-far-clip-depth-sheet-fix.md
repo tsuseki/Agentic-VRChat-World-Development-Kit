@@ -21,9 +21,16 @@ looking straight at the mirror it stops at the far clip.
 **Cause.** The mirror camera's projection comes from `Camera.CalculateObliqueMatrix`, which rewrites
 the projection's depth row so the near plane lies on the mirror. The far plane is defined by the same
 row and becomes a leftover plane through the line where the mirror plane meets the camera's z = 0
-plane. Parallel mirror: it stays at far. Tilted by about 2 degrees or more: it leaves the frustum,
-for rendering and for culling. Layer cull distances on the mirror camera do not help (tested).
-Udon cannot reach mirror cameras.
+plane. Parallel mirror: it stays at far. Computed for far 50 m and a mirror 2.5 m ahead: turned
+sideways 1 degree it cuts at 78 m straight ahead, from about 2 degrees never; tilted up or down it
+moves out more slowly (63 m at 1 degree, 127 m at 3). Rendering and culling both use it. Layer cull
+distances on the mirror camera do not help (tested). Udon cannot reach mirror cameras.
+
+**Client-side fix (only VRChat can apply it).** One line added after the oblique projection and the
+reflected view matrix are assigned, before `Render()`: `mirrorCam.cullingMatrix = eyeProjection *
+mirrorCam.worldToCameraMatrix;` (`eyeProjection` = the projection before the oblique step). It culls
+whole objects, so one that straddles the far clip is still drawn in full. Tested on the SDK mirror in
+the editor with one camera (cut at 45 m in every pose); not tested in the client or in VR.
 
 **Fix / rule.** Install `.omp/templates/mirror-far-clip/` (one object on the Player layer, four
 materials of one shader): a depth-only sheet placed in the vertex shader at view depth
@@ -44,6 +51,10 @@ Show World modes.
 - Clients can only shorten the clip planes a world sets (reported by a world owner, not measured);
   the sheet follows the value the mirror camera actually has.
 - Checked on desktop and, by a world owner, in VR in the personal mirror. Android untested.
+- Stencil bit 64 is taken inside mirror cameras; a shader using the same bit can show through or be
+  cut in mirrors.
+- A shared `.unitypackage` carries its readme inside the package, next to the prefab; a readme
+  beside the package is lost when the package is passed on.
 
 **Related.** `personal-mirror-players-only-still-draws-player-layer.md` (the older sky-wall
 workaround, which shows as a patch in players-only mirrors; this replaces it).

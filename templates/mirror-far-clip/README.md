@@ -12,9 +12,17 @@ nothing visible added, see-through mirrors stay see-through.
 
 A mirror camera uses an oblique near plane lying on the mirror surface (`Camera.CalculateObliqueMatrix`).
 Near and far plane come from the same projection row; rewriting it for the near plane leaves a far plane
-hinged on a line beside the camera, and past about 2 degrees of tilt it is out of the view. Culling uses
-the same matrix. The camera's far clip VALUE stays correct (`_ProjectionParams.z`), which is what the
-shader uses. Udon has no access to mirror cameras, so a world cannot fix the matrix itself.
+hinged on a line beside the camera. Turned sideways (far clip 50 m, mirror 2.5 m ahead) it cuts at 78 m
+straight ahead at 1 degree and never from about 2 degrees; tilted up or down it moves out more slowly
+(63 m at 1 degree, 127 m at 3). Culling uses the same matrix. The camera's far clip VALUE stays correct
+(`_ProjectionParams.z`), which is what the shader uses. Udon has no access to mirror cameras, so a world
+cannot fix the matrix itself.
+
+What the client or SDK could do instead: one line ADDED after the oblique projection and the reflected
+view matrix are assigned, before `Render()`: `mirrorCam.cullingMatrix = eyeProjection *
+mirrorCam.worldToCameraMatrix;` with `eyeProjection` the projection before the oblique step. It culls
+whole objects (one that straddles the far clip is still drawn in full); tested only on the SDK mirror in
+the editor, single camera, not in the client or VR.
 
 ## Files
 
@@ -47,12 +55,19 @@ moves.
 
 ## Limits
 
-- Stencil bit 64 is used in mirror cameras. An opaque material with render queue 2499 to 2500 in front
-  of the sheet would be painted over by the sky; none is known on avatars.
+- Stencil bit 64 is used in mirror cameras: a world or avatar shader using the same bit can show through
+  or be cut in mirrors. An opaque material with render queue 2499 to 2500 in front of the sheet would be
+  painted over by the sky; none is known on avatars.
 - It makes the mirror match the direct view. It does not hide anything from the direct view.
 - Checked: desktop client with Show World on and off (second player at 55 m hidden at far clip 50 m),
   and in VR in the personal mirror by a world owner. Not checked: Quest/Android, a far clip changed
   while a mirror is open.
+
+## Sharing it outside the kit
+
+For people without the kit, export a `.unitypackage` of the prefab, shader, mesh and four materials and
+put a plain-text readme INSIDE the package next to the prefab: a readme that only sits beside the
+package is lost as soon as the package is passed on.
 
 ## Verify in a world
 
