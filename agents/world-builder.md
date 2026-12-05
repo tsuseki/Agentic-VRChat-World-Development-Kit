@@ -229,6 +229,10 @@ Once the real objects exist:
   looping global 2D ambience; the spawn settings board's world-sound control (off / quieter,
   persisted). Prove in ClientSim: playing, off silences it, quieter lowers it, the choice survives
   a second play.
+- **Taps and showers work** (`.omp/RULES.md` rule 14; `.omp/AGENTS.md` "Working taps and showers"):
+  every beer or drinks tap and every shower gets its click target on the existing handle, the
+  shared liquid particle prefab and the shared on/off script. Prove each one on and off in
+  ClientSim.
 - **Ambience** per spatial-design §5.8: one 3D base bed per area (Volumetric Radius ≈ room, never
   2D) plus placed emitters; walk the routes listening for 180° swings, flanging and silent rooms;
   distant sources disabled by zone.

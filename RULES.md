@@ -151,3 +151,14 @@ In force for the whole session. Details, numbers and procedures: `.omp/AGENTS.md
       Persistence.
 
     Details: `.omp/AGENTS.md` "World sounds".
+
+14. **Taps and showers work.** Every beer or drinks tap and every shower in a world runs when the
+    player clicks its own handle or valve, and stops on the next click; default off.
+    - The click target is one tight trigger collider on the fixture's existing handle: no added
+      switch object, no remote proxy.
+    - The liquid is a lit particle stream with a real material (never magenta, never glowing)
+      that ends at the drip tray or shower floor, not through it.
+    - A fixture that can't be made to work is reported; it is never left with dead Udon or a
+      particle system nobody can start.
+
+    Details: `.omp/AGENTS.md` "Working taps and showers".

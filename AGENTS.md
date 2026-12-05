@@ -216,6 +216,16 @@ Every world has world sounds.
 - **Spawn settings menu:** a world-sound control, on/off plus quieter (a volume step or slider), local only, saved with Persistence (below).
 - **Loops** are CC0/licensed, compressed (Vorbis, streaming or compressed-in-memory), credited, and loop seamlessly: smooth the beginning and end (crossfade the tail into the head, short fades, cut at a zero crossing) and prove the wrap (last + first seconds joined) has no click, gap or level step.
 
+### Working taps and showers
+
+Every beer or drinks tap and every shower in a world works: the player clicks the fixture's own handle or valve and liquid runs; the next click stops it. This is a standing request for all worlds, so these fixtures need no per-world request.
+
+- **Click target:** one tight trigger collider on the existing handle or valve of the placed model, short interaction distance. No switch object added beside it, no remote proxy.
+- **Liquid:** one shared particle prefab per kind (tap stream, shower spray) with a lit material that reads as beer or water in the room's light; no emission. It starts at the spout or nozzle face and ends at the drip tray or shower floor (collision or lifetime), never through a counter, floor, glass or wall. Systems are stopped when off, not left emitting zero.
+- **Script:** one shared UdonSharp script per world for all such fixtures; on/off synced so others and late joiners see it; default off; a fixture inside a room that resets when empty switches off with it.
+- **Sound:** optional short-range 3D loop per running fixture; it follows the world-sound setting.
+- **Proof:** in ClientSim each fixture is clicked on and off as a player and captured in both states; the particle audit is clean. playtest-reviewer checks every one.
+
 ### Player options persist
 
 Every setting or option a player picks in a world (toggles such as lie-down colliders, language, sliders, quality or comfort choices) is saved with VRChat Persistence and re-applied on later visits.
