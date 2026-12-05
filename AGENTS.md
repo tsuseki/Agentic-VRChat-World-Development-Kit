@@ -220,7 +220,7 @@ Every world has world sounds.
 
 Every beer or drinks tap and every shower in a world works: the player clicks the fixture's own handle or valve and liquid runs; the next click stops it. This is a standing request for all worlds, so these fixtures need no per-world request.
 
-- **Click target:** one tight trigger collider on the existing handle or valve of the placed model, short interaction distance. No switch object added beside it, no remote proxy.
+- **Click target:** one tight trigger collider on the existing handle or valve of the placed model (within its mesh bounds + 2 cm), interaction `proximity` 0.1 m like pickups: the player has to put a hand on it, and it never highlights or fires from across the room or the far side of a counter. No switch object added beside it, no remote proxy.
 - **Liquid:** one shared particle prefab per kind (tap stream, shower spray) with a lit material that reads as beer or water in the room's light; no emission. It starts at the spout or nozzle face and ends at the drip tray or shower floor (collision or lifetime), never through a counter, floor, glass or wall. Systems are stopped when off, not left emitting zero.
 - **Script:** one shared UdonSharp script per world for all such fixtures; on/off synced so others and late joiners see it; default off; a fixture inside a room that resets when empty switches off with it.
 - **Sound:** optional short-range 3D loop per running fixture; it follows the world-sound setting.
