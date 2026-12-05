@@ -12,10 +12,15 @@ Key:      sha256 (one model per file). The newest row for a sha256 counts. A fil
                                                        sidecar and a SHIP IT row for its sha256
   asset_gate.py check --project <p> --list paths.txt   same, one path per line
   asset_gate.py add --project <p> --model M --file F --verdict "SHIP IT" --score 8 --round 1
+  asset_gate.py exempt --project <p> --model M --file F --class box --reason "one plain unit cube"
+                                                       record a file the model gate does not judge:
+                                                       box (the finished object is one plain box) or
+                                                       face-graphic (zero-thickness icon or label sheet);
+                                                       any file type, no sidecar needed
   asset_gate.py list --project <p> [--open]
   asset_gate.py sheet <views dir> --out sheet.png [--cols 4] [--title "Model r1"]
 
-`add` is run by the asset-reviewer only. Everyone else runs `sidecar` and `check`.
+`add` and `exempt` are run by the asset-reviewer only. Everyone else runs `sidecar` and `check`.
 """
 from __future__ import annotations
 
@@ -32,6 +37,11 @@ VERDICTS = ("SHIP IT", "MINOR FIXES", "NEEDS WORK")
 FRONTS = ("+Z", "-Z", "+X", "-X", "none")
 PIVOTS = ("base", "mount", "hang", "center")
 MODEL_EXT = (".fbx", ".glb", ".gltf", ".obj")
+EXEMPT_CLASSES = ("box", "face-graphic")
+
+
+def passes(row: dict) -> bool:
+    return row["verdict"] == "SHIP IT" or row["verdict"].startswith("EXEMPT ")
 
 
 def sha256(path: Path) -> str:
@@ -153,12 +163,14 @@ def cmd_check(args) -> int:
         else:
             digest = sha256(f)
             row = rows.get(digest)
-            errs = validate_sidecar(f)
             if not row:
                 why = "no row: unreviewed"
+            elif row["verdict"].startswith("EXEMPT "):
+                print(f"OK\t{t}\t{digest}\t{row['verdict']} ({row['model']})")
+                continue
             elif row["verdict"] != "SHIP IT":
                 why = f"{row['model']} r{row['round']} {row['verdict']}"
-            elif errs:
+            elif errs := validate_sidecar(f):
                 why = "sidecar: " + "; ".join(errs)
             else:
                 print(f"OK\t{t}\t{digest}\tSHIP IT ({row['model']} r{row['round']} {row['score']}/10)")
@@ -193,7 +205,12 @@ def cmd_add(args) -> int:
         "score": f"{args.score:g}", "round": str(args.round),
         "date": args.date or datetime.date.today().isoformat(),
     }
-    p = registry_path(args.project)
+    append_row(args.project, row)
+    return 0
+
+
+def append_row(project: str, row: dict) -> None:
+    p = registry_path(project)
     p.parent.mkdir(parents=True, exist_ok=True)
     new = not p.is_file() or p.stat().st_size == 0
     with open(p, "a", newline="", encoding="utf-8") as fh:
@@ -202,17 +219,36 @@ def cmd_add(args) -> int:
             w.writeheader()
         w.writerow(row)
     print("\t".join(row[c] for c in COLUMNS))
+
+
+def cmd_exempt(args) -> int:
+    f = Path(args.file)
+    if not f.is_file():
+        raise SystemExit(f"file not found: {f}")
+    reason = " ".join(args.reason.split())
+    if not reason:
+        raise SystemExit("reason required: say why the file is a plain box or a flat face graphic")
+    project = Path(args.project).resolve()
+    try:
+        shown = f.resolve().relative_to(project).as_posix()
+    except ValueError:
+        shown = f.resolve().as_posix()
+    append_row(args.project, {
+        "model": args.model, "file": shown, "sha256": sha256(f),
+        "verdict": f"EXEMPT {args.cls}: {reason}", "score": "-", "round": "-",
+        "date": args.date or datetime.date.today().isoformat(),
+    })
     return 0
 
 
 def cmd_list(args) -> int:
     rows = list(latest(read_rows(args.project)).values())
     if args.open:
-        rows = [r for r in rows if r["verdict"] != "SHIP IT"]
+        rows = [r for r in rows if not passes(r)]
     print("\t".join(COLUMNS))
     for r in rows:
         print("\t".join(r.get(c, "") for c in COLUMNS))
-    n_open = sum(r["verdict"] != "SHIP IT" for r in rows)
+    n_open = sum(not passes(r) for r in rows)
     print(f"ASSET_GATE models={len(rows)} not_ship_it={n_open}")
     return 0
 
@@ -265,6 +301,13 @@ def main(argv=None) -> int:
     p.add_argument("--score", type=float, required=True)
     p.add_argument("--round", type=int, required=True)
     p.add_argument("--date")
+    p = sub.add_parser("exempt")
+    p.add_argument("--project", required=True)
+    p.add_argument("--model", required=True)
+    p.add_argument("--file", required=True)
+    p.add_argument("--class", dest="cls", required=True, choices=EXEMPT_CLASSES)
+    p.add_argument("--reason", required=True)
+    p.add_argument("--date")
     p = sub.add_parser("list")
     p.add_argument("--project", required=True)
     p.add_argument("--open", action="store_true")
@@ -276,7 +319,7 @@ def main(argv=None) -> int:
     p.add_argument("--title")
     args = ap.parse_args(argv)
     return {"sha": cmd_sha, "sidecar": cmd_sidecar, "check": cmd_check, "add": cmd_add,
-            "list": cmd_list, "sheet": cmd_sheet}[args.cmd](args)
+            "exempt": cmd_exempt, "list": cmd_list, "sheet": cmd_sheet}[args.cmd](args)
 
 
 if __name__ == "__main__":

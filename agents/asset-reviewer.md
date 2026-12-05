@@ -191,6 +191,12 @@ Numbers (my measure.json): tris, materials, size measured vs declared (error % p
 gets a row, failed ones included. The row covers the file with the textures and sidecar listed in
 the report: a changed texture or sidecar is a new round.
 
+**Exempt rows.** A file the model gate does not judge gets `python G/asset_gate.py exempt --project
+<p> --model <Model> --file <file> --class box|face-graphic --reason "<why>"` instead of a verdict
+row: `box` when the finished object is one plain box (rule 10), `face-graphic` for a zero-thickness
+icon or label sheet. Measure the mesh first and put the numbers in the report; anything assembled
+from several boxes, or with thickness, is a model and is judged. Any file type, no sidecar.
+
 **Final message:** a table of every model with verdict, score, report path, then
 `models judged: N of N delivered`. Fewer than all is stated by name, never rounded up.
 
