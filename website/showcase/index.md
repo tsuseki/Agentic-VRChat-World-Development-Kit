@@ -1,7 +1,7 @@
 # Showcase
 
-Worlds built with the kit. None is called finished here unless its own record shows a passed final
-review for its current state. Most are still being worked on, and each page says so.
+Worlds built with the kit. A world is called finished here only when its own record shows a passed final
+review of its current state. None is there today, and each page says where its world stands.
 
 <div class="grid cards" markdown>
 
@@ -11,7 +11,7 @@ review for its current state. Most are still being worked on, and each page says
 
     A crescent atoll at dusk with a modern beach resort.
 
-    State: uploaded, work continuing
+    State: uploaded, not public
 
 -   [![Sakura Pond thumbnail: a weeping sakura by a pond](img/sakura-pond-thumbnail.jpg){ .off-glb }](sakura-pond.md)
 
@@ -19,7 +19,7 @@ review for its current state. Most are still being worked on, and each page says
 
     A Japanese garden with a pond, a bamboo grove and a gravel garden.
 
-    State: in progress
+    State: public, changed since its final review
 
 -   [![Olive Coast thumbnail: olive trees and cypresses above the sea](img/olive-coast-thumbnail.jpg){ .off-glb }](olive-coast.md)
 
@@ -27,7 +27,7 @@ review for its current state. Most are still being worked on, and each page says
 
     A dry Mediterranean hillside with olive terraces and a cypress avenue.
 
-    State: in progress
+    State: uploaded, changed since its final review
 
 -   [![Maple Lake thumbnail: a cabin by a lake among autumn trees](img/maple-lake-thumbnail.jpg){ .off-glb }](maple-lake.md)
 
@@ -35,7 +35,7 @@ review for its current state. Most are still being worked on, and each page says
 
     An autumn forest around a lake, with a log cabin and a dock.
 
-    State: in progress
+    State: public, re-baked since its last final review
 
 -   [![Riviera Penthouse thumbnail: a garden path at night under a full moon](img/riviera-penthouse-thumbnail.jpg){ .off-glb }](riviera-penthouse.md)
 
@@ -43,7 +43,7 @@ review for its current state. Most are still being worked on, and each page says
 
     A modern penthouse at night with a roof garden.
 
-    State: in progress
+    State: uploaded, new version in work
 
 -   [![A fight ring under a steel gallery with orange banners](img/overgrown-arc-arena-ring.jpg){ .off-glb }](overgrown-arc.md)
 
@@ -67,12 +67,12 @@ review for its current state. Most are still being worked on, and each page says
 
 | State | Meaning |
 |---|---|
-| Uploaded, work continuing | The world is on VRChat. Fixes and reviews are still open |
-| In progress | Work continues. The current state has no passed final review |
+| Public | Anyone can visit the world on VRChat |
+| Uploaded | The world is on VRChat. Its record says it is not public, or does not say |
 | In build | Still being built or lit. Not uploaded |
 
-Each state is taken from the world's own `WORLD.md`: its stage table and its review ledger.
-A world counts as reviewed only when that record shows SHIP IT from the final review on its current state.
+Each state is taken from the world's own records: the stage table and review ledger in its `WORLD.md`, and its decision log.
+A world counts as reviewed only when its `WORLD.md` shows SHIP IT from the final review on its current state.
 How that works: [Review gates](../rules/review-gates.md).
 
 ## Two ways a world starts

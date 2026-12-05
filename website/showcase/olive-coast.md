@@ -2,9 +2,10 @@
 
 A dry Mediterranean hillside above the sea: olive terraces, a cypress avenue and a ridge of stone pines.
 
-!!! note "State: in progress"
+!!! note "State: uploaded, changed since its final review"
+    The world is uploaded. Its record does not say whether it is public.
     An earlier state passed its final review with SHIP IT 8/10.
-    The world was re-baked and extended afterwards: an underwater effect, a settings board, a video switch.
+    The world was re-baked and extended afterwards: an underwater effect, a settings board, a video player with its own switch.
     No final review of the current state is recorded.
 
 ![World thumbnail: olive trees and cypresses on a terraced slope with the title Olive Coast](img/olive-coast-thumbnail.jpg)

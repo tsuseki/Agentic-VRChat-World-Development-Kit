@@ -5,8 +5,9 @@ linked by rope bridges, lit by fire, torches and glowing mushrooms.
 
 !!! note "State: in build"
     The village was built, made playable and baked once.
-    Then the owner reopened the design: every interior is being reworked in a finer woodwork style.
-    The lighting will be baked and reviewed again after that. Performance and upload stages have not started.
+    On 2026-10-13 the owner reopened the design, and every interior is being reworked in a finer woodwork style.
+    The lighting will be baked and reviewed again after that. The performance and upload stages have not started.
+    The world's record was last updated on 2026-10-14.
 
 ![A rope bridge leading to a large thatched hall in the trees at night](img/treehouse-arrival-baked.jpg)
 /// caption

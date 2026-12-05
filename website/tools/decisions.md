@@ -24,6 +24,7 @@ Each world project keeps one decision database.
 | `<project>/Design/picks/` | every image you liked, copied there by `steer.py pick` |
 | `<project>/Design/picks/rejected/` | art you rejected |
 | `<project>/steer_parts.txt` | this project's list of world parts: floors, rooms, areas. Created from the kit template on first use |
+| `<project>/STEER.emb.npz` | the soft search's cache of record embeddings |
 
 The three generated files are rewritten on every write. Nobody edits them by hand.
 
@@ -54,7 +55,7 @@ python .omp/scripts/steer.py --project <project> add|pick|tag|status|find|curren
 | `pick --image p --affects a --aspect style --topic t --said "..." --decision "..."` | records an art pick and copies the image into `Design/picks/`. `--reject` marks art you rejected. `--feel` says what to take from the image |
 | `tag <id>` | adds labels to a record: `--aspect`, `--affects`, `--target`, `--alias` |
 | `status <id> --status s` | appends a status update. It never edits the record |
-| `find` | searches: `--affects`, `--aspect`, `--target`, `--topic`, `--text`, `--image`, `--since`, `--all` |
+| `find` | searches: `--affects`, `--aspect`, `--target`, `--topic`, `--text`, `--image`, `--since`. `--all` includes superseded records |
 | `find --like "<free text>"` | soft match: ranks records by words, meaning and aliases. `--limit` caps the list |
 | `current` | what holds now, filtered by `--affects`, `--aspect` or `--target` |
 | `topics` | every topic with its latest record and count |
@@ -63,17 +64,19 @@ python .omp/scripts/steer.py --project <project> add|pick|tag|status|find|curren
 
 Run it from the project folder, or pass `--project`.
 
+`find --like` ranks by meaning with a small local model (`pip install fastembed`). Without it the ranking uses words, aliases and targets only.
+
 ## The rules the agents follow
 
-1. **Record on the spot, before acting.** A decision that lives only in the chat is lost.
-2. **One topic per facet.** The newest record on a topic holds.
-3. **Only an explicit like is a pick.** Only an explicit dislike is a rejection. An image you did not comment on is no signal.
-4. **The orchestrator holds the decisions.** Every subagent brief carries the ones its task depends on, under "User decisions (binding)".
+1. **Record on the spot, before acting.** A decision that lives only in the chat is lost the next time the agent's context is compacted.
+2. **One topic per facet.** A canal's width and depth are two topics, `canal-width` and `canal-depth`. The newest record on a topic holds.
+3. **Only an explicit like is a pick.** Only an explicit dislike is a rejection. An image you did not comment on is no signal. Criticism that asks for a change, such as "needs more machinery", is a decision.
+4. **The orchestrator holds the decisions.** It checks them before it decides, builds or asks you anything, so a question you already answered is not asked again. Every subagent brief carries the ones its task depends on, under "User decisions (binding)".
 5. **Decisions beat defaults.** A recorded decision outranks kit defaults, skill defaults and briefs. A task that would contradict one stops for you.
 
 ## The extension that feeds decisions to agents
 
-On the oh-my-pi host, the `world-decisions` extension does the feeding mechanically. It lives in `extensions/world-decisions/` and loads when the host starts in the workspace folder.
+On the oh-my-pi host, the `world-decisions` extension does the feeding mechanically, in the main session. It lives in `extensions/world-decisions/` and loads when the host starts in the workspace folder.
 
 | When | It injects |
 |---|---|
@@ -84,6 +87,6 @@ On the oh-my-pi host, the `world-decisions` extension does the feeding mechanica
 
 Ranking runs in one `steer.py serve` process per session.
 
-Other hosts do not run the extension. There the orchestrator does the same by hand: `steer.py find --like`, then it quotes the records in each brief.
+Other hosts do not run the extension. There the orchestrator does the same by hand with `steer.py find --like` and quotes the records in each brief.
 
 The full text is in `AGENTS.md`, section "User decisions and picked art".

@@ -1,7 +1,7 @@
 # Rules
 
 The agents follow written rules. Some hold everywhere. Some are starting values you can change for
-one world. This section shows both, with the reason for each.
+one world. This section shows both, with the reasons the kit gives.
 
 <div class="grid cards" markdown>
 
@@ -9,14 +9,14 @@ one world. This section shows both, with the reason for each.
 
     ---
 
-    The 13 rules that hold in every world, each with its reason. Same numbers as the kit's `RULES.md`.
+    The 14 rules that hold in every world, with their reasons. Same numbers as the kit's `RULES.md`.
 
 -   **[World defaults](world-defaults.md)**
 
     ---
 
-    Scale, collision, seats, pickups, jumping, sound, saved options, lighting, performance budgets
-    and clip planes. Which of them you can change.
+    Scale, collision, seats, pickups, jumping, sound, taps and showers, water, saved options,
+    lighting, performance budgets and clip planes. Which of them you can change.
 
 -   **[Review gates](review-gates.md)**
 
@@ -39,24 +39,25 @@ flowchart LR
 
 | | Hard rule | World default |
 |---|---|---|
-| Where it lives | `RULES.md`, 13 numbered rules | The agent or skill that does that stage |
+| Where it lives | `RULES.md`, 14 numbered rules | The agent or skill that does that stage |
 | Scope | Every world, the whole session | Every world, until you change it for one |
 | How to change it | Not per world. It changes only when the kit's `RULES.md` changes | Tell the agent. It records your words for that world |
-| Examples | No seats unless asked, scale, reviewers as the gate | Lighting standard, performance budgets, clip planes, pickup settings |
+| Examples | No seats unless asked, scale, reviewers as the gate, working taps and showers | Lighting standard, performance budgets, clip planes, pickup settings |
 
-Your own recorded decisions come first. Hard rule 12 makes them binding: a recorded decision beats
-workspace defaults, skill defaults and briefs.
+Hard rule 12 makes your recorded decisions binding. A recorded decision beats workspace defaults,
+skill defaults and briefs.
 
 ## Where the agents read them
 
 | File in the kit | Holds |
 |---|---|
-| `RULES.md` | The 13 hard rules |
+| `RULES.md` | The 14 hard rules |
 | `AGENTS.md` | Details, numbers and procedures behind the rules |
 | `skills/world-pipeline/references/review-protocol.md` | How every reviewer works and reports |
 | `skills/bakery-light-baking/SKILL.md` | The lighting standard and the baking rules |
 | `agents/perf-optimizer.md` | The default performance budgets |
 | `skills/spatial-design/` | Scale and dimensions |
 | `skills/clip-planes/SKILL.md` | Clip planes, fog and world size |
+| `templates/mirror-far-clip/`, `templates/underwater/` | The mirror far clip sheet and the underwater effect |
 
 These pages explain the rules to people. The files above stay the source the agents follow.

@@ -5,8 +5,8 @@
 The world thumbnail of Crescent Lagoon, a world built with the kit.
 ///
 
-The kit does not build anything by itself. It is a set of instructions that an AI coding agent
-reads. You install an agent, point it at the kit, and then talk to it in plain language.
+The kit is a set of instructions that an AI coding agent reads, and the agent does the building.
+You install an agent, point it at the kit, and then talk to it in plain language.
 
 ## The path through this section
 
@@ -15,7 +15,7 @@ flowchart LR
     A["1. Get an agent<br>subscribe, install, sign in"] --> B["2. Install<br>kit, Unity, bridge, tools"]
     B --> C["3. Your first world<br>from one sentence to upload"]
     C --> D["4. Talk to the agent<br>decisions, picks, findings"]
-    B -.-> T["Stuck?<br>Troubleshooting"]
+    B -.-> T["When stuck<br>Troubleshooting"]
 ```
 
 1. [I've never used AI before. What do I do?](never-used-ai.md) Subscribe, install one agent
@@ -41,7 +41,7 @@ flowchart LR
 Usage limits are the real constraint. Building a world takes a lot of agent work. On the smallest
 paid plan, expect one area per session and a wait for the limit to reset.
 
-The kit also works with other agent programs: Codex, Gemini CLI, Cursor and others.
+The kit also works with other agent programs such as Codex, Gemini CLI and Cursor.
 [Install](install.md#3-connect-the-kit-to-your-agent) lists them.
 
 ## What stays yours

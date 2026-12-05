@@ -1,6 +1,6 @@
 # I've never used AI before. What do I do?
 
-Three steps: subscribe, install one agent program, give it the link to the kit.
+Subscribe to Claude, install one agent program, then give it the link to the kit.
 
 ```mermaid
 flowchart LR
@@ -15,34 +15,35 @@ Unity for you.
 You talk to it in plain language, for example "make me a cosy cabin world". It asks when it needs
 a decision.
 
-It is not the chat website. The chat website only answers; the agent does the work on your machine.
+The Claude chat website only answers. The agent does the work on your machine.
 
-## Step 1: subscribe to Claude
+## Step 1: Subscribe to Claude
 
 Open the official plans page: <https://claude.com/pricing>.
 
-- The **Pro**, **Max** and **Ultra** plans list Claude Code. The **Free** plan does not.
+- The Pro, Max and Ultra plans list Claude Code. The Free plan does not.
 - Bigger plans give more usage. Prices change, so read them on that page.
-- Building a world uses a lot of usage. On the smallest paid plan, expect one area per session,
-  then a wait until the limit resets.
+- Building a world takes a lot of agent work. The kit's beginner guide suggests Pro to try it out
+  on one small room and Max for whole worlds.
+- On the smallest paid plan, expect one area per session, then a wait until the limit resets.
 
-The plan names are as listed on the official page when this page was written.
+The plan names are as listed on that page on 2026-12-05.
 
-## Step 2: install one agent program
+## Step 2: Install one agent program
 
 Pick one. Both run on Windows. omp's documentation lists sign-in with a Claude Pro or Max plan.
 
 | Program | Pick it when | What the kit needs from it |
 |---|---|---|
-| **Claude Code** | You want the program made by the makers of Claude. The kit's beginner guide uses it. | One extra command links the kit's skills and agents into it. You run it again after a kit update. |
-| **omp** (oh-my-pi) | You want no wiring step. | Nothing. It reads the kit's entry file, skills and agents directly. Its `world-decisions` extension hands your recorded decisions to the agent by itself. |
+| Claude Code | You want the program made by the makers of Claude. The kit's beginner guide uses it. | One extra command links the kit's skills and agents into it. You run it again after a kit update. |
+| omp (oh-my-pi) | You want no wiring step. | Nothing. It reads the kit's entry file, skills and agents directly. Its `world-decisions` extension hands your recorded decisions to the agent by itself. |
 
 First open a terminal, the window where you type commands. On Windows press `Win + X` and choose
 **Windows PowerShell** or **Terminal**.
 
 === "Claude Code"
 
-    Official page: <https://docs.claude.com/en/docs/claude-code/overview>
+    Official page: <https://code.claude.com/docs/en/overview>
 
     Paste this into PowerShell and press Enter:
 
@@ -60,9 +61,10 @@ First open a terminal, the window where you type commands. On Windows press `Win
     A working install prints a version number. The official page recommends installing
     [Git for Windows](https://git-scm.com/downloads/win) too. The kit needs Git anyway.
 
-    Never typed a command before? The official
-    [terminal guide](https://code.claude.com/docs/en/terminal-guide) walks through it. Claude Code
-    also exists as a VS Code extension and a desktop app; the same official page lists them.
+    If you have never typed a command, the official
+    [terminal guide](https://code.claude.com/docs/en/terminal-guide) shows how to open a terminal
+    and paste one. Claude Code also exists as a VS Code extension and a desktop app, listed on the
+    same official page. The kit's beginner guide calls the VS Code extension the friendliest way in.
 
 === "omp"
 
@@ -80,12 +82,12 @@ First open a terminal, the window where you type commands. On Windows press `Win
     omp --version
     ```
 
-    If the terminal cannot find `omp`, follow the PATH instruction the installer printed. Then open
-    a new terminal.
+    If the terminal cannot find `omp`, run the PATH line the installer printed, then open a new
+    terminal.
 
-## Step 3: sign in, start it, give it the link
+## Step 3: Sign in, start it, give it the link
 
-You do not download the kit yourself. You give the agent the link and it does the rest.
+You give the agent the link and it fetches the kit itself.
 
 1. Make a workspace folder for your worlds, for example `C:\VRChatWorlds`.
 2. Go to that folder in the terminal and start the agent:
@@ -106,8 +108,8 @@ You do not download the kit yourself. You give the agent the link and it does th
         omp
         ```
 
-        The first start opens a setup wizard. Choose your provider, sign in through the browser,
-        then choose a default model.
+        The first start opens a setup wizard. Select your subscription as the provider, sign in
+        through the browser, confirm the default model, then finish the wizard's remaining steps.
 
 3. Paste this as your first message:
 
@@ -118,23 +120,25 @@ You do not download the kit yourself. You give the agent the link and it does th
     to set up this machine. I'm new to this, explain each step before you do it.
     ```
 
-    The agent downloads the kit and installs Git first if it is missing. After the Claude Code
-    wiring step it asks you to restart it once, so it sees the kit's skills and agents.
-
-The agent then walks you through Unity, the VRChat project launcher, Blender, the connection to
-Unity and the image tools. It stops only for things you must click or sign in to yourself.
+The agent fetches the kit, then walks you through Git, Unity, the VRChat project launcher, Blender,
+the connection to Unity and the image tools. It stops only for things you must click or sign in to
+yourself. Restart the agent program once it says the setup is done. New connections load at startup.
 
 Next: [Install](install.md) shows every step it takes, so you can follow along.
 
 ## What it costs and what to expect
 
-!!! note "Costs and expectations"
+| What | Paid | Free |
+|---|---|---|
+| The agent | a Claude subscription. More usage means less waiting | none |
+| Images | OpenAI GPT Image, Google Gemini, fal.ai or OpenRouter | ComfyUI on your own NVIDIA graphics card, 8 GB of memory or more |
+| Image to 3D model | Tripo, Meshy | TRELLIS.2 on an NVIDIA card with 24 GB or more. Its makers test it on Linux only |
+| Light baking | Bakery | GLIM |
+| Modelling | none | Blender |
 
-    - **A subscription.** This is the one thing you must pay for. More usage means less waiting.
-    - **Optional paid generation tools.** Images: OpenAI GPT Image, Google Gemini, fal.ai or
-      OpenRouter. Image to 3D model: Tripo, Meshy. Light baking: Bakery.
-    - **Free replacements for each.** ComfyUI for images, TRELLIS.2 for image to 3D, GLIM for
-      light baking, Blender for modelling. The free image and 3D tools need a strong graphics card.
-    - **You still decide.** The agent asks you to pick layouts and styles and to approve the
-      design once. It asks before a tool spends money, when you set that up.
-    - **You upload.** The upload to VRChat is always yours, with your own VRChat login.
+The subscription is the one thing you must pay for. Without an image tool the kit shows collages of
+reference pictures, and without image to 3D it uses free assets and Blender modelling.
+
+The agent asks you to pick layouts and styles and to approve the design once. A paid tool set to
+`confirm_spend` makes it ask before each generation. The upload to VRChat is yours, with your own
+VRChat login.

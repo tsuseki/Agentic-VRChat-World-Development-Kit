@@ -1,6 +1,6 @@
 # A: you pick the look
 
-Concept art sets the style. Blockouts set the shape. One lock.
+Concept art sets the style and blockouts set the shape. You approve both once, as the Design Lock.
 { .lead }
 
 ```mermaid
@@ -22,7 +22,7 @@ A.3 then runs on two separate tracks.
 
 ## Style track
 
-Text to image only. No reviewer: you pick.
+The style track is text to image only. It has no reviewer, so you pick.
 
 <div class="pic-grid cols-2" markdown>
 <figure markdown="span">
@@ -43,14 +43,14 @@ Text to image only. No reviewer: you pick.
 </figure>
 </div>
 
-Four picked concept images from Crescent Lagoon. Each one became the target for its part of the world.
+Four picked concept images from Crescent Lagoon, all generated. Each one became the target for its part of the world.
 
 The images show the furnished, lived-in world, never empty rooms.
 Refining a look changes the prompt text. A picked image is never fed back in.
 
 ## Layout track
 
-Blockouts in Unity, shown as plain captures. `layout-reviewer` ranks them. Your pick is the acceptance.
+The layout track is blockouts in Unity, shown as plain captures. `layout-reviewer` ranks them, and your pick is the acceptance.
 
 A blockout is a rough 3D model made of plain shapes. A shell is the building without anything in it.
 
@@ -82,14 +82,14 @@ A blockout is a rough 3D model made of plain shapes. A shell is the building wit
 
 Three shell layouts for the mall floor of Valley Citadel, all real captures of the Unity scene.
 
-- 2 to 3 layouts that really differ, massing only.
-- No paint-overs: a text image never defines geometry.
+- 2 to 3 layouts that differ in how the site is organised, massing only.
+- No paint-overs, and a text image never defines geometry.
 - The picked shell is locked as a scene object and its data file, never taken from an image.
-- You can pick a layout and change it in the same sentence. A worked example: [A pick with changes](pick-with-changes.md).
+- You can pick a layout and change it in the same sentence. [A pick with changes](pick-with-changes.md) follows one such round.
 
 ## Style rounds
 
-Palette, materials and lighting sheets, one round each, until you approve the set.
+Palette, materials and lighting sheets come in rounds until you approve the set. A new round changes only what your feedback names.
 
 <div class="pic-grid cols-3" markdown>
 <figure markdown="span">
@@ -106,11 +106,11 @@ Palette, materials and lighting sheets, one round each, until you approve the se
 </figure>
 </div>
 
-Style sheets from Valley Citadel.
+Generated style sheets from Valley Citadel.
 
 ## A.4 Design Lock
 
-Approved once. Every builder and every reviewer works to it.
+You approve the lock once. Every builder and every reviewer works to it.
 
 <figure markdown="span">
   ![Part of a lock sheet: the picked concept and style sheets above four captures of the picked shell](img/lock-sheet.jpg)
@@ -120,9 +120,18 @@ Approved once. Every builder and every reviewer works to it.
 The lock sheet shows the brief summary, the picked shell layout with its concept art, the style images and the involvement preset.
 After your approval a lock item changes only when you reopen it.
 
-!!! note "Images are feel references, not blueprints"
+!!! note "What a concept image binds"
     Concept art binds what is there: structures, signature pieces, mood, palette, materials, lighting character, density.
     It never sets exact positions, proportions or layout. Those come from the picked shell and the greybox.
+
+## Concept art per area
+
+Nothing is built until it has a picked concept image.
+Before an area or a set piece is built, the architect blocks it out, captures it from several angles and has the captures repainted in the locked style, several variants per view.
+You pick. `dressing-reviewer` picks the views you leave open, and you can overrule it later.
+
+The pick is that area's target. The build must belong to the same picture: the same kinds of structures, signature pieces, materials and density.
+Layout and proportions still follow the plan and the greybox.
 
 ## How much you decide
 

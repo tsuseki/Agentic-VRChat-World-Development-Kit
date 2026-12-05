@@ -3,10 +3,10 @@
 A Japanese garden by day: a pond with an island pine and an arched bridge, a weeping sakura, a raked
 gravel garden, a bamboo grove and a torii.
 
-!!! note "State: in progress"
-    The final review of the world's final bake gave SHIP IT 9/10, after nine rounds.
-    The world has grown since: an underwater effect, a settings board and a redone picnic area.
-    Those additions came after the final review, so the current state has no final review.
+!!! note "State: public, changed since its final review"
+    The world has been public on VRChat since 2026-11-19.
+    The final review of its final bake gave SHIP IT 9/10 on 2026-11-11, after nine rounds.
+    An underwater effect, a settings board with a video player and a redone picnic area came later, so the current state has no final review.
 
 ![World thumbnail: a weeping sakura by a pond with the title Sakura Pond](img/sakura-pond-thumbnail.jpg)
 /// caption

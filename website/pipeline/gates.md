@@ -15,7 +15,7 @@ flowchart TD
   end
   subgraph dd["D: Finish"]
     direction LR
-    m1["Surface gate<br/>M1"]:::surface --> bake["Bake +<br/>reflection probes"] --> m2["Surface gate<br/>M2"]:::surface --> fg["Final gate<br/>final-reviewer"]:::final --> perf["Performance +<br/>regression check"]:::final --> ug["Runtime gate<br/>upload gate"]:::runtime
+    m1["Surface gate<br/>M1"]:::surface --> quick["Quick bake +<br/>look check"] --> draft["DRAFT rounds<br/>surface + final"]:::surface --> bake["Normal bake +<br/>reflection probes"] --> m2["Surface gate<br/>M2"]:::surface --> fg["Final gate<br/>final-reviewer"]:::final --> perf["Performance +<br/>regression check"]:::final --> ug["Runtime gate<br/>upload gate"]:::runtime
   end
   c1 --> c2 --> dd --> you(["Your Build and Test list, then you upload"]):::user
   classDef model stroke:#0b8a82,stroke-width:2px
@@ -27,11 +27,10 @@ flowchart TD
 ```
 
 The model gate is on the [Assets](assets.md) page. The final gate is on the [Lighting and performance](lighting.md) page.
-This page covers the measured checks and the placement, runtime and surface gates.
 
 ## Seven measured checks: PropGate
 
-The builder runs them. Reviewers rerun them. Each picture is a real defect.
+The builder runs the checks and reviewers rerun them. Each picture below is a real defect.
 { .lead }
 
 PropGate is one run of seven checks in the kit's Unity tools package. It measures what was placed and writes a table per check.
@@ -81,7 +80,7 @@ Next to PropGate, a z-fighting scan runs after every placement batch. Z-fighting
 
 <span class="gate placement">Placement gate · dressing-reviewer</span>
 
-Placed right, and attached. Style and build are scored apart.
+This gate judges whether what a build pass placed stands right and is attached. It scores style and build apart.
 { .lead }
 
 <div class="pic-grid cols-4" markdown>
@@ -155,7 +154,7 @@ Never judged here: model quality, what runs, materials, lighting. Those belong t
 
 <span class="gate runtime">Runtime gate · playtest-reviewer</span>
 
-It walks the world, running. What it cannot see goes on your list.
+`playtest-reviewer` walks the running world in play mode. What it cannot judge there goes on your Build and Test list.
 { .lead }
 
 Play mode runs the world inside the Unity editor, with a test player.
@@ -188,15 +187,33 @@ Play mode runs the world inside the Unity editor, with a test player.
 - toggles
 - saved options
 - lie-down colliders
+- supports under pickups
+- no seats
 - pickups
 - particles
 - movers
 - sound
 - video
+- mirrors, clip planes, fog
+- taps and showers
 - underwater
 </div>
 
-Every teleport, toggle, pickup and effect is tested, not a sample. Builder logs are not evidence.
+The reviewer tests every teleport, toggle, pickup and effect and never samples. Builder logs are not evidence.
+
+Every tap and shower has to run when its own handle is clicked from hand reach, and stop on the next click.
+Its stream needs a real material and ends at the drip tray or the shower floor.
+
+<div class="pic-grid cols-2" markdown>
+<figure markdown="span">
+  ![Play-mode capture of a bar tap tower with a thin magenta stream running from one tap to the drip tray](img/tap-stream-no-material.jpg){ .defect }
+  <figcaption>Found at the upload gate of Riviera Penthouse: the beer stream had no material and showed magenta. The tap also had no click target.</figcaption>
+</figure>
+<figure markdown="span">
+  ![Play-mode capture of the same tap tower from the other side of the bar, with two golden streams ending at the drip tray](img/tap-stream-after.jpg){ .after }
+  <figcaption>After the builder's fix, from the other side of the bar: lit streams that end at the drip tray. The builder's own capture, not yet reviewed again.</figcaption>
+</figure>
+</div>
 
 ### What the editor cannot show
 
@@ -211,6 +228,7 @@ The editor has one player, no hands and no headset. Whatever the reviewer cannot
 | E. Late joiners and return visits | needs a second client that rejoins |
 
 Each line says what to do and what to look for. You mark it pass, fail or skip.
+An agent with several test clients can run the lines marked `e2e`.
 
 ```mermaid
 flowchart LR
@@ -223,13 +241,14 @@ flowchart LR
   classDef bad stroke:#cf222e,stroke-width:2px
 ```
 
-The gate runs twice: after the interactions pass, and again as the upload gate on the exact state to upload.
+The gate runs after the interactions pass and after any later pass that adds or changes something that runs.
+It runs once more as the upload gate, on the exact state to upload.
 
 ## Surface gate
 
 <span class="gate surface">Surface gate · material-reviewer</span>
 
-Every surface, in the scene's own light. Before the bake, on the quick bake, and after the normal bake.
+This gate judges every surface in the scene's own light: before the bake, on the quick bake, and after the normal bake.
 { .lead }
 
 ```mermaid

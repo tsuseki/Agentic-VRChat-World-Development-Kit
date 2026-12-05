@@ -1,9 +1,9 @@
 # A pick with changes
 
-The agent suggests layouts. You pick one and say what to change. The change is built as a new blockout.
+The agent suggests layouts, you pick one and say what to change, and the change is built as a new blockout.
 { .lead }
 
-This page follows one real round: the two hidden rooms of Crescent Lagoon, redone from the layout up.
+The example is the two hidden rooms of Crescent Lagoon, redone from the layout up.
 
 ```mermaid
 flowchart LR
@@ -28,7 +28,7 @@ Decisions from earlier rounds still applied: the timber bunker style, the room l
 
 ## The suggestions
 
-Ten blockouts in a scratch scene. The live world was not touched.
+The agent built ten blockouts in a scratch scene and did not touch the live world.
 
 The hideout is square, so it was built from boxes in Unity. A cave is not boxes, so it was modelled as faceted rock in Blender.
 Each blockout got nine captures: a cutaway, a top-down render, a section and six views from eye height.
@@ -91,11 +91,11 @@ It also listed what was still weak in every design, so the pick came with its kn
 | Cave A | The pool is hidden behind a 3.3 m gap |
 | Cave B | Four floor levels; the pool is not seen from the seating |
 
-A ranking is not an approval. The pick is yours.
+At this stage the reviewer ranks, and your pick is the acceptance.
 
 ## The pick
 
-The owner did not take the reviewer's first choice for the cave. He took its third, and changed it.
+For the cave the owner took the reviewer's third choice, B, and changed it.
 
 > for hangout do A but bedroom kitchen and packing room are all F2 with no F1, then move the bar counter below the mezzanine
 > also move the arrival bay on the mezzanine on the side of the barrels so move it to F2 only and,
@@ -120,7 +120,8 @@ The newest record on a topic holds, so the new records say which older ones they
 
 ## The reworked blockouts
 
-One new blockout per room, built next to the old ones. The first ten stayed as they were.
+Each room got one new blockout, built next to the old ones. They are named A2 and B2, so no two blockouts share a label.
+The first ten stayed as they were.
 
 <div class="pic-grid cols-2" markdown>
 <figure markdown="span">
@@ -181,26 +182,29 @@ One new blockout per room, built next to the old ones. The first ten stayed as t
 | Jacuzzi depth | 0.70 m, with an underwater seat at 0.35 m |
 | Wider opening | 6.6 m, from 3.6 m |
 
-A change can fix an old finding or make a new one. Both happened here.
+His changes fixed two old findings and made two new ones.
 
-- **Fixed by his change.** Arriving upstairs took the arrival door away from the screen. That was hideout A's open finding.
-- **Fixed by his change.** The wider opening shows 40 % of the water from the main seating. Before it was 0 %.
-- **New.** The landing at the top of the hideout stair was 1.5 m square with three posts on it, and every visitor now passes it.
-- **New.** The gallery lounge saw less than half of the screen.
+| | What the reviewer found |
+|---|---|
+| Fixed | Arriving upstairs took the arrival door away from the screen. That was hideout A's open finding |
+| Fixed | The wider opening shows 40 % of the water from the main seating, up from 0 % |
+| New | The landing at the top of the hideout stair was 1.5 m square with three posts on it, and every visitor now passes it |
+| New | The gallery lounge saw less than half of the screen |
 
 The cave got SHIP IT at 8/10, up from 6. The hideout got MINOR FIXES at 8/10.
 
 The architect made the landing 3 m square, moved its posts to the outer corners and put the gallery lounge at the screen end.
-The reviewer measured again: 2.55 m clear onto the gallery, 61 % of the screen seen from the gallery lounge. SHIP IT at 9/10.
+The reviewer measured again (2.55 m clear onto the gallery, 61 % of the screen seen from the gallery lounge) and gave SHIP IT at 9/10.
 The pictures above show the hideout after that fix.
 
-## What the kit does with a pick like this
+## The rules behind this round
 
-- **Words first.** The message is recorded exactly as written, before any work starts.
-- **Readings are labelled.** Where the words leave a number open, the agent picks one and records it as its own default. You can overrule it in one sentence.
-- **Only what you said changes.** The rest of the picked layout stays as it was.
-- **In 3D, not on paper.** The change is built as a blockout and shown from eye height. See [Structure](structure.md).
-- **Checked against your words.** The reviewer measures every change, then judges what it did to the rest of the layout.
-- **Nothing else moves.** The world itself is not touched until you confirm the blockout.
+- The orchestrator records your message in your exact words before any work starts. See [Decisions](../tools/decisions.md).
+- A pick with changes changes only what your feedback names.
+- A confirmed 3D blockout is changed in 3D and shown from eye height, never redrawn as a 2D plan. See [Structure](structure.md).
+- Your recorded decisions bind the reviewer. A layout that contradicts one is a blocker.
+- A new round of variants never reuses an earlier label, and the agent confirms a pick by the name of its root object before any work.
+
+From here each room is built in its own Unity project and merged into the world once it passes. See [Islands in their own project](island-projects.md).
 
 Next: [Structure](structure.md).

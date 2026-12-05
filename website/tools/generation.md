@@ -32,14 +32,18 @@ python .omp/scripts/tool.py check            # what is configured, and does it a
 | `--quality` | `low`, `medium` or `high` |
 | `--transparent` | PNG alpha, where the backend supports it |
 | `--reference` | a reference image for `image-edit`. Repeatable, order matters |
+| `--image` | the single input image for `image-to-3d` |
+| `--front`, `--left`, `--back`, `--right` | the four views for `image-to-3d` from several views |
 | `--faces` | the face limit for `image-to-3d` |
+| `--no-texture` | `image-to-3d` returns the model without a texture |
 | `--resume` | a task id printed by an earlier run: download it instead of paying again |
+| `--script`, `--blend` | for `blender`: the Python script, and a `.blend` file to open first |
 | `--output` | the file to write |
-| `--backend <name>` | use only this backend from the config |
+| `--backend <name>` | use only this backend from the config, by its name or type |
 | `--dry-run` | show which backend would run with what request, and call nothing |
 | `--approve-spend` | you approved this paid generation |
 
-Standard output is one JSON object. Its `backend` field says which backend produced the file.
+Standard output is one JSON object. Its `backend` field says which backend produced the file. The agent records it next to the prompt, because a fallback backend draws in a different style.
 
 ## Exit codes
 
@@ -60,8 +64,8 @@ flowchart LR
 | 0 | done, file at `output` | inspects the result |
 | 1 | every backend failed | reports it. It does not silently switch tools |
 | 2 | usage or config error | fixes the call or the config |
-| **3** | hand-off. `handoff: agent`: the agent calls one of its own tools with the request. `handoff: user`: you make it by hand, and `how` says where | does it, and saves to `output` |
-| **4** | the backend spends money and needs approval | asks you to approve this generation, then re-runs with `--approve-spend` |
+| 3 | hand-off. `handoff: agent`: the agent calls one of its own tools with the request. `handoff: user`: you make it by hand, and `how` says where | does it, and saves to `output` |
+| 4 | the backend spends money and needs approval | asks you to approve this generation, then re-runs with `--approve-spend` |
 
 Exit 4 is how you keep control of cost. Set `confirm_spend: true` on a backend, and it stops with exit 4 until you approve each generation.
 
@@ -92,12 +96,4 @@ blender -b --factory-startup [file.blend] --python <script> -- <args>
 
 That is background mode, with no window and third-party add-ons off. Every Blender step in the kit runs this way, including [the model gate](gates.md).
 
-## Check your setup
-
-```
-python .omp/scripts/tool.py check
-```
-
-It prints what is configured and whether each backend answers.
-
-Keys, models and every backend field are in `docs/tools.md`.
+`tool.py check` prints what is configured and whether each backend answers. Keys, models and every backend field are in `docs/tools.md`.

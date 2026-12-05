@@ -1,10 +1,10 @@
 # Hard rules
 
-The kit has 13 hard rules. They hold in every world, for the whole session, for every agent.
+The kit has 14 hard rules. They hold in every world, for the whole session, for every agent.
 The numbers here match `RULES.md`, the file the agents read. Details live in `AGENTS.md`.
 
-A hard rule is not a default. You change a default for one world by telling the agent.
-A hard rule stays unless you change the kit itself. Defaults are on [World defaults](world-defaults.md).
+You change a default for one world by telling the agent. A hard rule stays unless you change the
+kit itself. Defaults are on [World defaults](world-defaults.md).
 
 | No. | Rule in short |
 |---|---|
@@ -21,6 +21,7 @@ A hard rule stays unless you change the kit itself. Defaults are on [World defau
 | 11 | Test bakes are quick, at most 10 minutes, one at a time |
 | 12 | Your decisions and picked art are binding |
 | 13 | Every world has world sounds, switchable at spawn |
+| 14 | Taps and showers work |
 
 ## 1. Read the project's own notes first
 
@@ -68,8 +69,8 @@ More parts of the same rule:
 The agent never adds one to a chair, sofa, bench, stool, bed, jacuzzi or prop. It strips stations
 from imported prefabs and never puts a removed one back.
 
-**Why.** It is the kit owner's preference, not a performance tradeoff. When you do ask for seats,
-the agent records it in the world's `WORLD.md`.
+**Why.** `AGENTS.md` records it as the kit owner's preference and says performance is not the
+reason. When you do ask for seats, the agent records it in the world's `WORLD.md`.
 
 ## 4. The reviewers are the gate
 
@@ -87,10 +88,12 @@ The rule in parts:
 
 - Each gate has its reviewer: `asset-reviewer` for every model before import or placement,
   `layout-reviewer`, `dressing-reviewer` and `final-reviewer` for their stages, `material-reviewer`
-  for surfaces before and after the bake, `playtest-reviewer` for runtime behaviour.
+  for surfaces before and after the bake, `playtest-reviewer` for runtime behaviour after the
+  interactions pass and before upload.
 - Reviewers rerun the measured checks (`PropGate`) themselves. They never accept logs.
-- NEEDS WORK or MINOR FIXES is the agent's next task list, not a report to pass on to you.
-- One exception: early shell layouts and style images are accepted by your pick. The reviewer only ranks them.
+- The agent treats NEEDS WORK or MINOR FIXES as its next task list instead of relaying it to you.
+- Early shell layouts, style images and style rounds are the exception. You accept them by picking,
+  and `layout-reviewer` only ranks the layouts.
 - Small and hurried work counts too: quick placements, tweaks, effects, pickups.
 - A state without SHIP IT on its current commit is called unreviewed in every report.
   "Saved" or "build-ready" never means reviewed.
@@ -98,12 +101,14 @@ The rule in parts:
   If you stop the work, it lists the open items by name.
 - A world is ready for upload only with `final-reviewer` FINAL and `playtest-reviewer` UPLOAD GATE
   SHIP IT on the same commit.
-- Every defect you find becomes a permanent case in the findings ledger. It is shot again in every review round.
+- Every defect you find becomes a permanent case in the findings ledger. It is shot again in every
+  review round, also after it was fixed.
 - Done needs a looked-at close-up of that exact thing. Nothing is scaled, hidden, buried, disabled
   or re-shaded to satisfy a check.
 
-**Why.** Work was once handed over as ready while half of it had never been reviewed or had failed
-its review. A builder's own screenshots and audits do not replace an independent look.
+**Why.** `RULES.md` quotes the kit's owner: "you stopped working before but half of the stuff
+either wasn't reviewed or failed reviews". A builder's own screenshots and audits do not replace
+an independent look.
 
 How verdicts, scores and the ledger work: [Review gates](review-gates.md).
 
@@ -125,8 +130,7 @@ A reflection probe is a stored picture of the surroundings that shiny surfaces r
 After every lighting bake the agent bakes the reflection probes at once.
 
 **Why.** A lightmap bake makes the old probes wrong, and no brightness number catches it.
-Probes capture only renderers flagged `ReflectionProbeStatic`. That is a different flag from
-`ContributeGI`, so it is easy to miss.
+Probes capture only renderers flagged `ReflectionProbeStatic`, a different flag from `ContributeGI`.
 
 ## 7. Git repos are local backups
 
@@ -137,7 +141,11 @@ so it runs in the background. History is pruned only when you ask.
 Images, video and raw captures are not tracked. The exceptions are `Design/picks/`, `Design/lock/`,
 `Pictures/` and a project's own product textures.
 
-**Why.** The kit treats these repos as local backups only: checkpoints of the work, never a way to publish it.
+Each world repo gets a pre-commit hook, `git_size_guard.py`. It deletes the images of older review
+rounds, so only the latest round of each review keeps its pictures, and it blocks staged files over
+100 MB outside `Assets/`.
+
+The kit's own repo is public. Only its owner pushes it, or asks for the push explicitly.
 
 ## 8. Scale
 
@@ -150,7 +158,7 @@ Every model is checked beside a 1.4 m person. Here a parrot at real size.
 
 | What | Size |
 |---|---|
-| Shells (walls, floors, ceilings) and outdoor features | ×0.8 of real-world size |
+| Shells (walls, floors, ceilings), decor props and outdoor features | ×0.8 of real-world size |
 | Furniture: seats, tables, beds, counters, cabinets, and the spacing between them | ×1.0, real-world size (seat about 0.45 m, table about 0.75 m) |
 | Collision minimums | Never shrink: 2.3 m clear height, 2.1 m doors, 2.0 m paths, 0.91 m stairs |
 
@@ -174,7 +182,7 @@ scene, shown from eye height and reviewed there. Plan data is updated from the s
 Furniture is never planned in 2D or as greybox placeholders. It is placed in 3D during build-out
 and recorded afterwards.
 
-**Why.** The confirmed 3D scene is the reference. The plan follows the scene, not the other way round.
+**Why.** You confirmed the 3D scene, so the scene is the reference and the plan data follows it.
 
 ## 10. No complex objects modelled in Unity
 
@@ -204,8 +212,9 @@ plinths, quays, beams, square legs, stair treads and landings, small box trims, 
   "does it need sculpting?". `asset-finder` searches first on every route.
 - A faceted lathe, tube or lattice built in Unity is a blocker in review.
 
-**Why.** Overlapping boxes leave seams and blotchy baked shadows. Objects stacked from primitives
-look crude up close, and a library, a modeller and a generator are there to do better.
+**Why.** `RULES.md` quotes the kit's owner: "never model complex objects in unity using
+primitives, NEVER". Overlapping boxes leave seams and blotchy baked shadows, and an object stacked
+from primitives looks like the bowl above.
 
 ## 11. Test bakes are quick, one at a time
 
@@ -216,8 +225,9 @@ Only the final bake you ask for may be slow.
 
 A quick bake is there to be checked. Everything that follows a bake runs on it, and the agent looks
 at every kind of surface in every baked area and at every area that was not baked, next to the same
-view before the bake: props lit by Light Volumes, pictures, lamps and reflections, not the lightmaps
-alone. It fixes and re-bakes quickly until everything looks all right. Only then the normal bake.
+view before the bake: props lit by Light Volumes, pictures, lamps and reflections as well as the
+lightmaps. It fixes and re-bakes quickly until everything looks all right. The normal bake comes
+only after that.
 
 Only one bake runs on the machine at a time. Before any bake the agent runs:
 
@@ -226,13 +236,17 @@ python .omp/scripts/gpu_bake_gate.py acquire --owner "<project>/<agent>"
 ```
 
 Exit code 1 means busy: another agent holds the lock, a Bakery tracer process is running, the GPU
-is at 60 % or more over 10 s, or 50 % or more of the VRAM is in use. The agent then does other
-work and retries later. It releases the gate the moment the bake finishes, fails or is cancelled.
+is at 60 % or more over 10 s, 50 % or more of the VRAM is in use, or the VRChat client is running.
+The agent then does other work and retries later. It releases the gate the moment the bake
+finishes, fails or is cancelled.
 
 **Why.** Draft bakes of 37 to 76 minutes once ran five times in one overnight fix loop.
 A quick bake answers the same question in minutes, and equal bounces keep its brightness trustworthy.
+The full check exists because one quick bake was passed on "no black, no leaks". The normal bake
+followed at once, and only then did the owner find props lit by Light Volumes rendering full-bright
+white and picture canvases covered in blocky lightmap rectangles.
 Several agents share one GPU, so the gate keeps two bakes from starting together.
-It checks memory as well as load, because a job can fill the VRAM at low utilization.
+It checks memory as well as load, because a transcription job once held 88 % of the VRAM at 33 % utilization.
 
 ## 12. Your decisions and picked art are binding
 
@@ -272,11 +286,30 @@ More: [Decisions tools](../tools/decisions.md).
 
 - A world with a video player gets an idle playlist that plays when nobody queued anything.
   It uses VizVid idle mode PlayDefaultPlaylist, runs 4 hours or longer, is verified playable and
-  holds pure-music uploads only.
+  holds pure-music uploads only: no music videos with talking, skits or other non-music sound.
 - A world without one gets looping global 2D ambience that matches the world: rain where it rains,
   wind and rustling leaves for forests and tree worlds, waves at the sea or coast.
 - The spawn settings menu turns world sound off or quieter. The choice is local to each player and
   saved with Persistence, VRChat's per-player storage.
 
-**Why.** The kit's owner requires sound in every world. The switch is local so each player decides
-for themselves, and the saved choice still holds on the next visit.
+**Why.** The switch is local, so one player's choice changes nothing for the others, and it is
+saved, so it still holds on the next visit.
+
+## 14. Taps and showers work
+
+**Rule.** Every beer or drinks tap and every shower in a world runs when the player clicks its own
+handle or valve, and stops on the next click. It starts switched off.
+
+- The click target is one tight trigger collider on the fixture's existing handle, with a
+  proximity of 0.1 m. The player has to put a hand on it. Nothing is added beside it: no switch
+  object, no remote proxy.
+- The liquid is a lit particle stream with a real material, never magenta and never glowing.
+  It ends at the drip tray or the shower floor and does not pass through it.
+- A fixture that cannot be made to work is reported. It is never left with dead Udon or a
+  particle system nobody can start.
+
+**Why.** `AGENTS.md` records it as a standing request for all worlds, so these fixtures need no
+request per world. The 0.1 m proximity keeps a tap from highlighting or firing from across the
+room or the far side of a counter.
+
+Details: [World defaults](world-defaults.md#taps-and-showers).

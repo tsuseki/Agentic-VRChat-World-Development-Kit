@@ -2,10 +2,11 @@
 
 An autumn forest around a lake: a log cabin with a porch and fire pit, a dock, a woods path and a birch shore.
 
-!!! note "State: in progress"
-    The last recorded final review gave MINOR FIXES 8/10.
-    The world was re-baked after that, so that every tree and shrub is lightmapped.
-    No final review of that state is recorded. An earlier SHIP IT was voided by later changes.
+!!! note "State: public, re-baked since its last final review"
+    The world has been public on VRChat since 2026-11-27.
+    The last recorded final review gave MINOR FIXES 8/10 on 2026-11-13.
+    A re-bake on 2026-11-26 put every tree and shrub on lightmaps. No final review of that state is recorded.
+    One owner finding from 2026-12-01 is open: a birch trunk shows a polygon edge at eye height.
 
 ![World thumbnail: a cabin by a lake among orange and yellow trees with the title Maple Lake](img/maple-lake-thumbnail.jpg)
 /// caption

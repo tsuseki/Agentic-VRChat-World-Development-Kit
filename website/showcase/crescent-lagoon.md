@@ -2,10 +2,12 @@
 
 A crescent atoll at dusk with a modern beach resort, a pier with villas and a jetty over the reef.
 
-!!! warning "State: uploaded, work continuing"
-    The world is uploaded. Its owner walked the upload and reported defects, and the fixes are in progress.
-    Every row of its review ledger is unreviewed or has open findings on the current state.
-    The last passed final review was on an older state. Performance work is not done.
+!!! warning "State: uploaded, not public"
+    The owner last uploaded the world on 2026-12-01 and walked it. He took 54 photos on that walk, and the defects in them are the current fix list.
+    Fixes to the main island and a QUICK re-bake followed until 2026-12-03, when he stopped the work.
+    No row of the review ledger is SHIP IT on the current state. The last passed final review judged the state of 2026-11-01.
+    The two hidden rooms are being rebuilt in [their own projects](../pipeline/island-projects.md).
+    The build measured 286.7 MB on 2026-12-01 against a budget of 200 MB.
 
 ![World thumbnail: a crescent beach with palms at dusk and the title Crescent Lagoon](img/crescent-lagoon-thumbnail.jpg)
 /// caption
@@ -16,29 +18,48 @@ The world thumbnail.
 |---|---|
 | Kind | Showcase world for a tropical tree pack, with a resort to hang out in |
 | How it started | From an existing promo scene. The concept and plan stages were skipped |
-| Places | Open lawn at spawn, beach bar and lounge, pool deck, dining pergola, cabanas, pier villas, jetty, cove |
+| Places | Open lawn at spawn, beach bar and lounge, pool deck, dining pergola, cabanas, pier villas, jetty, cove, a lookout deck in the canopy, a castaway camp, a whale skeleton, two hidden rooms |
 | Lighting | Fully baked dusk |
 
 ## The resort
 
 <div class="grid" markdown>
 
-![Pool deck with loungers and warm lamps at dusk, seen from above](img/crescent-lagoon-pool-deck.jpg)
+![Sofas on a tiled terrace beside an open bar with globe lamps, the lagoon at sunset behind](img/crescent-lagoon-lounge-bar.jpg)
 /// caption
-Pool deck. Quick test bake, unreviewed.
+The lounge beside the beach bar.
 ///
 
-![Open beach bar with a flat roof at dusk, the lagoon behind it](img/crescent-lagoon-beach-bar.jpg)
+![A boardwalk over the water between four flat-roofed villas at dusk](img/crescent-lagoon-jetty-villas.jpg)
 /// caption
-Beach bar and lounge. Quick test bake, unreviewed.
-///
-
-![A glass villa on a pier over the water at dusk](img/crescent-lagoon-pier-villa.jpg)
-/// caption
-One of the pier villas. Quick test bake, unreviewed.
+The jetty and the pier villas.
 ///
 
 </div>
+
+## Around the island
+
+<div class="grid" markdown>
+
+![A daybed on a wooden deck round a tree trunk, the lagoon and palms far below](img/crescent-lagoon-lookout-deck.jpg)
+/// caption
+The lookout deck in the canopy.
+///
+
+![A thatched lean-to, a campfire and a driftwood log on a beach at dusk](img/crescent-lagoon-castaway-camp.jpg)
+/// caption
+The castaway camp.
+///
+
+![A whale skeleton on a beach against a purple sky](img/crescent-lagoon-whale-skeleton.jpg)
+/// caption
+The whale skeleton.
+///
+
+</div>
+
+The owner picked the five pictures above from the captures of 2026-12-01, taken after a QUICK bake.
+That state is unreviewed, and the main island has been re-baked since.
 
 ## From picked concept to build
 
@@ -49,11 +70,12 @@ One of the pier villas. Quick test bake, unreviewed.
 A concept image the owner picked for a small scene on the beach.
 ///
 
-![Wrapped bales and orange floats on the beach in the Unity scene](img/crescent-lagoon-built-bales.jpg)
+![Dark wrapped bales scattered along a beach at sunset](img/crescent-lagoon-bales-beach.jpg)
 /// caption
-The build made to match it, after a fix round. A review had found the bales floating. This state is unreviewed.
+The build on 2026-12-01, unreviewed. The bales were swapped for rounder ones the next day.
 ///
 
 </div>
 
 Many of the defect pictures in this documentation come from this world. See [Findings](../pipeline/findings.md).
+The redo of its two hidden rooms is the example in [A pick with changes](../pipeline/pick-with-changes.md).

@@ -1,6 +1,6 @@
 # Your findings never drop out
 
-Everything you point out becomes a permanent case, re-shot every round.
+Everything you point out becomes a permanent case that every review round shoots again.
 { .lead }
 
 <div class="pic-grid cols-2" markdown>
@@ -43,6 +43,7 @@ flowchart LR
   classDef good stroke:#1a7f37,stroke-width:2px
 ```
 
+The orchestrator moves a case to fixed-unverified when a builder reports the fix.
 A defect that was hidden, scaled away or buried instead of fixed is reopened too.
 
 ## Three rules
@@ -56,9 +57,12 @@ A defect that was hidden, scaled away or buried instead of fixed is reopened too
 A world is not ready while a case is open, fixed-unverified or reopened.
 Every report to you lists the cases by id and status.
 
+A line you mark as failed on your Build and Test list becomes a case too.
+Review pictures of older rounds are deleted when the project is committed. The pictures a case points to are kept.
+
 ## A finding is also a hole in a gate
 
-When you find a defect on something a reviewer passed, the orchestrator does two things.
-It reopens that row of work. Then it traces the defect to the review criterion that missed it and fixes the criterion in the kit.
+When you find a defect on something a reviewer passed, the orchestrator reopens that row of work.
+It also traces the defect to the review criterion that missed it and fixes that criterion in the kit the same day.
 
 Next: [Done](done.md).

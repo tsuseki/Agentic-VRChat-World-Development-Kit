@@ -24,14 +24,14 @@ The orchestrator passes:
 ## What it does, in order
 
 1. **Inventory** in Unity, read-only.
-2. **Export the mesh Unity actually renders**, with both UV sets.
+2. **Export the mesh Unity renders**, with both UV sets.
 3. **Clean, lossless first:** merge by distance (about 0.1 mm), delete faces nobody can see, Limited Dissolve at 1 to 3°.
-4. **Decimate, gated.** Signed volume stays at 0.9 or more of the source for a mesh that replaces LOD0.
-5. **Merge materials.** Goal: one material per object.
+4. **Decimate, gated.** Signed volume stays at 0.9 or more of the source for a mesh that replaces LOD0. A mesh that cannot hold the gate at a low count gets a higher budget.
+5. **Merge materials.** Goal: one material per object, two when a transparent part is needed.
 6. **Prove it looks the same.** Same camera, before and after, from the closest player distance and from 2× and 4× that distance, 4 yaw angles.
-7. **Export as a drop-in replacement.** A new file next to the source.
+7. **Export as a drop-in replacement.** A new file next to the source, with every `Joint_*` and slot empty at its old position.
 8. **Model gate.** It writes the sidecar and reports the file for the asset-reviewer.
-9. **Swap in Unity**, only when the editor is its own and only after `asset_gate.py check` ends PASS.
+9. **Swap in Unity**, only when the editor is its own and only after `asset_gate.py check` ends PASS. It keeps the old mesh assets and writes a rollback JSON.
 10. **Scene gate.** Z-fight scan and `JointCheck` on the touched roots, then the stage reviewer.
 
 ## What it returns
@@ -46,7 +46,7 @@ Per object:
 
 ## What it never does
 
-- Never touches avatars or anything skinned. Those go to [blender-modeler](blender-modeler.md).
+- Never touches avatars, anything skinned or anything an Animator moves. Avatars go to [blender-modeler](blender-modeler.md).
 - Never models new assets.
 - Never builds LOD levels or billboards. Those are built in Unity by [perf-optimizer](perf-optimizer.md).
 - Never overwrites the source file.
@@ -54,6 +54,6 @@ Per object:
 - Never "solves" a broken lightmap with a new bake, unless the owner gave fresh bake permission.
 - Never opens the interactive Blender window.
 
-Who judges its work: [asset-reviewer](asset-reviewer.md) on the new file, then [final-reviewer](final-reviewer.md) for the visual regression in D.2. Its own renders are evidence, not acceptance.
+Who judges its work: [asset-reviewer](asset-reviewer.md) on the new file, then [final-reviewer](final-reviewer.md) for the visual regression in D.2. Its own renders are evidence for those reviews.
 
 Source: `agents/blender-optimizer.md`.

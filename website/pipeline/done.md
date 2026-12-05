@@ -1,6 +1,6 @@
 # What done means
 
-Every row SHIP IT on its current state. Then you test and upload.
+A world is done when every row of its review ledger is SHIP IT on its current state. Then you test and upload.
 { .lead }
 
 ## The review ledger
@@ -34,6 +34,7 @@ flowchart TD
 
 A commit is a saved snapshot of the project. Both gates must pass on the same one.
 The ready-to-upload report gives you both verdicts with their scores, your Build and Test list, the findings cases and the thumbnail.
+It also lists the style choices that `dressing-reviewer` made provisionally where the Design Lock was silent.
 
 ## Done rules
 
@@ -50,7 +51,7 @@ The ready-to-upload report gives you both verdicts with their scores, your Build
 
 <figure markdown="span">
   ![World thumbnail of Crescent Lagoon: a beach resort at dusk seen from above, with the world's name](img/crescent-lagoon-thumbnail.jpg){ width="560" }
-  <figcaption>Crescent Lagoon, world thumbnail</figcaption>
+  <figcaption>The world thumbnail of Crescent Lagoon, made in D.3. The world's ledger still has open rows.</figcaption>
 </figure>
 
-Ready to try it? Go to [Getting started](../start/index.md).
+Next: [Getting started](../start/index.md).

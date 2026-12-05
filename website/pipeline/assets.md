@@ -1,6 +1,6 @@
 # Find, model, simulate or generate
 
-One question routes every object: does it need sculpting?
+Every object gets its route from one test, whether it needs sculpting.
 { .lead }
 
 ```mermaid
@@ -46,7 +46,7 @@ The orchestrator writes the route of every asset into the pass plan before it di
 | Route | For | Examples |
 |---|---|---|
 | `find` | anything an existing asset fits | furniture, tanks, rails, plants |
-| `model` | no sculpting needed: hard-surface and turned objects, structures | glasses, bottles, lamps, signs |
+| `model` | no sculpting needed: hard-surface and turned objects, structures, shells | glasses, bottles, lamps, signs |
 | `cloth-sim` | draped cloth | throws, towels, curtains, nets |
 | `generate` | needs sculpting and nothing was found | animals, statues, pillows, rocks, knots |
 
@@ -55,12 +55,14 @@ Generation costs money, so you approve the spend per batch.
 
 !!! warning "Unity code builds boxes only"
     A tank, a pipe, a dome or a statue built in Unity from primitives is a blocker in every review.
+    A box here means the finished object is one plain box, such as a plinth or a beam. An object assembled from several boxes is a complex object.
+    Building shells are modelled in Blender as merged, welded meshes.
 
 ## The model gate
 
 <span class="gate model">Model gate · asset-reviewer</span>
 
-Every model, alone. `asset-reviewer` renders the file itself. No SHIP IT, no import.
+`asset-reviewer` judges every model alone, from renders it makes of the file itself. A file without SHIP IT is not imported.
 { .lead }
 
 <div class="pic-grid cols-5" markdown>
@@ -86,7 +88,7 @@ Every model, alone. `asset-reviewer` renders the file itself. No SHIP IT, no imp
 </figure>
 </div>
 
-The gate's own renders of two real model files. The deliverer's pictures are not evidence.
+These are the gate's own renders of two real model files. The deliverer's pictures are not evidence.
 
 ### What it is there to catch
 
@@ -113,7 +115,7 @@ The gate's own renders of two real model files. The deliverer's pictures are not
 
 | Criterion | In short |
 |---|---|
-| Closed mesh and normals | no holes, no inside-out faces, real insides behind every opening |
+| Closed mesh and normals | no holes, no inside-out faces, no normals pointing against their own face, real insides behind every opening |
 | Real object, not a stand-in | round is round, the parts of the real thing exist as form |
 | Real-world size | checked against the declared size and the 1.4 m person |
 | Declared front and up | the front view shows the face a player should see |
@@ -123,7 +125,7 @@ The gate's own renders of two real model files. The deliverer's pictures are not
 | Budget | triangles and materials within the class budget |
 | Concept match | the same kind of object as the picked concept image |
 
-It never judges placement or the scene. That is the next gate.
+Placement belongs to the placement gate, and how a material reads in the scene's light belongs to the surface gate.
 
 ### How a model gets in
 
@@ -138,5 +140,8 @@ flowchart LR
 ```
 
 The gate works on files only, so it runs while the builder keeps working in the editor.
+
+Two kinds of file get an exempt row in the registry in place of a verdict: a finished object that is one plain box, and a flat icon or label sheet with no thickness.
+The row names the class and the reason.
 
 Next: [Review gates](gates.md).

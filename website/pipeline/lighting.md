@@ -1,33 +1,41 @@
 # Light, bake, final
 
-Quick test bakes that are checked from end to end, then the normal bake, then `final-reviewer` signs the look.
+Quick test bakes are checked from end to end before the normal bake runs. `final-reviewer` then signs the look.
 { .lead }
 
 <figure markdown="span">
-  ![Lighting steps in order: M1, pre-bake audit, Light Volumes, quick draft bake, mood check, final bake, reflection probes, post-bake checks, M2, final review, performance and regression check](img/lighting-steps.svg){ .diagram }
-  <figcaption>D.1 Lighting and D.2 Performance, in order. M1 and M2 are the two rounds of the surface gate.</figcaption>
+  ![Lighting steps in order: M1, pre-bake audit, Light Volumes, QUICK bake, look check and DRAFT reviews, normal bake, reflection probes, post-bake checks, M2, final review, performance and regression check](img/lighting-steps.svg){ .diagram }
+  <figcaption>D.1 Lighting and D.2 Performance, in order. M1 and M2 are rounds of the surface gate.</figcaption>
 </figure>
 
-The order of a bake, in words (the diagram shows the stage, not this loop):
+Every bake follows one loop.
 
-1. A quick test bake, at most 10 minutes.
-2. Everything that follows a bake runs on it: Light Volumes, light probes, reflection probes.
-3. The agent looks at one of every kind of surface in every baked area, and at every area that was not baked, next to the same view before the bake: walls and furniture, props lit by Light Volumes, pictures, lamps, reflections.
-4. Anything that changed without a reason is fixed, and the quick bake runs again, until everything looks all right.
-5. `final-reviewer` and `material-reviewer` each look once at that quick bake.
-6. Only then the normal, slow bake, followed by the same steps and the same look.
+1. Before anything changes, the builder shoots a fixed list of views on the last accepted bake and takes a fingerprint of the baked files. The Light Volumes are fitted to the geometry.
+2. A quick test bake runs, at most 10 minutes.
+3. Everything that follows a bake runs on it: Light Volumes, light probes, reflection probes. The fingerprint is compared with the one from step 1.
+4. The builder shoots the list again and opens every pair of before and after. The list holds one of every kind of surface in every baked area, and every area that was not baked: walls and furniture, props lit by Light Volumes, pictures, lamps, reflections. Props lit by Light Volumes are also shot in play mode.
+5. Anything that changed without a reason is fixed, and the quick bake runs again, until everything looks all right.
+6. The orchestrator opens every sheet himself. `final-reviewer` and `material-reviewer` then each look once at that quick bake and return DRAFT OK or DRAFT NEEDS WORK.
+7. The normal, slow bake runs only when you have asked for the final lighting and both DRAFT rounds are OK. The same steps and the same look follow it.
+
+<figure markdown="span">
+  ![Two same-camera pairs at dusk: a dining pergola and a villa deck, each before the bake on the left and after the quick bake on the right, where contact shadows and paving joints appear](img/quick-bake-same-camera-pairs.jpg)
+  <figcaption>Two of the builder's pairs from a quick bake of Crescent Lagoon's main island: before on the left, the quick bake on the right. The bake took 3.5 minutes and is not reviewed.</figcaption>
+</figure>
 
 A bake computes the lighting once and stores it in textures called lightmaps.
-Light Volumes light the things that move, such as players and pickups.
+Light Volumes light everything that is not lightmapped: pickups, moving parts and small props.
+The fingerprint is made by [`bake_fingerprint.py`](../tools/unity-checks.md). It lists the files a bake rewrote.
 
-## Four bake rules
+## Bake rules
 
 | Rule | Why |
 |---|---|
 | Every test bake is a QUICK bake of at most 10 minutes | a test must not cost an hour. Re-baking is fine. |
 | Reflection probes are baked right after every lighting bake | a new bake makes the old reflections wrong |
-| One bake on the machine at a time | several agents share one graphics card |
+| One bake on the machine at a time. A gate script refuses a new bake while another one runs, while VRChat runs, or while the graphics card is at 60% load or half its memory is in use | several agents share one graphics card |
 | A quick bake is checked before the slow one | a slow bake must not be the place where a white prop or a dark picture is first seen |
+| Light Volumes follow the geometry. When a room, wall or island moves, its volumes are fitted again and re-baked in the same pass | a volume left where the room used to be lights props white or near black |
 
 ## What a bake fixes
 
@@ -63,7 +71,7 @@ Light Volumes light the things that move, such as players and pickups.
 </figure>
 </div>
 
-Crescent Lagoon after a bake. These are captures of a baked state, not sign-off pictures.
+Crescent Lagoon after a bake. The captures show one baked state of the world and carry no sign-off.
 
 ## The final gate
 
@@ -100,26 +108,35 @@ Compression is kept only while the look does not noticeably drop. Each setting i
 
 ![The same rug four times: original, crunch quality 75 which looks the same, crunch quality 5 which is slightly blockier, and Max Size 512 where the woven pattern turns to blur](img/compressed-too-much-texture.jpg)
 
-- **Kept:** crunch at quality 75. The rug looks the same and its download drops from 1.33 MB to 0.43 MB.
-- **Too much:** Max Size cut to 512. The woven pattern turns to blur at close range.
-- Crunch quality is the gentle setting; Max Size is the harsh one. Crunch shrinks the download only, not texture memory.
+| Setting | Result |
+|---|---|
+| Crunch at quality 75 | kept. The rug looks the same and its download drops from 1.33 MB to 0.43 MB |
+| Max Size cut to 512 | too much. The woven pattern turns to blur at close range |
+
+Crunch quality is the gentle setting and Max Size is the harsh one. Crunch shrinks the download only. Texture memory stays the same.
 
 ![A bar terrace floor and a hideout wall three times: original lightmaps, half resolution which looks the same, and one-eighth resolution where the soft shadow around a pole is gone](img/compressed-too-much-lightmap.jpg)
 
-- **Kept:** half resolution on four of six lightmaps (trees, a second prop group, both hidden rooms): no visible change.
-- **Too much:** one-eighth resolution. The soft shadow ring around the pole disappears and the wall shading goes flat.
-- **Caught only by the reviewer:** half resolution on the furniture and ground lightmaps. Stool, chair and lounger shadows turned into faint smudges, so those two went back to full size. The builder's own ten pairs had missed it.
-- Contact shadows of thin things (poles, stool legs, chair legs) are the first to go, so those are the crops to check, at 1:1 from eye height.
+| Setting | Result |
+|---|---|
+| Half resolution on four of six lightmaps (trees, a second prop group, both hidden rooms) | kept. No visible change |
+| One-eighth resolution | too much. The soft shadow ring around the pole disappears and the wall shading goes flat |
+| Half resolution on the furniture and ground lightmaps | caught only by the reviewer. Stool, chair and lounger shadows turned into faint smudges, so those two went back to full size. The builder's own ten pairs had missed it |
+
+Contact shadows of thin things (poles, stool legs, chair legs) are the first to go, so those are the crops to check, at 1:1 from eye height.
 
 ## A change goes back to C
 
 ```mermaid
 flowchart LR
   d["A review in phase D<br/>finds a build issue"] --> c["Fix as a C.1 or C.2 pass<br/>with its gates"]
-  c --> redo["Redo the affected D steps:<br/>re-bake, probes, M2, final review"]:::final
+  c --> redo["Redo the affected D steps:<br/>Light Volumes, bake loop, probes,<br/>performance, M2, final review"]:::final
   classDef final stroke:#1f6feb,stroke-width:2px
 ```
 
 A replaced model passes the model gate first. A fix to anything that runs goes through the runtime gate again.
+The Light Volumes are redone only when geometry moved.
+
+A separate room can be lit and reviewed in its own project before it joins the world. See [Islands in their own project](island-projects.md).
 
 Next: [Findings](findings.md).

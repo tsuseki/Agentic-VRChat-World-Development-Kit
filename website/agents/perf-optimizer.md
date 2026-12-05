@@ -20,6 +20,8 @@ The perf-optimizer measures where a world's frame time goes, then applies revers
 
 D.2, after lighting. Also for any "the world is laggy" report.
 
+For "it got slower since X" it builds the world at the old commit as a temporary scene, measures old against now back to back at the worst view, and bisects the commits between them until every lost FPS sits on a change.
+
 ## What you give it
 
 The orchestrator passes:
@@ -43,29 +45,33 @@ Per player viewpoint, measured in play mode. The owner may override them for one
 | Texture VRAM estimate | ≤ 400 MB |
 | Upload size | ≤ 200 MB |
 
-**The world still has to look nice.** That outranks the texture and upload budgets. A budget that needs a visible loss is reported as a tradeoff, not applied.
+**The world still has to look nice.** That outranks the texture and upload budgets. A budget that needs a visible loss is reported to the owner as a tradeoff and left unapplied.
+
+An Android or iOS build has its own budgets table in the `vrchat-android-worlds` skill.
 
 ## Rule 0: measure before fixing
 
-Guesses about what is slow have been backwards. So before any fix:
+Guesses about what is slow have been backwards. So before any fix, bake or bisect:
 
 - one pose, the worst standing spot,
 - one part switched off at a time, with a baseline between every 2 to 3 parts,
-- both what is drawn (trees, water, furniture, each room) and what runs (video players, animators, UI, Udon, physics),
-- one row per part: `part | FPS with it off | cost in FPS`, written to `attribution.md`.
+- both what is drawn (trees, water, furniture, each room) and what runs (each video player and each of its screens, animators, UI, Udon, physics, reflection probes),
+- one row per part, sorted by cost: `part | FPS with it off | cost in FPS`,
+- written to `attribution.md` and committed before anything else happens.
 
-A world total or a draw-call listing is not this table.
+A world total, a root-only sweep or a draw-call listing is not this table.
 
 ## What it returns
 
 1. the setup: viewpoints, with position and look direction,
 2. a baseline table per viewpoint, with a budget verdict per metric,
-3. the draw-call listing by scene root,
-4. the part-off table, drilled down until one leaf explains each cost,
+3. the draw-call listing by scene root and by object category,
+4. the part-off table, drilled down until one leaf explains each cost, and texture memory per component,
 5. fixes applied, each with numbers and a pixel diff, then fixes that need approval,
-6. player feel: a GREEN, AMBER or RED band from `perf_grade.py`.
+6. player feel: a GREEN, AMBER or RED band from `perf_grade.py`,
+7. a re-shoot of every findings-ledger case whose targets it changed.
 
-Editor frame rate overstates in-game smoothness, so it reports every timing as estimated in-game FPS too. See [tools](../tools/index.md) for `perf_grade.py`.
+Editor frame rate overstates in-game smoothness, so it reports every timing as estimated in-game FPS too. See [tools](../tools/index.md) for `perf_grade.py`. On a machine with no benchmark profile it reports main-thread milliseconds and gives no player-feel verdict.
 
 ## Fixes it may apply
 
@@ -76,8 +82,11 @@ Editor frame rate overstates in-game smoothness, so it reports every timing as e
 | cull distances, static flags | changing how a material looks |
 | occlusion bake | |
 | merged static cells | |
+| light probes off on lightmapped renderers | |
 
 Each fix is proven twice: the same viewpoint re-measured, and same-camera before and after screenshots with a pixel diff. It expects under 0.5 % scattered speckle for removals and under 0.01 % for merges, then it looks at both images.
+
+A structural fix (a merge, LODs, Udon gating) is also confirmed in the real VRChat client, originals against fixed.
 
 ## What it never does
 

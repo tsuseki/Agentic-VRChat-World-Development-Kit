@@ -1,6 +1,7 @@
 # Your first world
 
-From one sentence to an upload. You decide at the start and at the end; agents build in between.
+A world goes from one sentence to an upload in four phases. You decide at the start and at the
+end; agents build in between.
 
 ```mermaid
 flowchart LR
@@ -32,8 +33,8 @@ brief and single record of the world. A later session picks the world up again f
 
 ## 2. It asks only about gaps
 
-There is no fixed interview. The agent reads what you supplied and asks only what is missing or
-unclear. Questions come in small batches, each with options and a recommended default.
+The agent reads what you supplied and asks only what is missing or unclear. Questions come in
+small batches, each with options and a recommended default.
 
 It always confirms these, unless your material already says:
 
@@ -41,17 +42,19 @@ It always confirms these, unless your material already says:
 |---|---|
 | A living space, or a world for one event? | Decides how the whole world is designed |
 | Will people cuddle or lie close? | Sets how near things can come to the camera, and adds lie-down colliders |
-| Typical avatar eye height? Default 1.3 m | Sets the scale of the whole world |
+| Typical avatar eye height? Default 1.3 m, an avatar about 1.4 m tall | Sets the scale of the whole world. Buildings and outdoor features are built at 0.8 of real size, furniture at real size |
 | PC only, or an Android version too? | PC is built first. Android is an optional port afterwards |
 | How involved do you want to be? | Sets where the agent stops for you. See the table at the end |
 
 Other facts it looks for: purpose, how many people, setting, mood, darkness, realism, palette,
 materials, must-have rooms and features, interactions, dislikes, owned asset packs.
 
-- **Reference pictures are welcome at any time.** For each one the agent says what it takes from
-  it, and you correct it. "I like the light in this, not the building" is a normal correction.
-- **It suggests too.** Expect 2 to 3 short twists that could make the world more memorable.
-- **Say "you decide"** and it takes the kit's defaults.
+You can send reference pictures at any time. For each one the agent says what it takes from it,
+and you correct it. "I like the light in this, not the building" is a normal correction. The agent
+also offers 2 to 3 short twists that could make the world more memorable. Say "you decide" and it
+takes the kit's defaults.
+
+Seats and pickups are added only when you ask for them.
 
 It ends with a one-paragraph pitch and a table of every fact, with guesses marked. You say OK.
 
@@ -61,27 +64,29 @@ The concept runs on two separate tracks. You pick on each.
 
 ![Concept painting of a wooden lookout platform with ladders built into a large banyan tree on a beach at dusk](img/concept-art-lookout-crescent-lagoon.jpg)
 /// caption
-Style track: generated concept art. One of the images the owner picked for Crescent Lagoon.
+Generated concept art, the kind of image the style track shows. The owner picked this one for the lookout in Crescent Lagoon.
 ///
 
 ![Three grey block models of a mall building seen from above, each with a different glass roof: barrel vaults, a flat grid and a dome](img/shell-layouts-mall-valley-citadel.jpg)
 /// caption
-Layout track: three shell layouts for the mall floor of Valley Citadel, blocked out in 3D. Building volumes only.
+Layout track. Three shell layouts for the mall floor of Valley Citadel, blocked out in 3D. Building volumes only.
 ///
 
 ![Eye-height view inside a grey block model of a mall atrium under a vaulted glass roof, with orange capsules as people](img/shell-layout-eye-height-mall.jpg)
 /// caption
-The same layout A from eye height. The orange capsules are people for scale.
+The barrel-vault layout from eye height. The orange capsules are people for scale.
 ///
 
 - A reviewer agent ranks and scores the layouts. You see the scores, the reasons and a
   recommendation.
 - You pick one look and one layout. "Pick with changes" starts another round.
+- Each layout keeps its own label across rounds. You can walk the layouts in the Unity scene, and
+  the agent confirms your pick by the name of its root object before it builds.
 - An image never defines the geometry. If you want a layout like a picture, the agent builds a
   matching blockout and shows it.
 
-Then come the **style rounds**: a few sheets that fix palette, materials, and lighting with time
-of day. No reviewer here. You pick each round.
+Then come the **style rounds**, a few sheets that fix palette, materials, and lighting with time
+of day. No reviewer judges these; you pick each round.
 
 ![Palette sheet titled Valley Citadel with eleven named colour swatches, a view of the world in each colour and colour balance bars](img/style-palette-sheet-valley-citadel.jpg)
 /// caption
@@ -92,16 +97,17 @@ Tell the agent which images you like, what exactly you like in each, and what sh
 
 ## 4. You approve the Design Lock, once
 
-The agent shows one sheet: the brief, the locked style images, captures of the picked layout and
-your involvement setting. You approve it once.
+The agent shows one sheet with the brief, the locked style images, captures of the picked layout
+and your involvement setting. You approve it once.
 
 After that the agents build to the end. Every reviewer judges against the lock. A locked item
 changes only when you reopen it.
 
 ## 5. Agents plan the structure
 
-Agents draw a zoning plan inside the locked shells and build greybox variants: grey 3D massing
-with rough, labelled furniture zones. A reviewer ranks them and the top score is taken.
+Agents draw 2 to 3 zoning plans inside the locked shells, then build 3 to 4 greybox variants of
+the picked plan. A greybox is grey 3D massing with rough, labelled furniture zones. A reviewer
+ranks the plans and the variants, and the top score is taken.
 
 ![Top-down render of a round grey treehouse deck with labelled furniture zones such as pelt bed, fire bowl and log bench](img/greybox-top-down-treehouse.jpg)
 /// caption
@@ -117,24 +123,36 @@ By default you are not asked here. The "Every step" setting adds a review of the
 
 ## 6. Agents build it
 
-Area by area: plan a pass, build it, review it. Real furniture is found, modelled or generated,
-then placed in 3D. Then come doors, teleports, toggles, colliders and sounds.
+For each area an agent plans a pass, builds it and hands it to a reviewer. Real furniture is
+found, modelled or generated, then placed in 3D. Then come doors, teleports, toggles, colliders
+and sounds.
 
 ![Editor capture of a striped hammock tied between two palm trunks on a beach at dusk](img/build-out-hammock-crescent-lagoon.jpg)
 /// caption
-A placed hammock in Crescent Lagoon, captured in the editor after a fix to its straps.
+A hammock placed between two palms in Crescent Lagoon, captured in the editor.
 ///
 
 - Every model is checked alone before it enters the scene.
 - Every pass is checked as placed. Everything that runs is walked in play mode by a reviewer.
 - A review that finds problems becomes the next task list. Nobody waives a finding.
 
-You can look at the scene in Unity at any time and say what you see.
+Every world gets these without a question: jumping, world sound with an off and quieter control
+at spawn, taps and showers that run when you click their handle, an underwater effect in water you
+can enter, and options that are saved between visits.
+
+You can look at the scene in Unity at any time and say what you see. The hierarchy starts with
+`NAV` objects, one per floor and notable place. Select one and press F to fly the Scene view there.
 
 ## 7. Agents light and tune it
 
-The world gets its baked lighting and a performance pass against measured budgets. A visual
-change from performance work is reviewed again.
+A reviewer checks every surface in the unbaked scene first. Then come QUICK test bakes of 10
+minutes at most. The agent checks each one on every kind of surface, from lightmapped walls and
+furniture to props lit by Light Volumes, pictures, lamps, glass, plants and the areas left
+unbaked. Two reviewers then check the passed QUICK bake. The slow normal bake comes only after
+that, and only when you have asked for the final lighting.
+
+A performance pass against measured budgets follows. A visual change from performance work is
+reviewed again.
 
 ![View over a lit pool deck with loungers and a parasol, a beach bar behind it and a lagoon under a pink dusk sky](img/lighting-pool-deck-crescent-lagoon.jpg)
 /// caption
@@ -143,19 +161,20 @@ The pool deck of Crescent Lagoon after a lighting bake at dusk.
 
 ## 8. Your part: Build & Test, then upload
 
-The agent hands you a ready-to-upload report: the review verdicts with scores, the open and
-closed findings, the thumbnail, and your **Build and Test list**.
+The agent hands you a ready-to-upload report. It holds the review verdicts with scores, the
+findings by id and status, the thumbnail, the style questions the lock left open and how a reviewer
+settled them for now, and your **Build and Test list**.
 
 The editor cannot show everything. The list names what only the real VRChat client shows, in
 walking order from spawn.
 
-| Group on the list | Why the editor cannot show it |
-|---|---|
-| Looks different in the real client | A build removes or changes shader variants and helper objects |
-| Hands and headset | The editor test has no hands, no headset and no real avatar |
-| Video and sound | Video does not play in the editor |
-| Other players | The editor has one player |
-| Late joiners and return visits | Needs a client that leaves and joins again |
+| Group on the list | Clients | Why the editor cannot show it |
+|---|---|---|
+| Looks different in the real client | 1, desktop | A build removes or changes shader variants, helper objects and culling |
+| Hands and headset | 1, VR | The editor test has no hands, no headset and no real avatar |
+| Video and sound | 1 | Video does not play in the editor, and loudness cannot be judged there |
+| Other players | 2 | The editor has one player |
+| Late joiners and return visits | 2, one rejoins | Needs a client that leaves and joins again |
 
 How to run it:
 
@@ -169,12 +188,12 @@ test clients.
 
 ![In-game screenshot of a pool deck where a concrete plant pot hangs over the edge of the pool](img/finding-pot-over-pool-crescent-lagoon.jpg)
 /// caption
-A finding from the real client in Crescent Lagoon: a plant pot standing over the pool edge. This is what a `fail` screenshot looks like.
+A finding from the real client in Crescent Lagoon. A plant pot stands over the pool edge. A `fail` row gets a screenshot like this.
 ///
 
 Every `fail` becomes a tracked finding and blocks the upload until it passes again.
 
-**Then you upload.** The upload needs your own VRChat login and is never the agent's decision.
+Then you upload. The upload needs your own VRChat login and is never the agent's decision.
 Use *Build and Upload* in the same VRChat SDK control panel.
 
 ## How involved you are
@@ -194,4 +213,4 @@ The concept and the upload stay yours in every setting.
 Walk the live world. Tell the agent what looks wrong, with a screenshot.
 [Talking to the agent](talking-to-the-agent.md) explains what happens to each finding.
 
-Want the full detail of every stage? See [How the pipeline works](../pipeline/index.md).
+[How the pipeline works](../pipeline/index.md) has every stage in full detail.

@@ -29,11 +29,11 @@ The orchestrator briefs every agent, reviewers included. Every reviewer returns 
 
 ## How work moves
 
-- **You** talk only to the orchestrator. You give the brief, pick the look and the layout, and report what you find in the world.
-- **The orchestrator** plans, writes every brief, and acts on every verdict. It never accepts its own screenshots as a review.
-- **Makers** build one thing and return it with evidence.
-- **Reviewers** only judge. They never fix what they find.
-- A maker's work is not done until the matching reviewer returns SHIP IT.
+- You talk only to the orchestrator. You give the brief, pick the look and the layout, and report what you find in the world.
+- The orchestrator plans, writes every brief, and acts on every verdict. It never accepts its own screenshots as a review.
+- Makers build one thing and return it with evidence.
+- Reviewers judge and never fix what they find.
+- A maker's work is done when the matching reviewer returns SHIP IT.
 
 ## The twelve agents
 
@@ -50,8 +50,8 @@ Stage letters: A is concept, B is structure, C is build, D is lighting, performa
 | [world-builder](world-builder.md) | maker | C.1, C.2, D.1, fixes that loop back from D to C | one build pass: build-out, interactions, or the lighting bake |
 | [dressing-reviewer](dressing-reviewer.md) | reviewer | C.1, C.2 | placement: what each pass put in the scene, and how |
 | [playtest-reviewer](playtest-reviewer.md) | reviewer | C.2, D.3 (upload gate) | runtime: everything that runs, from its own play-mode walk |
-| [material-reviewer](material-reviewer.md) | reviewer | D.1: M1 before the bake, M2 after bake and probes | surface: every surface in the scene's own light |
-| [final-reviewer](final-reviewer.md) | reviewer | D.1, D.2, D.3 | final: lighting, bake quality, final polish, visual losses after performance work |
+| [material-reviewer](material-reviewer.md) | reviewer | D.1: M1 before the bake, DRAFT on the QUICK bake, M2 after the normal bake and probes | surface: every surface in the scene's own light |
+| [final-reviewer](final-reviewer.md) | reviewer | D.1 (DRAFT on the QUICK bake, FINAL after the normal bake), D.2, D.3 | final: lighting, bake quality, final polish, visual losses after performance work |
 | [perf-optimizer](perf-optimizer.md) | maker | D.2 | measures frame cost, then applies reversible fixes |
 
 ## One gate per defect
@@ -72,7 +72,7 @@ flowchart TB
     end
     subgraph s3[Light]
         direction LR
-        bake[bake and probes] --> m2{{material-reviewer M2}} --> fr{{final-reviewer}}
+        quick[QUICK bake and probes] --> draft{{material-reviewer DRAFT<br/>final-reviewer DRAFT}} --> bake[normal bake and probes] --> m2{{material-reviewer M2}} --> fr{{final-reviewer FINAL}}
     end
     subgraph s4[Performance and upload]
         direction LR
@@ -89,10 +89,14 @@ flowchart TB
 | **MINOR FIXES** | should-fix findings only |
 | **NEEDS WORK** | at least one blocker |
 | `RANKED` | variants are compared: every option gets a score out of 10, best first |
+| **DRAFT OK**, **DRAFT NEEDS WORK** | the DRAFT rounds of the material-reviewer and the final-reviewer on a QUICK bake. The normal bake waits for DRAFT OK from both |
 
 - A finding has a severity: blocker, should-fix or nit.
 - The score never overrides findings. A 9/10 with a should-fix is MINOR FIXES.
+- The dressing-reviewer gives two scores, `Style N/10 · Build N/10`.
 - A verdict covers only the stage, the commit and the scene roots named in the report. Anything changed afterwards is unreviewed again.
-- MINOR FIXES and NEEDS WORK are the next task list, not a result to relay.
+- MINOR FIXES and NEEDS WORK are the next task list.
+- Whatever has no SHIP IT on its current state is named as unreviewed in every report. Each world's `WORLD.md` keeps a review ledger with the last change and last verdict of every area.
+- A world is ready for your upload only with the final-reviewer's FINAL SHIP IT and the playtest-reviewer's UPLOAD GATE SHIP IT on the same commit, no findings case open, and the Build and Test list handed to you.
 
 The shared rules for all reviewers live in `skills/world-pipeline/references/review-protocol.md`. The agent files live in `agents/`.

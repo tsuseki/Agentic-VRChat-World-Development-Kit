@@ -1,7 +1,6 @@
 # Talking to the agent
 
-Say things in plain words. The kit makes sure what you said is written down before anything is
-built on it.
+Say things in plain words. The agent writes down what you said before it builds on it.
 
 ```mermaid
 flowchart LR
@@ -15,7 +14,8 @@ flowchart LR
 ## Decisions
 
 A **decision** is anything you settle: a size, a style, a behaviour, a way of working. The agent
-records it on the spot, before acting. A decision that lives only in the chat would be lost.
+records it on the spot, before acting. A decision that lives only in the chat is lost when the
+agent shortens its memory of the conversation.
 
 Each world project keeps one **decision database**:
 
@@ -23,18 +23,22 @@ Each world project keeps one **decision database**:
 |---|---|
 | `STEER.jsonl` | every decision, pick and rejection, in your exact words. Never edited by hand |
 | `Design/picks/` | every image you liked, copied there. Rejected art goes to `Design/picks/rejected/` |
-| `DECISIONS.md` | the digest: picked art, the design lock and the decisions in force. Open this one to read |
+| `DECISIONS.md` | the digest: picked art, rejected art, the design lock and the decisions in force. Open this one to read |
+| `STEER.md` | the full history, generated like the digest |
 
 What you can rely on:
 
-- **Decisions beat defaults.** A recorded decision outranks the kit's defaults and any task brief.
-- **The newest decision on a topic holds.** Change your mind by saying so.
-- **A task that contradicts a decision stops for you.** The agent asks instead of overriding.
-- **A question you already answered is not asked again.** The agent checks first.
-- **Helper agents get your decisions too.** Each brief carries the ones its task depends on.
+- A recorded decision outranks the kit's defaults and any task brief.
+- The newest decision on a topic holds. Change your mind by saying so.
+- A task that contradicts a decision stops, and the agent asks you.
+- The agent checks the decisions before it asks, so a question you already answered is not asked
+  again.
+- Subagents, the builders and reviewers the main agent starts, get your decisions too. Each brief
+  carries the ones its task depends on.
 
-World defaults such as lighting, scale or performance budgets can be changed per world: just say
-it. The hard rules in `RULES.md` are the kit's fixed rules. See [Rules](../rules/index.md).
+World defaults such as lighting, eye height or performance budgets can be changed per world by
+saying so. The 14 hard rules in `.omp/RULES.md` apply to every world. See
+[Rules](../rules/index.md).
 
 ## Picks
 
@@ -50,6 +54,9 @@ Only an explicit like counts as a pick.
 A good pick names the image, says what you like in it, and says what does not bind. Positions,
 proportions and layout in a concept image are free unless you say otherwise.
 
+Layout and greybox variants keep one label each across all rounds. Before it builds on a pick, the
+agent confirms it by the name of the variant's root object in the scene.
+
 ## Findings
 
 A **finding** is anything you point out as wrong in a world. Say what you see, in your own words,
@@ -57,7 +64,7 @@ with a screenshot if you have one.
 
 ![In-game screenshot of a pool deck where a concrete plant pot hangs over the edge of the pool](img/finding-pot-over-pool-crescent-lagoon.jpg)
 /// caption
-A finding from Crescent Lagoon as the owner reported it: a plant pot standing over the pool edge.
+A finding from Crescent Lagoon as the owner reported it. A plant pot stands over the pool edge.
 ///
 
 Each finding becomes a permanent case in the world's **findings ledger**, the file
@@ -82,7 +89,7 @@ stateDiagram-v2
 
 ![Four captures of a sandy cove at dusk: the owner's in-game screenshot with glowing blue patches on the sand, and three later captures of the same shore](img/finding-user-vs-now-cove.jpg)
 /// caption
-A review sheet for one case in Crescent Lagoon: the owner's screenshot (top left) next to new captures of the same place.
+A review sheet for one case in Crescent Lagoon, with the owner's screenshot (top left) next to new captures of the same place.
 ///
 
 ## Reading a report
@@ -93,6 +100,8 @@ Every review ends in a verdict and a score.
 |---|---|
 | **SHIP IT** | the reviewer passed it: no blocker, no should-fix finding, score 8 or higher |
 | **MINOR FIXES**, **NEEDS WORK** | not passed. The findings are the agent's next task list |
+| **DRAFT OK** | a reviewer passed a QUICK test bake, so the slow normal bake may run. The verdict on the finished lighting comes after that bake |
+| **FINAL**, **UPLOAD GATE** | the last two reviews. `final-reviewer` signs off the look after the normal bake, `playtest-reviewer` the running world on the state to upload |
 | **unreviewed** | no reviewer has passed its current state. A change after the last review makes it unreviewed again |
 | **open findings** | a case from the ledger is not yet verified |
 | "saved", "build-ready" | only that. Never read these as reviewed |
@@ -101,10 +110,12 @@ Every review ends in a verdict and a score.
 Small and hurried work counts too. A quick placement or tweak is unreviewed until its reviewer
 passes it.
 
-A world is ready for your upload when three things hold:
+A world is ready for your upload when four things hold:
 
-- the final reviewer and the runtime reviewer both pass the same saved state,
-- no case in the findings ledger is open,
+- `final-reviewer` returns FINAL SHIP IT and `playtest-reviewer` returns UPLOAD GATE SHIP IT on
+  the same commit, one saved state of the project,
+- every row of the review ledger in `WORLD.md` reads SHIP IT,
+- every case in the findings ledger is `verified`,
 - you have the Build and Test list.
 
 More: [Review gates](../pipeline/gates.md).
@@ -123,13 +134,17 @@ any point.
 | To continue another day | that it should continue the world. It picks up from the project's `WORLD.md` |
 
 The agent commits a backup after each stage, so a pause loses little. Backups stay on your
-machine unless you choose otherwise.
+machine unless you choose otherwise. Images, video and raw captures are left out of the backup,
+except `Design/picks/`, `Design/lock/` and the project's `Pictures/` folder.
+
+Review pictures are throwaway. On every commit only the latest round of each review keeps its
+images. Reports, pictures a finding points to and pictures made for you stay.
 
 If a paid tool is set to ask first, the agent stops and asks you to approve that one generation.
 
 ## Looking for yourself
 
-You never need these, but they work from the workspace folder:
+These commands work from the workspace folder. The agent runs them for you otherwise.
 
 ```
 python .omp/scripts/steer.py --project <project> current
@@ -137,5 +152,6 @@ python .omp/scripts/steer.py --project <project> find --like "<words>"
 python .omp/scripts/findings.py --project <project> --world <World> list --open
 ```
 
-The first shows the decisions in force, the second searches them, the third lists open cases.
+The first shows the decisions in force, the second searches them, the third lists every case that
+is not yet verified.
 Reference: [Decisions](../tools/decisions.md) and [Findings](../tools/findings.md).

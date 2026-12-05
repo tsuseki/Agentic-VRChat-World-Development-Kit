@@ -38,13 +38,14 @@ This agent has no numbered PASS list. The brief carries:
 | Furniture or appliance | 4000 to 15000 | 1 to 2 |
 | Hero, large structure, detailed model | 15k to 50k, with LODs | 1 to 3, atlased |
 
-These are working targets, not hard caps. Textures are 512 to 2048 px, never 4K on a small prop.
+These are working targets. One object may reach about 50k triangles when the detail earns it. Textures are 512 to 2048 px, never 4K on a small prop.
 
 ## What it returns
 
 - One model per FBX file, with the front on Unity +Z.
-- A sidecar `<stem>.model.json` beside every export: `front`, `real_size_m`, `joints`. See [gates](../tools/gates.md).
-- `Joint_<name>` empties wherever the model attaches to something in the world.
+- A sidecar `<stem>.model.json` beside every export: `front`, `real_size_m`, `joints`, plus `size_factor`, `pivot` and `min_view_m` when they differ from the defaults. See [gates](../tools/gates.md).
+- `Joint_<name>` empties wherever the model attaches to something in the world, each with a real end modelled there: an eye, loop, hook, plate or knot.
+- For draped cloth: the name of the support file and the fit numbers (points inside the support, minimum gap, strain).
 - The `.blend` source and the textures.
 - A report: triangle and material counts, measured size, the coplanar pair count, expected import scale, whether a second UV set exists.
 - The line "unreviewed: awaiting asset-reviewer" for every file.
@@ -59,6 +60,7 @@ python .omp/scripts/tool.py blender --script .omp/skills/asset-import/scripts/mo
 
 - **Furniture is real-world size.** Shells, decor and outdoor pieces are real size ×0.8.
 - **One material where at all possible.** Atlas instead of splitting.
+- **Realistic textures on low-poly shapes.** Repeating surfaces get tileable CC0 textures. Unique pieces go on one generated-image atlas per prop family.
 - **No coplanar faces.** Two overlapping faces on one plane shimmer in Unity.
 - **Building shells are one merged, welded mesh** per floor or room cluster. No overlapping faces, no gaps.
 - **Flames are never meshes.** It leaves an empty named `FlameSocket`.

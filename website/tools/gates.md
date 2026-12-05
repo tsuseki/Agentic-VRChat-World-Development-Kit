@@ -12,12 +12,12 @@ A gate is a review that work must pass before the next step. This page covers th
 | Gate | Reviewer | Judges | Tools that feed it |
 |---|---|---|---|
 | Model | [asset-reviewer](../agents/asset-reviewer.md) | one model alone, from its file, before import | `model_gate.py`, `asset_gate.py` |
-| Placement | [dressing-reviewer](../agents/dressing-reviewer.md) | what each build pass placed, and how | all of `PropGate`, `ZFightScan`, `asset_gate.py check`, `WorldCapture` |
-| Runtime | [playtest-reviewer](../agents/playtest-reviewer.md) | everything that runs, in play mode | `WorldAudit`, `ParticleAudit`, `WorldCapture` in play mode |
+| Placement | [dressing-reviewer](../agents/dressing-reviewer.md) | what each build pass placed, and how | all of `PropGate`, `ZFightScan`, `WorldAudit`, `asset_gate.py check`, `WorldCapture` |
+| Runtime | [playtest-reviewer](../agents/playtest-reviewer.md) | everything that runs, in play mode | `WorldAudit`, `ParticleAudit`, `ContactSweep` after physics settles, `WorldCapture` in play mode |
 | Surface | [material-reviewer](../agents/material-reviewer.md) | materials, shaders and textures in the scene's own light | `UnlitPropAudit`, `WorldAudit`, `WorldCapture` |
-| Final | [final-reviewer](../agents/final-reviewer.md) | lighting, bake quality, final polish | `WorldAudit`, `ZFightScan`, `WorldCapture`, the UV2 audit |
+| Final | [final-reviewer](../agents/final-reviewer.md) | lighting, bake quality, final polish | `WorldAudit`, `ZFightScan`, `WorldCapture`, the UV2 audit, `bake_fingerprint.py compare`, the Light Volume coverage check |
 
-Before these five, the [layout-reviewer](../agents/layout-reviewer.md) is the gate for structure.
+Before these five, the [layout-reviewer](../agents/layout-reviewer.md) is the gate for structure. On structure passes of the build it reruns `GeneratedMeshCensus`.
 
 Every gate also re-shoots the [findings ledger](findings.md) cases in its scope. The Unity tools are on [Unity checks](unity-checks.md).
 
@@ -37,7 +37,9 @@ flowchart TD
     h -- BLOCKED --> a
 ```
 
-A model file enters a scene only when its sha256 hash has a SHIP IT row in the registry. A sha256 is a fingerprint of the file's bytes: change the file and the fingerprint changes.
+A model file enters a scene only when its sha256 hash has a SHIP IT row in the registry. A sha256 is a fingerprint of the file's bytes. Change the file and the fingerprint changes.
+
+Two kinds of file get an exempt row instead of a verdict: a plain box, and a flat graphic such as an icon or label sheet. The model gate does not judge them, and `check` lets them through.
 
 ## The sidecar: `<stem>.model.json`
 
@@ -51,7 +53,7 @@ Whoever delivers a model writes this small file beside it. It declares what the 
 
 | Key | Required | Meaning |
 |---|---|---|
-| `front` | yes | `+Z`, `-Z`, `+X`, `-X` or `none`: the local axis the front faces. Kit-made files use `+Z` |
+| `front` | yes | `+Z`, `-Z`, `+X`, `-X` or `none`: the local axis the front faces. Kit-made files use `+Z`. `none` is for things with no front, such as a ball or a rock |
 | `real_size_m` | yes | `[w, d, h]` of the real object in metres: width across the front, depth, height |
 | `joints` | yes, `[]` when it attaches to nothing | one entry per thing the model attaches to: `name`, `point`, `attaches_to`, `max_gap_m` (default 0.002), `embed_m` (default 0.02) |
 | `size_factor` | no, 1.0 | file size divided by real size: 1.0 for furniture, the world's scale factor for a file modelled smaller |
@@ -80,8 +82,9 @@ python .omp/scripts/tool.py blender --script .omp/skills/asset-import/scripts/mo
 | `--base-z` | height of the model's lowest point above the floor as placed: 0 on the floor, 0.75 on a table |
 | `--eye` | eye height for the views, default 1.3 |
 | `--focus` | an extra 0.5 m close-up at a point, for an inside, a handle, a label or a knot |
+| `--size`, `--diag-size` | pixel size of the views, default 768, and of the diagnostic views, default 320 |
 | `--no-render` | measure only |
-| `--selftest` | builds a known-bad model and checks that the tool catches it |
+| `--selftest` | builds known-bad models and checks that the tool catches them |
 
 It writes `<out>/measure.json` and `<out>/views/*.png`, and prints one `MODEL_GATE ...` line.
 
@@ -92,20 +95,20 @@ The views:
 | `a_fit_*` | front, back, sides at eye height, 45° above, 45° below, top |
 | `b_scale_person_1p4m` | the model beside a 1.4 m person |
 | `c_close*_0p5m` | close-ups from 0.5 m: front, back, above, behind-above, below |
-| `d_joint_*` | each declared joint from 0.3 m, the point marked red |
+| `d_joint_*` | each declared joint from 0.3 m, from two sides, the point marked red |
 | `e_diag_*` | 14 directions, every visible back face magenta |
 
 Look renders use back-face culling, as Unity does. A hole or a flipped face shows the background.
 
 `measure.json` holds, among others: `tris`, `material_slots`, `open_edges`, `non_manifold_edges`, `inward_faces`, `normal_flip` (triangles whose imported corner normals point against their own face, with `normal_flip_min_dot` and `normal_flip_at`), `coplanar_overlapping_pairs`, `size_wdh_measured_m` and `joints`.
 
-**Prove the tool first.** Once per session the reviewer runs:
+Once per session the reviewer proves the tool first:
 
 ```
 python .omp/scripts/tool.py blender --script .omp/skills/asset-import/scripts/model_gate.py -- --selftest --out <tmp>
 ```
 
-It must print `MODEL_GATE SELFTEST PASS`. On FAIL there are no verdicts.
+The self-test must find the open edges, inward faces and back faces of its known-bad model, count 2 flipped-normal triangles on a cube with one reversed face and 0 on a clean cube, and print `MODEL_GATE SELFTEST PASS`. On FAIL there are no verdicts.
 
 ## `asset_gate.py`: the registry
 
@@ -115,6 +118,7 @@ asset_gate.py sidecar <file>...
 asset_gate.py check --project <p> <file>...
 asset_gate.py check --project <p> --list paths.txt
 asset_gate.py add --project <p> --model M --file F --verdict "SHIP IT" --score 8 --round 1
+asset_gate.py exempt --project <p> --model M --file F --class box|face-graphic --reason "<why>"
 asset_gate.py list --project <p> [--open]
 asset_gate.py sheet <views dir> --out sheet.png [--cols 4] [--title "Model r1"]
 ```
@@ -125,10 +129,13 @@ The script is at `skills/asset-import/scripts/asset_gate.py`.
 |---|---|---|
 | `sha` | prints a file's sha256 | anyone |
 | `sidecar` | validates `<stem>.model.json` beside each file | the deliverer, the reviewer |
-| `check` | exits 0 only when every file has a valid sidecar and a SHIP IT row for its sha256. One `OK` or `BLOCKED` line per file, then `ASSET_GATE files=<n> blocked=<n> PASS` or `FAIL` | the builder before import and before placing; the dressing-reviewer |
+| `check` | exits 0 only when every file has a SHIP IT row for its sha256 and a valid sidecar, or an exempt row. One `OK` or `BLOCKED` line per file, then `ASSET_GATE files=<n> blocked=<n> PASS` or `FAIL` | the builder before import and before placing; the dressing-reviewer |
 | `add` | appends one registry row. It hashes the file itself | the asset-reviewer only |
-| `list` | prints the newest row per file; `--open` shows only those without SHIP IT | anyone |
+| `exempt` | appends an exempt row for a file the model gate does not judge. `--class box` when the finished object is one plain box, `--class face-graphic` for a zero-thickness icon or label sheet. Any file type, no sidecar needed | the asset-reviewer only |
+| `list` | prints the newest row per file; `--open` shows only those with neither SHIP IT nor an exempt row | anyone |
 | `sheet` | builds one sheet image from a views folder | the reviewer |
+
+The asset-reviewer measures a mesh before it exempts it and puts the numbers in its report. Anything assembled from several boxes, or with thickness, is a model and is judged.
 
 ## The registry file
 
@@ -139,14 +146,14 @@ The script is at `skills/asset-import/scripts/asset_gate.py`.
 | `model` | the model's name |
 | `file` | the file path |
 | `sha256` | the file's hash. This is the key |
-| `verdict` | SHIP IT, MINOR FIXES or NEEDS WORK |
-| `score` | out of 10 |
-| `round` | the review round |
+| `verdict` | SHIP IT, MINOR FIXES or NEEDS WORK. An exempt row holds `EXEMPT <class>: <reason>` |
+| `score` | out of 10. `-` on an exempt row |
+| `round` | the review round. `-` on an exempt row |
 | `date` | when it was judged |
 
 - The newest row for a sha256 counts.
-- A file that changed has a new sha256 and therefore no row: it is unreviewed.
+- A file that changed has a new sha256 and therefore no row. It is unreviewed.
 - Every judged model gets a row, failed ones included.
 - The file, its textures and its sidecar are copied into the project together, byte for byte. A re-export or re-save between the gate and the import needs a new round.
 
-The full rules are in `skills/asset-import/SKILL.md`, section "Model gate".
+The full rules are in `skills/asset-import/SKILL.md`, section "Model gate". Exempt rows are in `agents/asset-reviewer.md`, section "Report and registry".

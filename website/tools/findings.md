@@ -41,7 +41,7 @@ Your screenshot is copied to `<project>/Design/worlds/<World>/findings/`.
 
 A case holds: an id such as `F-001`, your exact words, the screenshot, the camera pose, the scene objects it is about, the area, a class and a status.
 
-The **pose** is the camera position, rotation and field of view that reproduces your view. It stays `unknown` until someone reproduces the view and records it.
+The pose is the camera position, rotation and field of view that reproduces your view. It stays `unknown` until someone reproduces the view and records it.
 
 Classes: `mesh, model, contact, facing, joint, particles, effect, mover, lighting, material, scale, collider, interaction, layout, audio, other`.
 
@@ -60,7 +60,7 @@ python .omp/scripts/findings.py --project <project> --world <World> add|list|set
 | `set F-001 --status reopened --note "<what was seen>" [--reviewer r --round N]` | from `fixed-unverified` or `verified` |
 | `set F-001 --pos x,y,z --rot x,y,z [--fov f]` | fills in or corrects a case. Also `--screenshot`, `--target`, `--area`, `--class`, `--decision`, `--ref` |
 | `shots [filters] [--w 1600] [--out shots.json]` | a `WorldCapture` shots file: one shot per case that has a pose, named by case id |
-| `sheet --now <dir> [filters] [--out file]` | user-vs-now pairs, from your screenshots and the new captures `<dir>/<id>.png` |
+| `sheet --now <dir> [filters] [--out file]` | user-vs-now pairs, from your screenshots and the new captures `<dir>/<id>.png`. PNG pages of 4 pairs when Pillow is installed, one HTML file without it |
 
 ## What happens in a review round
 
@@ -77,6 +77,6 @@ flowchart LR
 
 Every reviewer does this before its own criteria, for every case in its scope, whatever its status.
 
-A defect you find is also a hole in a gate. The orchestrator finds which reviewer criterion should have caught it and fixes the rule in the kit, not only the object.
+A defect you find is also a hole in a gate. The orchestrator fixes the object, then finds which reviewer criterion should have caught it and fixes that rule in the kit the same day.
 
 The full text is in `skills/world-pipeline/SKILL.md`, section "Findings ledger", and in `scripts/README.md`.
