@@ -31,6 +31,23 @@ every builder and reviewer applies §6 to z-fighting.
 off-axis points at up to 1.56 n in a wide VR view. 1 cm is "close enough for head pats and cuddles"; 5 cm
 "is too relaxed". [INFERENCE]
 
+**Far-clip rule: the far clip is a flat plane, not a sphere.** It cuts by depth along the view
+direction, so a point off-axis is drawn while `distance × cos(angle off-axis) < far`. The farthest
+drawn point sits in the corner of the view, at `far × sqrt(1 + tan²(hFov/2) + tan²(vFov/2))`:
+
+| View | Farthest drawn point | at far = 80 m |
+|---|---|---|
+| dead centre | 1.00 × far | 80 m |
+| desktop, 60° vertical, 16:9 | 1.55 × far | 124 m |
+| 90° square (one cube face) | 1.73 × far | 139 m |
+| VR eye, about 110° × 100° | 2.11 × far | 169 m |
+
+Whatever must never show (a teleport island, another building, the cut end of a tower) needs
+**≥ 2.1 × far** of straight-line distance from every eye position, falling players included; whatever
+only has to exist as far as it can be seen (a tower shaft, a backdrop) needs no more than that
+length. Never use `far` itself as the hiding distance. Prove with captures at 110° FOV with the
+target in a frame corner, plus a control with far raised. [INFERENCE: geometry; the VR FOV is nominal]
+
 ## 2. Near, far and fog per archetype
 | World | Reference Camera near | Runtime near (Udon) | Far clip | Fog | Max \|coordinate\| reachable | Tag |
 |---|---|---|---|---|---|---|
@@ -80,6 +97,11 @@ off-axis points at up to 1.56 n in a wide VR view. 1 cm is "close enough for hea
   at y = ±200 add slots. Every island stays above the Respawn Height. [INFERENCE]
 - At 200–300 m islands sit inside a 1000 m far clip: seal them (they then occlude with baked occlusion
   culling), put them below the ground plane, or put them on their own layer with `LayerCullDistances` ≈150 m. [INFERENCE]
+- Hiding islands with a short far clip (no sealing, no layer cull): every island point is ≥ 2.1 × far
+  from every eye position in the main area and in every other island (§1 "Far-clip rule"); `far` or
+  1.73 × far is not enough in a headset. Islands placed above or below the main area follow the
+  same distance, and nothing visible from the main area (a tower, a cliff) may reach to within
+  2.1 × far of them. [INFERENCE]
 - Island landings are raycast-checked: floor hit, clear capsule, door ~1.4 m behind the arrival point. [in-house]
 
 ## 5. Distant scenery: geometry, backdrops or skybox
@@ -128,7 +150,7 @@ off-axis points at up to 1.56 n in a wide VR view. 1 cm is "close enough for hea
 | 2 | Runtime near/far | if n < 0.01 is wanted, Udon `Start()` sets far then near via `VRCCameraSettings`; n ≤ closest intact surface / 2; local Camera fallback for editor play mode |
 | 3 | Reach extent | max per-axis \|coord\| of the reach box < 256 m (cuddle zones) / < 512 m (any occupied space); spawn and heart near the origin |
 | 4 | Teleport islands | each: \|centre\| + half-extent < 256 m (cuddle) per axis; ≥200 m from the main area and each other; above Respawn Height; sealed, underground or layer-culled |
-| 5 | Sightline vs far | D measured; far ≥ f_req(n, D) |
+| 5 | Sightline vs far | D measured; far ≥ f_req(n, D). Anything hidden by the far clip alone sits ≥ 2.1 × far from every eye position (corner of a VR view), proven at 110° FOV with the target in a frame corner |
 | 6 | Fog vs effective far | ExpSq ρ ≥ 2.63/f_eff with f_eff for n = 0.001, **or** sky horizon colour = fog colour |
 | 7 | Sky domes and occluders | radius < far |
 | 8 | Z-fighting | no coplanar pairs; joints overlap; decals per §6 |
