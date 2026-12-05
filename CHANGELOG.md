@@ -2,6 +2,11 @@
 
 Semantic versioning, one git tag `vX.Y.Z` per release; the current version is in `VERSION`.
 
+## 0.9.1 — 2026-12-05
+
+- clip-planes: three-zone summary of the far-clip rule: show within `far`, keep nothing that
+  matters between `far` and 2.6 × far, hide beyond 2.9 × far.
+
 ## 0.9.0 — 2026-12-05
 
 ### Rules
