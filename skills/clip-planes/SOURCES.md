@@ -41,3 +41,6 @@ Tags removed from the skill's text; full entries are under `references/clip-plan
 - [VRChat Scene Descriptor]
 - [WildCat Canny 2025]
 - [hdorriker Canny 2025]
+
+Cited by `SKILL.md` only:
+- **[HMD Geometry Database]** Richard Musil, "HMD Geometry Database", 2019–2026. https://risa2000.github.io/hmdgdb/ — read the index table and the per-eye raw LRBT tangents on the pages for Pimax 8K Large FOV (native and parallel projection) and StarVR One; the corner factors in §1 "Far-clip rule" are computed from those tangents.
