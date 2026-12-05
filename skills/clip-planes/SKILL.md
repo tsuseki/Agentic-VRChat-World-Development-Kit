@@ -58,6 +58,11 @@ farthest drawn point sits in the corner of the eye's frustum, at
 - Never use `far` itself, 1.73 × far or a nominal 110° view as the hiding distance.
 - Prove with a capture camera given the widest frustum's tangents (or rotated so the target sits
   in a frame corner at ≥ 140° horizontal FOV), plus a control with far raised.
+- There is no spherical far clip in VRChat: `VRCCameraSettings.LayerCullSpherical` is disabled in
+  Udon (setting it is a no-op), `LayerCullDistances` are planes too, and reserved layers (players
+  included) cannot be given a cull distance. World geometry is hidden exactly by switching its
+  renderers off per zone with a local script (an island's visuals on only while the local player
+  is in it); other players can only be hidden by the far plane or by an occluder they stand behind.
 
 [INFERENCE: geometry; tangents from the HMD Geometry Database]
 
