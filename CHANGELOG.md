@@ -2,6 +2,50 @@
 
 Semantic versioning, one git tag `vX.Y.Z` per release; the current version is in `VERSION`.
 
+## 0.9.0 — 2026-12-05
+
+### Rules
+
+- **Rule 14: taps and showers work.** Every beer or drinks tap and every shower runs when the
+  player clicks its own handle (tight collider, proximity 0.1 m, never from across the room) and
+  stops on the next click. world-builder builds it in C.2; playtest-reviewer check 15b.
+- **The far clip is a plane, not a sphere** (clip-planes skill). The corner of a view draws
+  further than the far clip: 2.0–2.3 × far on common headsets, 2.6 × far on the Valve Steam
+  Frame. Whatever only the far clip hides (teleport islands, a tower's cut end) is placed
+  2.9 × far away (2.6 × covers 95% of the Steam survey's headsets, plus 10%), and the far clip
+  itself is the main area's corner-to-corner distance + 10 m. VRChat has no spherical cull.
+  Per-headset table with Steam shares; world-architect and layout-reviewer rows.
+
+### Baking
+
+- **A QUICK bake is checked completely before the slow bake:** the post-bake chain runs on the
+  QUICK result and every kind of surface is looked at (lightmapped shell and furniture,
+  Light-Volume-lit props, picture canvases, lamps, glass, plants, the areas left unbaked).
+- The GPU bake gate reports busy while VRChat is running.
+
+### Pipeline and agents
+
+- **Island projects:** a teleport island can be built in its own Unity project and merged in
+  (pipeline reference, routing row, docs page).
+- world-architect: variant labels are unique across rounds; picks are confirmed by root name.
+- Review captures: only the latest round of each review keeps its images, pruned on commit;
+  `WorldCapture` writes JPEG.
+
+### Tools
+
+- `asset_gate.py exempt --class box|face-graphic --reason …`: registry rows for plain boxes and
+  flat graphics the model gate does not judge (asset-reviewer "Exempt rows").
+- `model_gate`: counts flipped corner normals. `findings.py list` no longer crashes on history
+  rows without a round. `tree_family_build`: opt-in tube ring phase for far levels.
+- TunaSync bridge: consent record format and auto-consent; agents enable it themselves.
+
+### Knowledge and docs
+
+- Notes: captures after a bake or reimport read stale editor state; reload lock; per-triangle
+  texel density. Tree skill: snowy winter state.
+- Docs: pictured example of a texture and a lightmap compressed too much, corrected after a
+  reviewer finding.
+
 ## 0.8.0 — 2026-11-29
 
 ### Review gates
