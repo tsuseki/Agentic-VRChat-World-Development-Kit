@@ -35,36 +35,45 @@ off-axis points at up to 1.56 n in a wide VR view. 1 cm is "close enough for hea
 view direction, so a point off-axis is drawn while `distance × cos(angle off-axis) < far`. The
 farthest drawn point sits in the corner of the eye's frustum, at
 `far × sqrt(1 + max(|l|,|r|)² + max(|b|,|t|)²)` with l, r, b, t the eye's projection tangents.
-**Size for the widest headset, never for a nominal one:**
+**Size for the headsets players really use: the factor that covers 95% of SteamVR headsets.**
 
-| View (per-eye frustum) | Farthest drawn point | at far = 80 m |
-|---|---|---|
-| dead centre | 1.00 × far | 80 m |
-| desktop, 60° vertical, 16:9 | 1.55 × far | 124 m |
-| 90° square (one cube face) | 1.73 × far | 139 m |
-| nominal headset, about 110° × 100° | 2.11 × far | 169 m |
-| Pimax 8K, Large FOV, native canted views (tangents 2.77 / 1.31) | 3.22 × far | 258 m |
-| StarVR One (tangents 2.65 / 2.00) | 3.47 × far | 278 m |
-| Pimax 8K, Large FOV, parallel-projection mode (tangents 5.76 / 1.64) | 6.07 × far | 486 m |
+| View (per-eye frustum, widest listed mode) | Steam share | Farthest drawn point | at far = 80 m |
+|---|---|---|---|
+| dead centre | | 1.00 × far | 80 m |
+| desktop, 60° vertical, 16:9 | | 1.55 × far | 124 m |
+| 90° square (one cube face) | | 1.73 × far | 139 m |
+| Oculus Rift S / Rift CV1 | 3.1% / 1.7% | 1.84 / 1.78 × far | 147 m |
+| Meta Quest 2 (Quest 3S assumed equal) | 20.5% (+11.0%) | 2.01 × far | 161 m |
+| PICO 4 | 3.8% | 2.07 × far | 165 m |
+| Meta Quest Pro / Bigscreen Beyond 2E / Vive Pro | 1.5% / 1.2% / 0.7% | 2.2 × far | 176 m |
+| Meta Quest 3 | 25.8% | 2.22 × far | 178 m |
+| HTC Vive | 2.0% | 2.27 × far | 181 m |
+| Valve Index | 9.7% | 2.32 × far | 185 m |
+| Sony PS VR2 | 2.3% | 2.48 × far | 199 m |
+| **Valve Steam Frame** | 8.8% | **2.60 × far** | **208 m** |
+| Pimax Crystal Super | Pimax, all models: 0.9% | 2.78 × far | 222 m |
+| Pimax 8K, Large FOV, native canted views | | 3.22 × far | 258 m |
+| StarVR One | not listed | 3.47 × far | 278 m |
+| Pimax 8K, Large FOV, parallel-projection mode | | 6.07 × far | 486 m |
 
 - Whatever must never show (a teleport island, another building, the cut end of a tower) needs
-  **≥ 3.5 × far** of straight-line distance from every eye position, falling players included.
-  That covers every headset in its native mode. Parallel-projection mode on the widest headsets
-  needs 6.1 × far: when the world cannot give that, say so and hide by another means (seal the
-  island, a real occluder, a lower far clip).
+  **≥ 2.6 × far** of straight-line distance from every eye position, falling players included.
+  That covers every headset up to the Steam Frame: all but the Pimax models (0.9%) and the
+  unidentified rest (about 3.5%, mostly phone and streaming drivers) of the November 2026 Steam
+  survey. Re-derive the factor when a wider headset passes a few percent of the survey.
 - Whatever only has to exist as far as it can be seen (a tower shaft, a backdrop) needs that
   same length and no more.
 - A distance that does not fit is fixed by lowering the far clip first: the factor multiplies it.
 - Never use `far` itself, 1.73 × far or a nominal 110° view as the hiding distance.
-- Prove with a capture camera given the widest frustum's tangents (or rotated so the target sits
-  in a frame corner at ≥ 140° horizontal FOV), plus a control with far raised.
+- Prove with a capture camera given the Steam Frame frustum's tangents (or rotated so the target
+  sits in a frame corner at ≥ 120° horizontal FOV), plus a control with far raised.
 - There is no spherical far clip in VRChat: `VRCCameraSettings.LayerCullSpherical` is disabled in
   Udon (setting it is a no-op), `LayerCullDistances` are planes too, and reserved layers (players
   included) cannot be given a cull distance. World geometry is hidden exactly by switching its
   renderers off per zone with a local script (an island's visuals on only while the local player
   is in it); other players can only be hidden by the far plane or by an occluder they stand behind.
 
-[INFERENCE: geometry; tangents from the HMD Geometry Database]
+[INFERENCE: geometry; tangents from the HMD Geometry Database, shares from the Steam Hardware Survey]
 
 ## 2. Near, far and fog per archetype
 | World | Reference Camera near | Runtime near (Udon) | Far clip | Fog | Max \|coordinate\| reachable | Tag |
@@ -115,12 +124,12 @@ farthest drawn point sits in the corner of the eye's frustum, at
   at y = ±200 add slots. Every island stays above the Respawn Height. [INFERENCE]
 - At 200–300 m islands sit inside a 1000 m far clip: seal them (they then occlude with baked occlusion
   culling), put them below the ground plane, or put them on their own layer with `LayerCullDistances` ≈150 m. [INFERENCE]
-- Hiding islands with a short far clip (no sealing, no layer cull): every island point is ≥ 3.5 × far
-  from every eye position in the main area and in every other island (§1 "Far-clip rule", widest
-  headset); `far`, 1.73 × far or 2.1 × far is not enough. Islands placed above or below the main
+- Hiding islands with a short far clip (no sealing, no layer cull): every island point is ≥ 2.6 × far
+  from every eye position in the main area and in every other island (§1 "Far-clip rule", 95% of
+  headsets); `far`, 1.73 × far or 2.1 × far is not enough. Islands placed above or below the main
   area follow the same distance, and nothing visible from the main area (a tower, a cliff) may
-  reach to within 3.5 × far of them. With the 256 m reach limit this caps the far clip near 70 m;
-  lower the far clip before giving up the distance. [INFERENCE]
+  reach to within 2.6 × far of them unless it is switched off per zone. With the 256 m reach limit
+  this caps the far clip near 95 m; lower the far clip before giving up the distance. [INFERENCE]
 - Island landings are raycast-checked: floor hit, clear capsule, door ~1.4 m behind the arrival point. [in-house]
 
 ## 5. Distant scenery: geometry, backdrops or skybox
@@ -169,7 +178,7 @@ farthest drawn point sits in the corner of the eye's frustum, at
 | 2 | Runtime near/far | if n < 0.01 is wanted, Udon `Start()` sets far then near via `VRCCameraSettings`; n ≤ closest intact surface / 2; local Camera fallback for editor play mode |
 | 3 | Reach extent | max per-axis \|coord\| of the reach box < 256 m (cuddle zones) / < 512 m (any occupied space); spawn and heart near the origin |
 | 4 | Teleport islands | each: \|centre\| + half-extent < 256 m (cuddle) per axis; ≥200 m from the main area and each other; above Respawn Height; sealed, underground or layer-culled |
-| 5 | Sightline vs far | D measured; far ≥ f_req(n, D). Anything hidden by the far clip alone sits ≥ 3.5 × far from every eye position (frustum corner of the widest headset), proven with that frustum and a far-raised control |
+| 5 | Sightline vs far | D measured; far ≥ f_req(n, D). Anything hidden by the far clip alone sits ≥ 2.6 × far from every eye position (frustum corner covering 95% of headsets), proven with that frustum and a far-raised control |
 | 6 | Fog vs effective far | ExpSq ρ ≥ 2.63/f_eff with f_eff for n = 0.001, **or** sky horizon colour = fog colour |
 | 7 | Sky domes and occluders | radius < far |
 | 8 | Z-fighting | no coplanar pairs; joints overlap; decals per §6 |

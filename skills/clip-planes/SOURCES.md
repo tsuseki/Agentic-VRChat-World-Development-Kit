@@ -44,3 +44,4 @@ Tags removed from the skill's text; full entries are under `references/clip-plan
 
 Cited by `SKILL.md` only:
 - **[HMD Geometry Database]** Richard Musil, "HMD Geometry Database", 2019–2026. https://risa2000.github.io/hmdgdb/ — read the index table and the per-eye raw LRBT tangents on the pages for Pimax 8K Large FOV (native and parallel projection) and StarVR One; the corner factors in §1 "Far-clip rule" are computed from those tangents.
+- **[Steam Hardware Survey]** Valve, "Steam Hardware & Software Survey: November 2026", VR Headsets table. https://store.steampowered.com/hwsurvey/ — read the per-headset shares from the page; the 95% coverage factor in §1 "Far-clip rule" pairs them with the database's corner factors (Quest 3S is not in the database and is assumed equal to Quest 2).
