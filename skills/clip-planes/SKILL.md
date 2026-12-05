@@ -56,6 +56,11 @@ farthest drawn point sits in the corner of the eye's frustum, at
 | StarVR One | not listed | 3.47 × far | 278 m |
 | Pimax 8K, Large FOV, parallel-projection mode | | 6.07 × far | 486 m |
 
+**In short, three zones by straight-line distance from the eye:** nearer than `far` is always
+drawn (show things here); between `far` and 2.6 × far is drawn or not depending on where the
+player looks and which headset they wear (put nothing here that matters either way); beyond
+2.9 × far is never drawn on 95% of headsets (hide things here).
+
 - Whatever must never show (a teleport island, another building, the cut end of a tower) is
   **designed for 2.9 × far** of straight-line distance from every eye position, falling players
   included, and never placed under **2.6 × far**. 2.6 is the bare math for every headset up to
