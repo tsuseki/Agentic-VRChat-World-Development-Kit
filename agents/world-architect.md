@@ -126,8 +126,10 @@ The main area and spawn sit at the origin.
   by proper stairs (spatial-design §5.5).
 - **World extent and clip planes.** Spawn and the heart at the origin; cuddle zones < 256 m and any
   occupied space < 512 m from it on every axis, teleport islands included (≥200 m apart, placed per
-  clip-planes §4). State near/far clip, fog and the distant-scenery plan (geometry, backdrop or
-  skybox at ≥ r/θ) per `.omp/skills/clip-planes/SKILL.md` §2 and §5.
+  clip-planes §4; islands hidden only by a short far clip sit 2.9 × far from every eye position
+  and from each other, because the far clip is a plane and view corners reach further). State
+  near/far clip, fog and the distant-scenery plan (geometry, backdrop or skybox at ≥ r/θ) per
+  `.omp/skills/clip-planes/SKILL.md` §1, §2 and §5.
 - Equal fidelity per variant: the reviewer compares structure, not polish.
 
 ## Deliverables per stage

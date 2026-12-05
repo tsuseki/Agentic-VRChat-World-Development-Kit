@@ -56,14 +56,19 @@ farthest drawn point sits in the corner of the eye's frustum, at
 | StarVR One | not listed | 3.47 × far | 278 m |
 | Pimax 8K, Large FOV, parallel-projection mode | | 6.07 × far | 486 m |
 
-- Whatever must never show (a teleport island, another building, the cut end of a tower) needs
-  **≥ 2.6 × far** of straight-line distance from every eye position, falling players included.
-  That covers every headset up to the Steam Frame: all but the Pimax models (0.9%) and the
-  unidentified rest (about 3.5%, mostly phone and streaming drivers) of the November 2026 Steam
-  survey. Re-derive the factor when a wider headset passes a few percent of the survey.
+- Whatever must never show (a teleport island, another building, the cut end of a tower) is
+  **designed for 2.9 × far** of straight-line distance from every eye position, falling players
+  included, and never placed under **2.6 × far**. 2.6 is the bare math for every headset up to
+  the Steam Frame: all but the Pimax models (0.9%) and the unidentified rest (about 3.5%, mostly
+  phone and streaming drivers) of the November 2026 Steam survey. The extra 10% is a
+  just-in-case margin (it also covers the Pimax Crystal Super). Re-derive the factor when a wider
+  headset passes a few percent of the survey.
 - Whatever only has to exist as far as it can be seen (a tower shaft, a backdrop) needs that
   same length and no more.
 - A distance that does not fit is fixed by lowering the far clip first: the factor multiplies it.
+  In a world that hides islands this way the far clip is **the main area's longest corner-to-corner
+  distance + 10 m** (3D diagonal of everything a player there can reach or see, sky excluded),
+  not an archetype default: anything nearer than `far` is always drawn, so nothing in the area is cut.
 - Never use `far` itself, 1.73 × far or a nominal 110° view as the hiding distance.
 - Prove with a capture camera given the Steam Frame frustum's tangents (or rotated so the target
   sits in a frame corner at ≥ 120° horizontal FOV), plus a control with far raised.
@@ -124,12 +129,14 @@ farthest drawn point sits in the corner of the eye's frustum, at
   at y = ±200 add slots. Every island stays above the Respawn Height. [INFERENCE]
 - At 200–300 m islands sit inside a 1000 m far clip: seal them (they then occlude with baked occlusion
   culling), put them below the ground plane, or put them on their own layer with `LayerCullDistances` ≈150 m. [INFERENCE]
-- Hiding islands with a short far clip (no sealing, no layer cull): every island point is ≥ 2.6 × far
-  from every eye position in the main area and in every other island (§1 "Far-clip rule", 95% of
-  headsets); `far`, 1.73 × far or 2.1 × far is not enough. Islands placed above or below the main
-  area follow the same distance, and nothing visible from the main area (a tower, a cliff) may
-  reach to within 2.6 × far of them unless it is switched off per zone. With the 256 m reach limit
-  this caps the far clip near 95 m; lower the far clip before giving up the distance. [INFERENCE]
+- Hiding islands with a short far clip (no sealing, no layer cull): set far to the main area's
+  corner-to-corner distance + 10 m, then place every island point 2.9 × far (never under
+  2.6 × far) from every eye position in the main area and in every other island (§1 "Far-clip
+  rule"); `far`, 1.73 × far or 2.1 × far is not enough, and the 200 m habit is too close once far
+  passes 70 m. Islands placed above or below the main area follow the same distance, and nothing
+  visible from the main area (a tower, a cliff) may reach to within that distance of them unless
+  it is switched off per zone; cut such a tower to the length the rule lets the main area see.
+  With the 256 m reach limit this caps the far clip near 85 m. [INFERENCE]
 - Island landings are raycast-checked: floor hit, clear capsule, door ~1.4 m behind the arrival point. [in-house]
 
 ## 5. Distant scenery: geometry, backdrops or skybox
@@ -178,7 +185,7 @@ farthest drawn point sits in the corner of the eye's frustum, at
 | 2 | Runtime near/far | if n < 0.01 is wanted, Udon `Start()` sets far then near via `VRCCameraSettings`; n ≤ closest intact surface / 2; local Camera fallback for editor play mode |
 | 3 | Reach extent | max per-axis \|coord\| of the reach box < 256 m (cuddle zones) / < 512 m (any occupied space); spawn and heart near the origin |
 | 4 | Teleport islands | each: \|centre\| + half-extent < 256 m (cuddle) per axis; ≥200 m from the main area and each other; above Respawn Height; sealed, underground or layer-culled |
-| 5 | Sightline vs far | D measured; far ≥ f_req(n, D). Anything hidden by the far clip alone sits ≥ 2.6 × far from every eye position (frustum corner covering 95% of headsets), proven with that frustum and a far-raised control |
+| 5 | Sightline vs far | D measured; far ≥ f_req(n, D). Where islands are hidden by the far clip alone: far = main area corner-to-corner + 10 m, and every hidden thing sits 2.9 × far (floor 2.6 × far) from every eye position, proven with the Steam Frame frustum and a far-raised control |
 | 6 | Fog vs effective far | ExpSq ρ ≥ 2.63/f_eff with f_eff for n = 0.001, **or** sky horizon colour = fog colour |
 | 7 | Sky domes and occluders | radius < far |
 | 8 | Z-fighting | no coplanar pairs; joints overlap; decals per §6 |

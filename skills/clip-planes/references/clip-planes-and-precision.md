@@ -283,6 +283,15 @@ The user's practice is private rooms ≥ 200 m from the main area [in-house]. Th
    baked occlusion culling), put them below the ground plane, or put them on their own user layer with
    `LayerCullDistances[layer] ≈ 150` m so they're culled from the main area but drawn when you're inside
    [INFERENCE].
+4. **The far clip is a plane, not a sphere.** It cuts by depth along each eye's view direction, so the corner of
+   a view draws points as far as `far × sqrt(1 + tan²(h) + tan²(v))` (h, v the eye frustum's largest half-angles):
+   1.55 × far on a 16:9 desktop view, 2.0–2.3 × far on the common headsets, 2.60 × far on the Valve Steam Frame,
+   3.2–6.1 × far on the wide Pimax modes. An island hidden only by a short far clip therefore sits **2.9 × far**
+   (2.6 × far, the 95%-of-Steam-headsets figure, plus 10%) from every eye position of the main area and of the
+   other islands, in any direction including straight above or below. Set the far clip to the main area's
+   corner-to-corner distance + 10 m first: the factor multiplies it. VRChat has no spherical cull
+   (`LayerCullSpherical` is a no-op in Udon; reserved layers, players included, take no cull distance). The
+   headset table and the proof method are in the skill, §1 "Far-clip rule" [INFERENCE].
 
 ---
 
@@ -422,8 +431,8 @@ content doesn't move at all. Required depicted distance: **D_min = r / θ_max** 
 | 1 | Reference Camera assigned | Descriptor's Reference Camera is set; its near is **0.01** | Inspect the descriptor |
 | 2 | Runtime near/far | If n < 0.01 is wanted, an Udon `Start()` sets far then near through `VRCCameraSettings`. n meets §1's rule (n ≤ closest intact surface / 2) | Read the script; ClientSim read-back |
 | 3 | Reach extent | max per-axis \|coord\| of reach box < **256 m** (cuddle zones) / **512 m** (any occupied space). Spawn and social core near the origin | §4 snippet (`maxAxis`) |
-| 4 | Teleport islands | Each island: \|centre\| + half-extent < 256 m per axis; ≥ 200 m from the main area; above Respawn Height; sealed, underground or layer-culled from the main area | Bounds per island root |
-| 5 | Sightline vs far | D_view measured; far ≥ f_req(n, D) (§2.5 table) | §4 snippet + table |
+| 4 | Teleport islands | Each island: \|centre\| + half-extent < 256 m per axis; ≥ 200 m from the main area; above Respawn Height; sealed, underground or layer-culled from the main area, or 2.9 × far away (floor 2.6 × far) when only a short far clip hides it | Bounds per island root |
+| 5 | Sightline vs far | D_view measured; far ≥ f_req(n, D) (§2.5 table). With far-clip-hidden islands: far = main area corner-to-corner + 10 m | §4 snippet + table |
 | 6 | Fog vs effective far | ExpSq ρ ≥ 2.63/f_eff with f_eff computed for n = 0.001 (Forced users), **or** sky horizon colour = fog colour so overpaint is invisible | Compute; 12-bearing horizon sweep ≤ ~1.5 levels [in-house] (fog note) |
 | 7 | Sky domes and occluders | Radius < far (else it is culled) | Bounds vs far |
 | 8 | Z-fighting rule | No coplanar pairs; joints overlap 1–3 cm; decals ≥ max(1 mm, 2e-6·(R+d)) off their surface (PC). For D24 platforms, ≥ 2d²/(n·2²⁴) | ZFight scan; ZFight render (PC float model by default, `DepthFormat = Fixed24` for D24 platforms) |

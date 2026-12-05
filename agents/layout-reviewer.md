@@ -99,7 +99,8 @@ extent, collision, scale minimums and budget still apply.
    dance/dressing rooms; spatial-design §5.3); private rooms are teleport
    islands, not adjacent rooms.
 8. **World extent and clip planes** (`.omp/skills/clip-planes/SKILL.md`): cuddle zones < 256 m and any occupied space
-   < 512 m from the origin on every axis; teleport islands ≥200 m apart and inside those radii;
+   < 512 m from the origin on every axis; teleport islands ≥200 m apart and inside those radii,
+   and 2.9 × far (never under 2.6 × far) from every eye position when only the far clip hides them;
    near/far clip chosen per archetype with far ≥ f_req(n, D); fog hides the far cut at the n = 0.001
    effective far or the sky horizon equals the fog colour; skybox-baked scenery depicted at ≥ r/θ
    behind a barrier.
