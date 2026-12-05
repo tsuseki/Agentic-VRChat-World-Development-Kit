@@ -13,7 +13,7 @@ Semantic versioning, one git tag `vX.Y.Z` per release; the current version is in
   further than the far clip: 2.0–2.3 × far on common headsets, 2.6 × far on the Valve Steam
   Frame. Whatever only the far clip hides (teleport islands, a tower's cut end) is placed
   2.9 × far away (2.6 × covers 95% of the Steam survey's headsets, plus 10%), and the far clip
-  itself is the main area's corner-to-corner distance + 10 m. VRChat has no spherical cull.
+  itself is the largest 3D distance an eye can be from its area's geometry + 10 m. VRChat has no spherical cull.
   Per-headset table with Steam shares; world-architect and layout-reviewer rows.
 
 ### Baking
