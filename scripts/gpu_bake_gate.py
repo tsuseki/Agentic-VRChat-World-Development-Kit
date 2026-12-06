@@ -10,7 +10,8 @@ Busy when ANY of:
   2. a Bakery tracer process is running (ftrace*.exe, lmrebake*.exe, denoiser*.exe);
   3. GPU utilization averages >= 60 % over a 10 s sample (nvidia-smi; catches Progressive GPU,
      GLIM or anything else heavy). Idle editors sit around 10-25 %.
-  4. GPU memory use >= 50 % of the card at any sample: another job (transcription, ML, a game)
+  4. GPU memory use >= 50 % of the card at any sample (--mem-limit overrides, e.g. 75 when the
+     user accepts idle open editors holding VRAM): another job (transcription, ML, a game)
      holds VRAM even at low utilization, and a bake would fight it for memory.
   5. the VRChat client is running (VRChat.exe): the user is in VR or a multi-client test runs;
      it can sit under both GPU thresholds and still stutter badly during a bake.
@@ -66,7 +67,7 @@ def gpu_sample():
     return sum(utils) / len(utils), max(mems)
 
 
-def check():
+def check(mem_busy=MEM_BUSY):
     reasons = []
     lk = lock_state()
     if lk:
@@ -84,8 +85,8 @@ def check():
     util, mem = s
     if util >= UTIL_BUSY:
         reasons.append(f"GPU utilization {util:.0f}% (>= {UTIL_BUSY}%) over {SAMPLE_S}s")
-    if mem >= MEM_BUSY:
-        reasons.append(f"GPU memory {mem:.0f}% in use (>= {MEM_BUSY}%): another job holds VRAM")
+    if mem >= mem_busy:
+        reasons.append(f"GPU memory {mem:.0f}% in use (>= {mem_busy}%): another job holds VRAM")
     return reasons, util
 
 
@@ -93,6 +94,8 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("cmd", choices=["check", "acquire", "release"])
     ap.add_argument("--owner", default="unknown")
+    ap.add_argument("--mem-limit", type=float, default=MEM_BUSY,
+                    help="VRAM %% in use that counts as busy (default %(default)s)")
     a = ap.parse_args()
     if a.cmd == "release":
         lk = lock_state()
@@ -101,7 +104,7 @@ def main():
         if os.path.exists(LOCK):
             os.remove(LOCK)
         print("released"); return 0
-    reasons, util = check()
+    reasons, util = check(a.mem_limit)
     if reasons:
         print("BUSY: " + "; ".join(reasons)); return 1
     if a.cmd == "acquire":
