@@ -50,7 +50,7 @@ Video does not play in the editor and loudness cannot be judged there.
 | C1 | <screen>, <room> | join and wait 30 s without touching anything | the idle playlist starts by itself, music only, at a comfortable level | you | | |
 | C2 | <screen>, <room> | queue a video of your own, pause, skip | it plays with sound; the controls do what they say | you | | |
 | C3 | world sound, everywhere | listen for 2 minutes while walking <route> | no click or gap where the loop wraps, no sudden jumps between areas | you | | |
-| C4 | sound control at <spawn menu> | video-player world: off, then on; ambience world: quieter, then off, then on | each step is heard at once | you | | |
+| C4 | sound control at <spawn menu> | ambience: quieter, then off, then on; video player: off, then on | each step is heard at once; the video player switch does not change the ambience | you | | |
 
 ## D. Other players (2 clients)
 

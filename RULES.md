@@ -147,9 +147,10 @@ In force for the whole session. Details, numbers and procedures: `.omp/AGENTS.md
       no music videos with talking, skits or other non-music sound).
     - A world without one gets looping global 2D ambience matching the world (rain where it
       rains, wind and rustling leaves for forests and tree worlds, waves at the sea or coast).
-    - The spawn settings menu controls the ever-present world sound only, local only, saved
-      with Persistence: with a video player, its on/off switch is the control (no separate
-      quieter control); global ambience gets off plus quieter.
+    - The spawn settings menu controls the ever-present sound, local only, saved with
+      Persistence: global ambience gets its own off plus quieter control; a video player gets
+      its own on/off switch (no quieter control). The two are separate: the video player
+      switch never turns ambience off.
     - Small local sounds (a running shower or tap, a fireplace, prop effects) get no control.
 
     Details: `.omp/AGENTS.md` "World sounds".
