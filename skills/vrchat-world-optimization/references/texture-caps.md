@@ -53,9 +53,13 @@ cutout edges at the closest player distance.
 
 ## HDR sky format
 
-BC6H banded a 4096×2048 sky gradient. A world-owned RGB9E5 copy (shared-exponent, not block-compressed) removed it
-for only ~2.5 MB of bundle (the sky compresses well in LZ4; RGBA Half bundled almost as small). Count 4 bytes per texel
-of VRAM. Sky format changes go toward fidelity only (BC6H → RGB9E5), never smaller or lossier.
+A visible sky keeps its full resolution; downscaling and crunch are never used on it. Block compression at full
+resolution is allowed when it shows no loss: one 4096×2048 HDR sky went 32 MB → 8 MB under BC6H with a maximum display
+error of 8/255 and no visible difference in 1:1 and 4× crops; at half resolution it was visibly softer. Another
+4096×2048 sky banded in a smooth gradient under BC6H; a world-owned RGB9E5 copy (shared-exponent, not
+block-compressed) removed it for only ~2.5 MB of bundle and 4 bytes per texel of VRAM. So: test BC6H (BC7 for an LDR
+sky) with crops of the horizon gradient, the brightest area and the darkest smooth area; keep it if nothing bands,
+else RGB9E5. Shaders that sample the same sky texture (water, reflections) change with it: look at them too.
 
 ## Where "too much" starts (measured example)
 

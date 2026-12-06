@@ -223,11 +223,14 @@ near-reach shots; wide shots and area means never clear it.
 
 Judge only what perf work changed, as before/after pairs; texture quality as such is
 material-reviewer's. The rule is `.omp/agents/perf-optimizer.md` Procedure step 4: a visible sky
-is never reduced or lossy-compressed (only a fully closed world with no sky visible may), hero
-surfaces keep their detail, and the rest may go down where no difference shows.
+keeps its full resolution (BC6H/BC7 at full resolution only after crops show no banding; only a
+fully closed world with no sky visible may be reduced), hero surfaces keep their detail, and the
+rest may go down where no difference shows.
 
-- **Skybox:** check its import size and format against the source, and WORLD.md and the project
-  `AGENTS.md` for protected textures. Route → perf-optimizer.
+- **Skybox:** check its import size and format against the source (full resolution, no crunch;
+  a block-compressed sky shot at the horizon gradient and the darkest smooth area for banding, and
+  the water or reflections that sample it), and WORLD.md and the project `AGENTS.md` for protected
+  textures. Route → perf-optimizer.
 - **Hero surfaces** (step 4's list): shoot at ≤ 1 m and at normal viewing distance. Visible blur,
   blocking, banding or colour shift is a finding (→ perf-optimizer, restore).
 - **After an albedo or atlas change** (a whites fix, for example), check at about 7 poses that

@@ -175,8 +175,25 @@ Never quote editor FPS as a verdict; it is capped near 90 on the workstation.
      go down; hero surfaces, compared at near reach (≤ 1 m) and at normal viewing distance, usually
      can't: wood grain on tables, fabric on sofas and beds, art and paintings, signage and text,
      faces and fumos, floors at your feet, close-up decor. A skybox visible from anywhere in the
-     world stays at full resolution and is never reduced or lossy-compressed; only a fully enclosed
-     world with no sky visible may reduce it.
+     world keeps its full resolution (never downscaled or crunched); BC6H/BC7 at full resolution
+     is allowed when the sky crops show no banding (materials-shaders "Sky format"); only a fully
+     enclosed world with no sky visible may reduce it.
+   - **Dead texture weight** (cheap, run it every audit):
+     - *Single-colour textures*: read each texture the scene uses at full source resolution; one
+       whose every pixel is the same (per-channel range ≤ 3 of 255) is replaced by the material's
+       colour or scalar and dropped. Measured on Crescent Lagoon: 15 textures, ~9 MB, mostly
+       all-zero metal/smoothness maps. A solid-black albedo on a visible prop is a model bug to
+       report, not a texture to drop.
+     - *Ghost textures*: textures still referenced from a material slot the shader doesn't have
+       (left over from a shader switch), from a slot whose feature is off (Standard without
+       `_EMISSION`, `_NORMALMAP`, `_DETAIL_MULX2`, `_PARALLAXMAP`), or set as a `ShaderImporter`
+       default texture of a shader in use. They still ship: they show up in
+       `AssetDatabase.GetDependencies(scenePath, true)`. Clear the slot on a world-owned material
+       copy unless the texture is used legitimately elsewhere.
+     - Before a texture rule changes formats, compute both VRAM and download: BC7 doubles a DXT1
+       base map (Crescent Lagoon: 188 DXT1 bases, 220 → 439 MB) and can't be crunched, so "BC7 for
+       every base map" is not a saving. Most of the saving in a role-based pass comes from size
+       caps. Crunch shrinks the download, never VRAM.
      Procedure: skill references/texture-caps.md.
    - Materials and draw calls per area; missing static flags; LODGroups with stale `size`;
      realtime lights (must be 0); mirrors on by default (should start off).
