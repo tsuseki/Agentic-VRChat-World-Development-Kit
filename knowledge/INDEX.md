@@ -17,7 +17,7 @@ One lesson per file in `notes/`. Each has front matter (`title`, `topic`, `tags`
 - [unity-editor-scripting-mcp](#unity-editor-scripting-mcp) (34)
 - [agent-workflow-verification](#agent-workflow-verification) (48)
 - [assets-sourcing](#assets-sourcing) (8)
-- [audio-video-ui](#audio-video-ui) (12)
+- [audio-video-ui](#audio-video-ui) (13)
 - [blender-modeling](#blender-modeling) (15)
 
 ## lighting-baking
@@ -481,6 +481,7 @@ One lesson per file in `notes/`. Each has front matter (`title`, `topic`, `tags`
 
 ## audio-video-ui
 
+- [AVPro video speakers ignore AudioSource.mute and 3D distance in the client: disable the AudioSource to silence them](notes/avpro-speaker-ignores-mute-and-distance-disable-the-audiosource.md) — In the real VRChat client, AVPro audio reaches a VRCAVProVideoSpeaker's AudioSource through its filter chain, so mute and 3D falloff do not silence it; set AudioSource.enabled = false. ClientSim does not show this.
 - [Blit an idle card into the video RenderTexture or every screen is a black hole](notes/video-rendertexture-idle-card.md) — A shared video RenderTexture is black until a stream loads — the state every joining player sees; blit a dim idle image on Start, stop and error.
 - [Convert sRGB hex palettes with .linear for UGUI in Linear colour space](notes/ugui-colors-need-linear-conversion.md) — VRChat world projects render in Linear colour space, so UGUI colours set from sRGB hex values render lighter and less saturated unless converted with .linear at declaration.
 - [Generate large UGUI menus from an editor builder script, and test them by SendCustomEvent](notes/generate-complex-ugui-menus-from-an-editor-script.md) — A 300-object menu hand-edited in the Inspector drifts from its mockup; a re-runnable builder that destroys and rebuilds the canvas and rewires references keeps it exact.
