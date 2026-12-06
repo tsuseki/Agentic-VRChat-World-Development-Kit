@@ -2,6 +2,25 @@
 
 Semantic versioning, one git tag `vX.Y.Z` per release; the current version is in `VERSION`.
 
+## 0.11.0 — 2026-12-06
+
+### Rules
+
+- **Rule 13: the spawn sound control is for ever-present sound only.** Global ambience gets its
+  own control (off plus quieter). A video player gets its own on/off switch and needs no quieter
+  control. The two are separate: the video player switch never turns the ambience off. A world
+  with both repeats the ambience control near each video player (same saved setting, same state
+  shown). Small local sounds (a running shower or tap, a fireplace, prop effects) get no control
+  and follow no setting.
+- Same wording in `AGENTS.md` "World sounds", world-builder (C.2 world sounds), playtest-reviewer
+  (audio check) and the Build and Test template (row C4).
+
+### Docs
+
+- Docs site pages brought up to 0.10.0 (rule 14, far clip and mirrors, QUICK bake loop and DRAFT
+  rounds, island projects, tools), edited for plain writing, with new world captures; the
+  Crescent Lagoon page shows the owner's picked shots.
+
 ## 0.10.0 — 2026-12-05
 
 - **Mirrors ignore the far clip when viewed off-axis; new template `templates/mirror-far-clip/`.**
