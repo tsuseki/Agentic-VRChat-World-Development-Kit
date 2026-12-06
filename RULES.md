@@ -151,6 +151,9 @@ In force for the whole session. Details, numbers and procedures: `.omp/AGENTS.md
       Persistence: global ambience gets its own off plus quieter control; a video player gets
       its own on/off switch (no quieter control). The two are separate: the video player
       switch never turns ambience off.
+    - A world with both ambience and a video player also has the ambience control near each
+      video player (the same saved setting as at spawn), so viewers can turn the ambience
+      down where they watch.
     - Small local sounds (a running shower or tap, a fireplace, prop effects) get no control.
 
     Details: `.omp/AGENTS.md` "World sounds".

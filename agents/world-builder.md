@@ -228,7 +228,8 @@ Once the real objects exist:
 - **World sounds** (`.omp/RULES.md` rule 13): the idle playlist on the video player, or the world's
   looping global 2D ambience. Spawn settings board: global ambience gets its own off / quieter
   control; a video player gets its own on/off switch (no quieter). They are separate: the video
-  player switch never changes the ambience. Both persisted. Small local sounds (showers, taps, a
+  player switch never changes the ambience. A world with both repeats the ambience control near
+  each video player (same saved setting, same state shown). Both persisted. Small local sounds (showers, taps, a
   fireplace, prop effects) follow no setting. Prove in ClientSim: playing, off silences it,
   quieter lowers the ambience, video player off leaves the ambience playing, the choice survives
   a second play.
