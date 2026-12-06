@@ -226,9 +226,10 @@ Once the real objects exist:
   landings, toggles, video, the VIP gate. No mirror unless the plan puts a real one in a bathroom,
   gym or dance/dressing room (then it starts off).
 - **World sounds** (`.omp/RULES.md` rule 13): the idle playlist on the video player, or the world's
-  looping global 2D ambience; the spawn settings board's world-sound control (off / quieter,
-  persisted). Prove in ClientSim: playing, off silences it, quieter lowers it, the choice survives
-  a second play.
+  looping global 2D ambience. Spawn settings board: with a video player, its on/off switch is the
+  only sound control; global ambience gets off / quieter. Both persisted. Small local sounds
+  (showers, taps, a fireplace, prop effects) follow no setting. Prove in ClientSim: playing, off
+  silences it, quieter lowers the ambience, the choice survives a second play.
 - **Taps and showers work** (`.omp/RULES.md` rule 14; `.omp/AGENTS.md` "Working taps and showers"):
   every beer or drinks tap and every shower gets its click target on the existing handle, the
   shared liquid particle prefab and the shared on/off script. Prove each one on and off in

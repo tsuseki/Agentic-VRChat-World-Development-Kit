@@ -214,7 +214,8 @@ Every world has world sounds.
 
 - **With a video player:** an idle playlist that plays when nobody has queued anything (VizVid `idleMode` PlayDefaultPlaylist; pure-music uploads only, no music videos with talking or skits).
 - **Without one:** ambient sound matching the world as one or a few looping global 2D sources (rain where it rains; wind and leaves rustling for forests and tree worlds; waves added for sea or coast worlds).
-- **Spawn settings menu:** a world-sound control, on/off plus quieter (a volume step or slider), local only, saved with Persistence (below).
+- **Spawn settings menu:** controls the ever-present world sound only, local only, saved with Persistence (below). With a video player, the video player's on/off switch is that control; no separate quieter control. Global ambience gets on/off plus quieter (a volume step or slider).
+- **Small local sounds** (a running shower or tap, a fireplace, prop effects) are not world sound: they get no off or quieter control and follow no setting.
 - **Loops** are CC0/licensed, compressed (Vorbis, streaming or compressed-in-memory), credited, and loop seamlessly: smooth the beginning and end (crossfade the tail into the head, short fades, cut at a zero crossing) and prove the wrap (last + first seconds joined) has no click, gap or level step.
 
 ### Working taps and showers
