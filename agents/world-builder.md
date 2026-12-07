@@ -184,6 +184,15 @@ spatial-design sections named here.
   to match.
 - **Dressing:** secondary pieces and decor by the room's dressing rule (density, style, example
   list from the boards' feel).
+- **Soft goods rest like real ones** (square, lumbar and throw pillows, cushions, bolsters): one
+  flat edge down on the seat, back face leaning on the backrest at 15–25° from vertical, in the
+  arm-back corners toward the sofa ends; or lying flat on a seat, arm, mattress or floor. On beds
+  they lie on the mattress or lean on the headboard; bolsters lie along a back or arm. Each touches
+  its support and its back (gap ≤ 1 cm, no penetration); never on one corner, upright in the open
+  or hovering. Vary yaw and roll a few degrees; never identical copies. Never pose them with scripted
+  or random rotations: seat them with `PillowSnap` and prove them with `PillowRestCheck`
+  (`.omp/docs/unity-tools.md`; while staged, place and measure by hand to the same numbers), then
+  look at an eye-height close-up and a side view of each.
 - **Assets on demand:** source what the pass needs when it needs it, by its `Route`, and record
   each source in the prop schedule's Source column. An item with no source is reported, never
   substituted silently. A piece the lock doesn't cover and a user would have an opinion on is a

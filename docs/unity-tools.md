@@ -321,6 +321,34 @@ Measured from the point to the nearest visible surface that is not on or under t
 Limits per joint: name suffix, else sidecar, else 2 mm gap and 20 mm embed (the `spec` column says which). A
 trailing `.001` or ` (1)` on the object name is ignored, so joint names are unique per model.
 
+### PillowRestCheck → `pillowrest.tsv`, and PillowSnap (staged, not in the package yet)
+
+Source, tests and move-in steps: `.omp/staging/pillow-rest-check/`. Not compiled in any editor until moved
+in; until then the dressing reviewer measures the same by hand. Not yet part of PropGate.
+
+```
+PillowRestCheck.Start(rootPath, outDir, patterns = "*Pillow*;*Cushion*;*Bolster*", supportRoots = null, budgetSeconds = 60, cornerShare = 0.15f)
+PillowSnap.Seat(pillowPath, sofaPath, side = 1, seed = 0, leanDeg = NaN, frontYawDeg = NaN)   // writes the pillow's pose
+```
+
+| Class | Severity | Measured |
+|---|---|---|
+| **`CORNER_REST`** | blocker | the points within 1 cm of the lowest vertex (vertices plus edge crossings) span under 15 % of its width across its face: a corner, not an edge or a face |
+| **`HOVER`** | blocker | closest contact more than 1 cm above the visible surface or a non-trigger collider below, or none within 0.3 m |
+| **`PENETRATION`** | blocker | more than 1 cm under its seat's top-facing surface, or into what it leans on |
+| **`NO_BACK`** | blocker | upright (face within 45° of vertical) or a bolster, with no surface within 2 cm behind either face |
+| `LEAN` / `SAME_POSE` / `BUDGET` | finding | an upright pillow leaning outside 10–30°; the same mesh, scale and rotation as one within 4 m; not measured before `budgetSeconds` ran out |
+
+- One row per soft good: the lowest transform whose name matches a pattern; plural names (`Cushions`) are
+  groups. Columns: `class, tilt_deg, gap_m, sink_m, back_gap_m, low_extent_m, width_m, shape, samples, prop,
+  mesh, support, back, position`.
+- `PillowSnap` turns one pillow onto a long edge leaning back 15–25° (from `seed` and its name), a few degrees in
+  toward the middle with a small roll, and slides it down onto the seat, back to the backrest (2 mm) and out to
+  the arm (2 cm) of `side` (+1 the sofa's own right, -1 its left, 0 the middle). A bolster lies along the back.
+  Undo-recorded, scene marked dirty, not saved.
+- Cannot see: skinned pillows, a support or back that is a skinned mesh with no collider, a hidden back behind a
+  seat face (the nearest hit decides), soft goods named otherwise (pass `patterns`), whether it looks soft.
+
 ## Bake checks
 
 Measured checks of the bake loop (`.omp/skills/bakery-light-baking/SKILL.md` "Bake loop"). They

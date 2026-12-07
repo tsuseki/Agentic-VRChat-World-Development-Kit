@@ -130,6 +130,7 @@ The protocol's standard set, plus:
 | Fixtures and tops | a close-up from 0.6–1.0 m of every bathroom fixture, every bed and every counter top |
 | Below and behind | every stair, deck, platform, tower, sign and raised structure from under it and from behind it, wherever a player can stand there |
 | Skimming angles | coplanar-prone spots: rugs, decals, wall panels, shelves, stacked kit pieces, floor trims |
+| Soft goods | every pillow, cushion and bolster from the reference eye height about 1.5 m in front of its seat, plus a side view level with the seat along the backrest that shows the lean and both contacts. Room-wide shots never pass soft goods |
 | Top-down | one per room or site (protocol "Capture rig"), every floor-standing loose piece labelled |
 | Scale figure | `__RevPerson__` (1.4 m) beside every piece you call over- or undersized |
 
@@ -175,6 +176,7 @@ finding.
 | **Group spacing** (sofa ends, seat front to coffee table) | bounds | touching sofa ends: should-fix |
 | **Dining and bar clearance** (§5.11 at real size): behind a seated diner ≥ 0.81 m, walk past ≈ 1.12 m, bar stool pitch ≥ 0.61 m | piece to piece: convex temporary `MeshCollider`s, `ClosestPoint` alternated 8 times between the two pieces, then the horizontal distance | below the threshold |
 | **Archiving clears what sat on it** | the old spots: nothing left lying on a bed or seat (books, trays, cushions out of place) | should-fix |
+| **Soft goods rest like real ones** (square, lumbar and throw pillows, cushions, bolsters): one flat edge on the seat with the back face leaning on the backrest at 15–25° from vertical in the arm-back corners, or lying flat on a seat, arm, mattress or floor; on beds on the mattress or against the headboard; bolsters along a back or arm | `PillowRestCheck` rows (`.omp/docs/unity-tools.md`; while it is staged, the same measures by hand: the spread of the vertices within 1 cm of the lowest one, the gap to the seat and to the back) and the soft-goods shots | on one corner or vertex, upright in the open with nothing behind it, hovering over 1 cm, or over 1 cm into its seat or back: **blocker**. Stiff upright (under 10° of lean) or identical copies: should-fix |
 | **No LOD ghosts** | no enabled LOD-copy renderer outside an active LODGroup; shoot the old spot | **blocker** |
 
 **Doors inside one imported model** (a cabin or villa delivered as one mesh) have no door object.

@@ -9,7 +9,7 @@ One lesson per file in `notes/`. Each has front matter (`title`, `topic`, `tags`
 - [materials-textures-shaders](#materials-textures-shaders) (50)
 - [geometry-meshes-uvs](#geometry-meshes-uvs) (34)
 - [import-fbx-prefabs](#import-fbx-prefabs) (16)
-- [placement-layout-design](#placement-layout-design) (52)
+- [placement-layout-design](#placement-layout-design) (53)
 - [colliders-physics](#colliders-physics) (13)
 - [udonsharp-networking](#udonsharp-networking) (13)
 - [vrchat-sdk-upload-components](#vrchat-sdk-upload-components) (6)
@@ -286,6 +286,7 @@ One lesson per file in `notes/`. Each has front matter (`title`, `topic`, `tags`
 - [Mounting trim proud of a wall needs the measured face coordinate and the room side](notes/wall-trim-needs-measured-face-and-side.md) — Assume either the wall face position or which side the room is on and the whole assembly builds inside the wall with no error; measure both, print proud distances, and include walls in clash tests.
 - [Moving a table leaves its tabletop props hovering — move each dressing group by one delta](notes/moving-furniture-orphans-tabletop-dressing.md) — Tabletop dressing is usually authored as siblings, not children, so moving furniture by name strands vases and books in mid-air; detect them by support surface and move each group as a unit.
 - [Never parent new props under a scaled primitive](notes/never-parent-props-to-a-scaled-primitive.md) — Parenting built props under a scaled primitive (board, slab, wall) multiplies its scale into them; walk up to a unit-lossyScale ancestor first.
+- [Pillows rest on an edge against the back, never on a corner, and need a measured check](notes/pillows-rest-on-an-edge-against-the-back-never-on-a-corner.md) — Scripted or random rotations stood square pillows on one corner, upright mid-seat or hovering, and room-wide review shots passed them; seat each on one edge leaning on the backrest, measure the rest pose, and review close-ups.
 - [Props per square metre cannot see an empty-looking room](notes/measure-room-emptiness-with-wall-items-and-bare-floor.md) — A room can score high on props per 100 m² and still read as a bare box; track wall-mounted item count per wall run, largest bare floor square, furniture coverage, and counts with clusters collapsed.
 - [Put drive-readable info on the start gantry, not a trackside board](notes/drive-readable-info-belongs-on-the-start-gantry.md) — A long trackside board cannot face oncoming drivers without overhanging the road; the start/finish gantry is the one surface dead-centre in the forward view.
 - [Raycast behind wall-mounted art — no hit within 0.5 m means it is floating](notes/wall-hung-art-needs-a-wall-behind-it.md) — Wall-mounted objects get placed on a coordinate line rather than a real wall; cast a short ray along the back normal and relocate floaters onto measured continuous wall runs.

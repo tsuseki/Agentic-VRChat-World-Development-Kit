@@ -3,7 +3,7 @@ title: AVPro video speakers ignore AudioSource.mute and 3D distance in the clien
 topic: audio-video-ui
 tags: [avpro, vizvid, video-player, audio, mute, spatial, clientsim, isolation]
 summary: In the real VRChat client, AVPro audio reaches a VRCAVProVideoSpeaker's AudioSource through its filter chain, so mute and 3D falloff do not silence it; set AudioSource.enabled = false. ClientSim does not show this.
-sources: []
+sources: in-house
 ---
 **Symptom:** a world with several video players (one house player plus per-room players on teleport islands 250–300 m away, each room speaker 3D with a 12–20 m reach, muted by a zone script when the local player is elsewhere) plays every player everywhere in Build & Test, including the house player inside the rooms. In ClientSim every check passes: the speakers report muted, 3D, far away.
 
