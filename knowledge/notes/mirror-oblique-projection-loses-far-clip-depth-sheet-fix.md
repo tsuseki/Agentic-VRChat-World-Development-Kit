@@ -54,5 +54,9 @@ Show World modes.
 - Stencil bit 64 is taken inside mirror cameras; a shader using the same bit can show through or be
   cut in mirrors.
 
+- VRChat closed the bug report on 2026-12-07 as a known downside of oblique projections that will not
+  change by default ("would constitute a breaking change"). The world-side sheet is the lasting fix;
+  do not wait for a client change.
+
 **Related.** `personal-mirror-players-only-still-draws-player-layer.md` (the older sky-wall
 workaround, which shows as a patch in players-only mirrors; this replaces it).
