@@ -84,6 +84,10 @@ The main area and spawn sit at the origin.
   distance alone guarantees rendering/lighting culling; verify the scene's actual settings.
 - Plan islands as `"type": "teleport"` doors naming `islandRoom`; world-builder builds the doors,
   offsite room, return door and landings (its "Unity rules").
+- **Every world with teleport-island rooms gets the mirror far clip fix**
+  (`.omp/templates/mirror-far-clip/`): personal mirrors ignore the far clip when tilted and show
+  the players in the rooms otherwise. Plan the far clip so each island lies beyond 2.9 × far from
+  every other area (`clip-planes` §2); the fix only cuts at the far clip.
 
 
 ## Non-negotiables

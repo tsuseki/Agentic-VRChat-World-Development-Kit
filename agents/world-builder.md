@@ -161,6 +161,10 @@ object: `python .omp/scripts/steer.py --project <project> find --like "<words>"`
 - **Teleport islands:** separate private rooms sit ≥ 200 m apart **and** inside the `clip-planes`
   §3 radii (cuddle zones |coord| < 256 m, occupied space < 512 m); design rule: world-architect
   "Separate rooms: teleport islands".
+  - **Mirror far clip fix:** the scene that holds the rooms gets `.omp/templates/mirror-far-clip/`
+    (copy both files, compile, `AWDK > Mirror Far Clip > Add To Scene`) in the same pass that sets
+    the rooms up, plus a tilted-personal-mirror row in the world's `BUILD_AND_TEST.md` (README
+    "Verify in a world"). A world with rooms and no `MirrorFarClip` object is a C.2 blocker.
   - Building-side door: a clickable UdonSharp teleport on the leaf; the wall behind stays solid,
     with no opening, room or shell behind it.
   - Offsite room: fully built floor, walls, window, lights, its own Light Volume and probes; clear

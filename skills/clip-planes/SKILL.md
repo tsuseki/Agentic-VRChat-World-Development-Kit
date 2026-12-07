@@ -69,8 +69,9 @@ player looks and which headset they wear (put nothing here that matters either w
   just-in-case margin (it also covers the Pimax Crystal Super). Re-derive the factor when a wider
   headset passes a few percent of the survey.
 - **Mirrors ignore the far clip off-axis** (oblique near plane; personal mirrors too, Show World off
-  included): every world that hides something by distance installs `.omp/templates/mirror-far-clip/`
-  and proves it with a tilted personal mirror in two clients. Never judge a mirror head-on.
+  included): every world that hides something by distance, and **every world with teleport-island
+  rooms**, installs `.omp/templates/mirror-far-clip/` and proves it with a tilted personal mirror in
+  two clients. Never judge a mirror head-on.
 - Whatever only has to exist as far as it can be seen (a tower shaft, a backdrop) needs that
   same length and no more.
 - A distance that does not fit is fixed by lowering the far clip first: the factor multiplies it.

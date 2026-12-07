@@ -89,6 +89,8 @@ One agent owns the main editor for the whole merge.
    there is one, and its assets once nothing references them.
 4. **Re-point the links**: entrance and exit teleports both ways, world sound, settings toggles and
    their Persistence keys, video player toggles, view blockers, the respawn height.
+   **Mirror far clip:** the main scene has a `MirrorFarClip` object (`.omp/templates/mirror-far-clip/`);
+   install it now if it doesn't, and add the tilted-personal-mirror row to `BUILD_AND_TEST.md`.
 5. **Lightmap group**: the island gets its own group in the main scene.
 6. **Bake** the island's group only (the main area keeps its lightmaps) by the bake loop
    (`bakery-light-baking` "Bake loop": QUICK first, and its "Partial bakes" list proves the main
