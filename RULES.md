@@ -154,6 +154,9 @@ In force for the whole session. Details, numbers and procedures: `.omp/AGENTS.md
     - A world with both ambience and a video player also has the ambience control near each
       video player (the same saved setting as at spawn), so viewers can turn the ambience
       down where they watch.
+    - Every video player belongs to one area and is fully separate (own player, queue, sync and
+      switch). A player hears only the video player of the area he stands in; every other video
+      player is silent for him (falloff ends at the area's edge, or muted while he is outside it).
     - Small local sounds (a running shower or tap, a fireplace, prop effects) get no control.
 
     Details: `.omp/AGENTS.md` "World sounds".
