@@ -144,6 +144,13 @@ object: `python .omp/scripts/steer.py --project <project> find --like "<words>"`
 - **Lighting:** no realtime or Mixed lights, the sun is Baked (`bakery-light-baking` "Workspace
   lighting standard"). Bake reflection probes **immediately** after every lightmap bake;
   probe-captured renderers need `ReflectionProbeStatic`.
+- **Every light is a visible emitter, never a light in the air:** a `BakeryLightMesh` on the bulb,
+  lamp or flame mesh itself, or one point/spot light exactly at the centre of the one visible bulb,
+  lamp head or flame it stands for. No stand-in lights averaged between several bulbs, no anchors
+  floating in foliage, inside a crown or beside a fixture, no fill lights without a fixture. A
+  model whose bulbs must light its surroundings ships its bulbs as a separate mesh (`<Name>_Bulbs`)
+  for the light mesh. Before returning, list every light with its fixture and the distance from
+  the light to that fixture's visible emitter.
 - **Light Volumes light everything that isn't lightmapped:** pickups, Udon-moved and animated
   parts, dynamic props and the static exceptions get an LV-compatible shader (a `<name>_LV.mat`
   copy of their material, never Standard). Light probes are only a simple coarse grid for legacy
