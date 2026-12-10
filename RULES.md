@@ -109,8 +109,11 @@ In force for the whole session. Details, numbers and procedures: `.omp/AGENTS.md
 11. **Test bakes are QUICK and never longer than 10 minutes; one bake at a time.**
     - Every test, iteration, fix-loop or review-round bake uses the QUICK preset (lowest samples,
       half texel density, bounces equal to final) and is cancelled if it runs past 10 minutes of
-      wall time; shrink the scope and relaunch. Re-baking is fine. Only the final bake the user
-      asks for may be slow. Details and the cancel procedure: `bakery-light-baking` "Baking rules".
+      wall time; shrink the scope and relaunch. Re-baking is fine. The normal (final) bake the user
+      asks for is capped at **30 minutes** of wall time per bake, Light Volume render included:
+      plan it under the cap before launching (fewer light meshes, lower samples, texel density or
+      atlas size, per-group passes) and cancel it if it runs past. Details and the cancel
+      procedure: `bakery-light-baking` "Baking rules".
     - A QUICK bake is there to be checked. Run the whole post-bake sequence on it and look at
       every kind of surface in every baked area and at every area that was not baked, as
       same-camera pairs: Light-Volume-lit props, pictures, lamps and reflections, not the
