@@ -302,18 +302,24 @@ Iterating lighting at final quality is the single biggest time sink in a world p
 
 Bakery already has the mechanism: `ftSettingsAsset` ScriptableObjects, exposed in the Bakery window under **Presets** (only visible when Settings Mode = Experimental). Assigning one copies its values into the scene's `ftLightmapsStorage`. Both classes use identical `renderSettings*` field names, so presets can be created and applied by copying fields by name — see `reference/examples.md` (Snippet 6).
 
-Bake cost scales roughly as **(texel count) × (ray count)**, texel count scales with `texelsPerUnit²`, and ray count scales with `giSamples²`. A measured pair from a 6-group VRChat world:
+Bake cost scales roughly as **(texel count) × (ray count)**, texel count scales with `texelsPerUnit²`, and ray count scales with `giSamples²`.
 
-| Setting | FINAL | DRAFT | Why |
+**The normal preset is NOT "max everything".** It is the cheapest setting that removes the defects the QUICK bake shows, planned to finish under the 30-minute cap (Rule 11):
+
+| Setting | NORMAL default | QUICK | Why |
 |---|---|---|---|
-| `renderSettingsGISamples` | 96 | 16 | ~36× fewer rays per texel (samples are √rays) |
-| `renderSettingsTexelsPerUnit` | 20 | 5 | ~16× fewer texels |
-| `renderSettingsMaxAutoResolution` | 4096 | 1024 | atlases land 1024/512 instead of 4096/2048 |
-| `renderSettingsHackAOSamples` | 32 | 8 | AO is a separate pass with its own samples |
-| `renderSettingsFixSeams` | true | false | polish, irrelevant to a test bake |
-| `renderSettingsBounces` | 4 | **4** | keep identical — see below |
+| `renderSettingsGISamples` | **32** (16 for bright open exteriors) | 4–20 | 16 is clean, 32 is clean in dim interiors; above 64 is never the default (Bakery warns) and needs the user's word |
+| `renderSettingsHackAOSamples` | **16** | 8–16 | AO is its own pass and also quadratic |
+| `renderSettingsTexelsPerUnit` | the audited target density (`lightmap-allocation`) | half of normal | never raised "for quality" globally; raise Scale In Lightmap on the objects that show texel blocks |
+| `renderSettingsMaxAutoResolution` | the atlas size the texels need | same or half | no half-empty 4096 atlases |
+| `renderSettingsBounces` | same as QUICK | same | keep identical |
+| denoise, fix seams | on | denoise on | polish |
 
-Full render: **22 min → 95 s**.
+Blotches in a few places (dim corners, small rooms) are fixed with per-object or per-group sample multipliers, not by raising the global GI samples.
+
+**Plan the time before launching.** Estimate from the last QUICK of the same groups: `t_normal ≈ t_quick_fixed + t_quick_GI × (GI_n/GI_q)² × (tpu_n/tpu_q)²` (`BakeryLightMesh` cost about 3–5 s each per pass on top). Over 30 min: lower GI samples, cut light meshes, split groups into passes that each fit, or lower texel density where nobody looks closely. Cancel any bake that passes 30 min.
+
+Measured trap (a tropical world, main island, same 3 tpu and 4096 atlas in both): QUICK GI 20 / AO 16 ≈ 470 s; "final" GI 128 / AO 32 = **7709 s (2 h 8 min)**, about 16× for no visible gain at dusk. Another world: FINAL GI 96 / tpu 20 → DRAFT GI 16 / tpu 5, full render 22 min → 95 s.
 
 **Keep `bounces` the same in both presets.** Bounce count changes how bright a sealed room bakes (multi-bounce gain is `1/(1-albedo)`), and brightness is one of the things every test bake is judged on. Lowering it makes the draft lie in a dimension you are testing.
 
