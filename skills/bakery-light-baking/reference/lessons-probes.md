@@ -54,3 +54,4 @@ Distilled from the knowledge notes for this topic; grep .omp/knowledge/notes/ fo
 ## Tuning by measurement
 
 - **Land a target luminance and hue in two renders by solving `C = Z + m·D` per channel (measure the zero-knob render Z, split hue geometrically), isolating pixels by renderer-enable toggle** — trial and error converges on level and leaves hue wrong; solve in linear (`SetColor` converts gamma, `SetVector` doesn't); if the first re-render misses, the knob isn't linear, so find the missing light path instead of iterating.
+- **Anchor outdoor renderers that touch an interior box probe to an outdoor probe, and re-apply it on every scene save** — probes are picked by renderer bounds, so a warm bar probe tinted a whole bush and lawn orange, and rebuilt planting came back unanchored each time.
