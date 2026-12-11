@@ -88,9 +88,14 @@ with sync_playwright() as p:
         if not pg.get_by_text("Blender", exact=True).count():                     # dialog remembers the last format (GLB came back once)
             pg.mouse.click(972, 653); pg.wait_for_timeout(1500); pg.get_by_text("FBX", exact=True).last.click(); pg.wait_for_timeout(1500)
         pg.get_by_text("Blender", exact=True).last.click(); pg.wait_for_timeout(800)
-        with pg.expect_download(timeout=120000) as d: pg.mouse.click(1033, 796)   # dialog Export button (FBX, Blender preset, 2K)
+        btn = [b for b in pg.locator("button:has-text('Export')").all() if b.is_visible() and (bb := b.bounding_box()) and 760 < bb["y"] < 840 and bb["x"] > 950]
+        with pg.expect_download(timeout=120000) as d:                            # dialog's yellow Export button; its y shifts (untextured models have no resolution row)
+            (btn[-1].click() if btn else pg.mouse.click(1127, 796))
         dl = d.value; path = os.path.join(out, "studio_export_" + dl.suggested_filename); dl.save_as(path)
         ex = os.path.join(out, "export"); os.makedirs(ex, exist_ok=True)
-        with zipfile.ZipFile(path) as z: z.extractall(ex); print("extracted", z.namelist())
+        if zipfile.is_zipfile(path):
+            with zipfile.ZipFile(path) as z: z.extractall(ex); print("extracted", z.namelist())
+        else:                                                                    # untextured models download as a bare .fbx
+            import shutil; shutil.move(path, os.path.join(ex, dl.suggested_filename)); print("saved", dl.suggested_filename)
         shot(pg, "after_export.png")
     ctx.close()

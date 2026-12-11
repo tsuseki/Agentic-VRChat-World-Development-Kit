@@ -328,7 +328,7 @@ def latest_vrcw(scene_hint: str = "") -> Path:
 
 
 def launch(vrcw: Path, count: int = 2, profiles: list[int] | None = None, width: int = 960, height: int = 540,
-           extra: list[str] | None = None) -> list[Client]:
+           extra: list[str] | None = None, fps: int = 45) -> list[Client]:
     """profiles: --profile per client (default 0..count-1). A profile that never logged in shows the
     QR/device login and needs the owner once; several clients may share a logged-in profile."""
     if not STEAM_EXE.exists():
@@ -342,7 +342,7 @@ def launch(vrcw: Path, count: int = 2, profiles: list[int] | None = None, width:
         prof = profiles[i % len(profiles)]
         args = [str(STEAM_EXE), f"--url={url}", "--no-vr", f"--profile={prof}",
                 f"--osc={port}:127.0.0.1:{port + 1}", "--enable-debug-gui", "--enable-udon-debug-logging",
-                "--skip-registry-install", "--fps=45", "-screen-fullscreen", "0",
+                "--skip-registry-install", f"--fps={fps}", "-screen-fullscreen", "0",
                 "-screen-width", str(width), "-screen-height", str(height)] + (extra or [])
         started = time.time()
         p = subprocess.Popen(args, cwd=str(STEAM_EXE.parent))
@@ -393,6 +393,8 @@ def main() -> None:
     sub = ap.add_subparsers(dest="cmd", required=True)
     s = sub.add_parser("launch"); s.add_argument("--vrcw"); s.add_argument("--scene", default="")
     s.add_argument("-n", type=int, default=2); s.add_argument("--profiles", default="", help="comma list, e.g. 0,0")
+    s.add_argument("--fps", type=int, default=45, help="client frame cap (--fps=N); 45 keeps several clients light, 0 = uncapped for timing runs")
+    s.add_argument("--size", default="960x540", help="window size WxH")
     sub.add_parser("kill")
     sub.add_parser("status")
     s = sub.add_parser("op"); s.add_argument("client", type=int); s.add_argument("op", type=int); s.add_argument("arg", type=int, nargs="?", default=1)
@@ -406,7 +408,8 @@ def main() -> None:
 
     if a.cmd == "launch":
         vrcw = Path(a.vrcw) if a.vrcw else latest_vrcw(a.scene)
-        cs = launch(vrcw, a.n, [int(x) for x in a.profiles.split(",")] if a.profiles else None)
+        w, h = (int(x) for x in a.size.split("x"))
+        cs = launch(vrcw, a.n, [int(x) for x in a.profiles.split(",")] if a.profiles else None, width=w, height=h, fps=a.fps)
         print(json.dumps([c.__dict__ for c in cs]))
         return
     if a.cmd == "kill":
