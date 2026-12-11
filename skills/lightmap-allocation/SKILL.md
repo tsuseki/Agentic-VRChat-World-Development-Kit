@@ -40,7 +40,7 @@ in that world's `WORLD.md` Decisions log, and then `WORLD.md` wins.
 | Class | Mode | Key rule |
 |---|---|---|
 | Walls, floors, ceilings, shell, built-ins | L | hero area group; hidden backs and exterior envelopes demoted (§2) |
-| Large furniture (> ~0.4 m): sofas, beds, tables, cabinets, lamp bodies, rugs, big plants and pots, statues | L | UV2 must pass the audit; otherwise re-unwrap, never move to Light Volumes to dodge it |
+| Furniture of any size (sofas, beds, tables, chairs, stools, benches, shelves and bookcases, cabinets, counters, crate stacks used as furniture), lamp bodies, rugs, big plants and pots, statues, and any other static prop > ~0.5 m | L | never Light Volumes, whatever the reason; user: "don't use light volumes on big props" (a Light-Volume-lit table read as one flat bright block on a lightmapped floor). UV2 must pass the audit; otherwise re-unwrap. Shelf and cabinet interiors must bake as lit wood, never a black void, and the props on them must sit at the board's light level |
 | Small hard decor (≤ ~0.4 m): taps, bottles, fruit, souvenirs, small figurines, books on shelves | L if its UV2 passes the audit and its short side gets ≥ 8 texels; otherwise P | user: "only small props can go with lightvolumes", "small objects should move to light volumes if [the lightmap is] broken" |
 | Soft or organic small pieces: pillows, cushions, throws (≤ ~0.6 m), small sculptures | same rule; their auto UV2 almost always fails the audit, so expect P | incident: about 800 of 2,379 small renderers had fragmented auto UV2 |
 | Anything under ~0.12 m in its middle dimension | P | no margin rescues a 1–2 texel chart |
@@ -56,7 +56,7 @@ in that world's `WORLD.md` Decisions log, and then `WORLD.md` wins.
 | LOD levels | L per LOD level group (Bakery `sceneLodLevel`), LOD1/2 discounted; or P | GLIM bakes hand-authored LOD0 only |
 | Merged / batched meshes | bake the originals; merges reuse each source's UV2 and scale-offset | merged-only defects block the merge chain |
 | Terrain | L, every tile in a group | hero tiles need full-range UV2 |
-| Pack furniture without UV2 | P until given UV2, then L | P still casts contact shadows |
+| Pack furniture without UV2 | give it UV2 at import (Generate Lightmap UVs or Blender), then L | never shipped on Light Volumes (row "Furniture of any size") |
 
 Full table with reasons and settings: [references/reception-and-density.md](references/reception-and-density.md) §1.
 
