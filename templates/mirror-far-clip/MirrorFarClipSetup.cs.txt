@@ -6,7 +6,12 @@ using UnityEngine;
 /// scene root with its mesh and four materials next to the shader's folder. Run again to rebuild.
 public static class MirrorFarClipSetup
 {
-    /// One quad with huge bounds and the four MirrorFarClip stages, on the Player layer so that
+    /// Full stencil byte the Mark stage writes and the Open stage matches on all 8 bits; the Scrub
+    /// stage first moves any pixel already holding it to 172. A single bit (64, up to v1) collided
+    /// with avatars: lilToon faces writing ref 86 (bit 64 set) were opened to the sky.
+    public const int StencilSentinel = 173;   // 0b10101101
+
+    /// One quad with huge bounds and the five MirrorFarClip stages, on the Player layer so that
     /// players-only mirrors draw it too.
     [MenuItem("AWDK/Mirror Far Clip/Add To Scene")]
     static void AddToScene()
@@ -35,30 +40,51 @@ public static class MirrorFarClipSetup
         mesh.bounds = new Bounds(Vector3.zero, Vector3.one * 40000f);   // never frustum-culled
         EditorUtility.SetDirty(mesh);
 
-        // Mark at 2499 and Open at 2500: both after ordinary opaque (2000) and cutout (2450) queues,
-        // before the skybox. An opaque material with queue 2499-2500 in front of the plane would be
-        // drawn over by the sky; none is known on avatars.
-        var mats = new Material[4];
-        int[] queue = { 900, 2499, 2500, 2501 };
-        string[] names = { "MirrorFarClip_0_Mask", "MirrorFarClip_1_Mark", "MirrorFarClip_2_Open", "MirrorFarClip_3_MaskAgain" };
-        var Cmp = new System.Func<UnityEngine.Rendering.CompareFunction, float>(c => (float)c);
-        System.IO.Directory.CreateDirectory(dir + "/Materials");
-        for (int i = 0; i < 4; i++)
+        // Scrub 2498, Mark 2499, Open 2500: after ordinary opaque (2000) and cutout (2450) queues,
+        // before the skybox. Scrub turns every pixel whose stencil byte already equals the sentinel
+        // (written by an avatar or world shader) into sentinel-1, over the whole screen. Mark then
+        // writes the whole byte as the sentinel only where the sheet is the front-most surface, and
+        // Open matches all 8 bits, so only Mark's pixels are opened to the sky: no stencil value an
+        // avatar writes can get its pixels cut. Avatar stencil bits are otherwise left untouched.
+        // An opaque material with queue 2498-2500 in front of the plane would be drawn over by the
+        // sky; none is known on avatars.
+        var CF = new System.Func<UnityEngine.Rendering.CompareFunction, float>(c => (float)c);
+        var SO = new System.Func<UnityEngine.Rendering.StencilOp, float>(o => (float)o);
+        const UnityEngine.Rendering.CompareFunction Always = UnityEngine.Rendering.CompareFunction.Always,
+            Equal = UnityEngine.Rendering.CompareFunction.Equal, LEqual = UnityEngine.Rendering.CompareFunction.LessEqual;
+        const UnityEngine.Rendering.StencilOp Keep = UnityEngine.Rendering.StencilOp.Keep;
+        //            name           queue  ZTest   ZWrite stencil comp  stencil pass                                open
+        var stages = new (string name, int queue, float zTest, float zWrite, float comp, float pass, bool open)[]
         {
-            string p = dir + "/Materials/" + names[i] + ".mat";
-            var m = AssetDatabase.LoadAssetAtPath<Material>(p);
-            if (m == null) { m = new Material(Shader.Find("AWDK/MirrorFarClip")); AssetDatabase.CreateAsset(m, p); }
+            ("0_Mask",      900,  CF(LEqual), 1f, CF(Always), SO(Keep),                                       false),
+            ("1_Scrub",     2498, CF(Always), 0f, CF(Equal),  SO(UnityEngine.Rendering.StencilOp.DecrementSaturate), false),
+            ("2_Mark",      2499, CF(Equal),  0f, CF(Always), SO(UnityEngine.Rendering.StencilOp.Replace),    false),
+            ("3_Open",      2500, CF(Always), 1f, CF(Equal),  SO(UnityEngine.Rendering.StencilOp.Zero),       true),
+            ("4_MaskAgain", 2501, CF(LEqual), 1f, CF(Always), SO(Keep),                                       false),
+        };
+        // v1 (single stencil bit, four stages) names, renamed in place so the GUIDs survive
+        string[,] renames = { { "1_Mark", "2_Mark" }, { "2_Open", "3_Open" }, { "3_MaskAgain", "4_MaskAgain" } };
+        System.IO.Directory.CreateDirectory(dir + "/Materials");
+        string MatPath(string stage) => dir + "/Materials/MirrorFarClip_" + stage + ".mat";
+        for (int i = renames.GetLength(0) - 1; i >= 0; i--)
+            if (AssetDatabase.LoadAssetAtPath<Material>(MatPath(renames[i, 0])) != null && AssetDatabase.LoadAssetAtPath<Material>(MatPath(renames[i, 1])) == null)
+                AssetDatabase.MoveAsset(MatPath(renames[i, 0]), MatPath(renames[i, 1]));
+        var mats = new Material[stages.Length];
+        for (int i = 0; i < stages.Length; i++)
+        {
+            var s = stages[i];
+            var m = AssetDatabase.LoadAssetAtPath<Material>(MatPath(s.name));
+            if (m == null) { m = new Material(Shader.Find("AWDK/MirrorFarClip")); AssetDatabase.CreateAsset(m, MatPath(s.name)); }
             m.shader = Shader.Find("AWDK/MirrorFarClip");
-            bool mark = i == 1, open = i == 2;
-            m.SetFloat("_Open", open ? 1f : 0f);
-            if (open) m.EnableKeyword("_OPEN"); else m.DisableKeyword("_OPEN");
-            m.SetFloat("_ZTest", Cmp(mark ? UnityEngine.Rendering.CompareFunction.Equal : open ? UnityEngine.Rendering.CompareFunction.Always : UnityEngine.Rendering.CompareFunction.LessEqual));
-            m.SetFloat("_ZWrite", mark ? 0f : 1f);
-            m.SetFloat("_StencilComp", Cmp(open ? UnityEngine.Rendering.CompareFunction.Equal : UnityEngine.Rendering.CompareFunction.Always));
-            m.SetFloat("_StencilPass", (float)(mark ? UnityEngine.Rendering.StencilOp.Replace : open ? UnityEngine.Rendering.StencilOp.Zero : UnityEngine.Rendering.StencilOp.Keep));
-            m.SetFloat("_StencilRef", 64f);
-            m.SetFloat("_StencilMask", 64f);
-            m.renderQueue = queue[i];
+            m.SetFloat("_Open", s.open ? 1f : 0f);
+            if (s.open) m.EnableKeyword("_OPEN"); else m.DisableKeyword("_OPEN");
+            m.SetFloat("_ZTest", s.zTest);
+            m.SetFloat("_ZWrite", s.zWrite);
+            m.SetFloat("_StencilComp", s.comp);
+            m.SetFloat("_StencilPass", s.pass);
+            m.SetFloat("_StencilRef", StencilSentinel);
+            m.SetFloat("_StencilMask", 255f);
+            m.renderQueue = s.queue;
             EditorUtility.SetDirty(m);
             mats[i] = m;
         }

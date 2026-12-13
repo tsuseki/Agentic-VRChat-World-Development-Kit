@@ -6,12 +6,15 @@
 // still correct (_ProjectionParams.z), so this shader puts an invisible depth-only plane at exactly
 // that distance in front of the mirror camera: whatever lies beyond fails the depth test.
 //
-// One quad mesh with huge bounds and four materials of this shader (MirrorFarClipSetup, menu AWDK > Mirror Far Clip):
+// One quad mesh with huge bounds and five materials of this shader (MirrorFarClipSetup, menu AWDK > Mirror Far Clip):
 //   0 Mask       queue  900  depth-only plane at the far distance: hides opaque things beyond
-//   1 Mark       queue 2500  where the plane is still the front-most surface, set a stencil bit
-//   2 Open       queue 2500  on marked pixels, push depth to the far end and clear the bit, so the
-//                            skybox (drawn next) fills them as usual
-//   3 MaskAgain  queue 2501  the plane again: transparent things beyond stay hidden
+//   1 Scrub      queue 2498  whole screen: a stencil byte that already equals the sentinel (173,
+//                            written by an avatar) becomes 172, so only Mark's pixels hold 173
+//   2 Mark       queue 2499  where the plane is still the front-most surface, write the sentinel
+//                            as a full byte, never a single bit: avatars use stencils
+//   3 Open       queue 2500  where the stencil byte equals the sentinel, push depth to the far end
+//                            and zero the stencil, so the skybox (drawn next) fills them as usual
+//   4 MaskAgain  queue 2501  the plane again: transparent things beyond stay hidden
 // Draws nothing in ordinary cameras (_VRChatMirrorMode == 0): their far plane already works.
 Shader "AWDK/MirrorFarClip"
 {
@@ -22,8 +25,8 @@ Shader "AWDK/MirrorFarClip"
         [Enum(Off,0,On,1)] _ZWrite ("ZWrite", Float) = 1
         [Enum(UnityEngine.Rendering.CompareFunction)] _StencilComp ("Stencil Comp", Float) = 8
         [Enum(UnityEngine.Rendering.StencilOp)] _StencilPass ("Stencil Pass", Float) = 0
-        _StencilRef ("Stencil Ref", Float) = 64
-        _StencilMask ("Stencil Read/Write Mask", Float) = 64
+        _StencilRef ("Stencil Ref", Float) = 173
+        _StencilMask ("Stencil Read/Write Mask", Float) = 255
         _Scale ("Far distance scale", Range(0.5, 1)) = 0.999
         [Toggle] _AllCameras ("Debug: also in ordinary cameras", Float) = 0
     }

@@ -45,19 +45,28 @@ the editor, single camera, not in the client or VR.
 | Material | Queue | Does |
 |---|---|---|
 | `_0_Mask` | 900 | writes depth at the far distance before anything else: opaque things beyond fail the depth test |
-| `_1_Mark` | 2499 | where the sheet is still the front-most surface, sets stencil bit 64 |
-| `_2_Open` | 2500 | on marked pixels pushes depth to the far end and clears the bit, so the skybox drawn next fills them |
-| `_3_MaskAgain` | 2501 | the sheet again, so transparent things beyond stay hidden |
+| `_1_Scrub` | 2498 | whole screen: a stencil byte that already equals 173 (an avatar's own value) becomes 172, so only Mark's pixels hold 173 |
+| `_2_Mark` | 2499 | where the sheet is still the front-most surface, writes the whole stencil byte as the sentinel 173 |
+| `_3_Open` | 2500 | where the stencil byte equals 173 on all 8 bits, pushes depth to the far end and zeroes the stencil, so the skybox drawn next fills them |
+| `_4_MaskAgain` | 2501 | the sheet again, so transparent things beyond stay hidden |
 
-The Mark and Open stages are not optional. A plain depth-only quad hides what is behind it, but the
+The Scrub, Mark and Open stages are not optional. A plain depth-only quad hides what is behind it, but the
 skybox is depth-tested too and is not redrawn there: the last frame's pixels stay and smear as the head
 moves.
 
 ## Limits
 
-- Stencil bit 64 is used in mirror cameras: a world or avatar shader using the same bit can show through
-  or be cut in mirrors. An opaque material with render queue 2499 to 2500 in front of the sheet would be
-  painted over by the sky; none is known on avatars.
+- Up to v1 the stages used one stencil bit (64) and four materials. Avatars whose stencil ref has that
+  bit set (lilToon face/hair stencils, e.g. the Salt avatar's face at ref 86) had those pixels opened to
+  the sky: the face vanished in mirrors. Now the sentinel is a full byte (173) matched on all 8 bits and
+  Scrub first moves any 173 already on screen to 172, so no avatar stencil value can get pixels cut. The
+  one side effect, in mirrors only: an avatar whose own stencil value is exactly 173 reads 172 in
+  queues after 2498 (its stencil trick may misdraw there; nothing is erased). Running Add To Scene on a
+  v1 install renames the old materials in place and adds Scrub.
+- An opaque material with render queue 2498 to 2500 in front of the sheet would be painted over by the
+  sky; none is known on avatars. A material in front of open sky (nothing within the far clip behind
+  it) that draws before queue 2500 without writing depth is painted over by the sky, as in any Unity
+  camera without this kit.
 - It makes the mirror match the direct view. It does not hide anything from the direct view.
 - Checked: desktop client with Show World on and off (second player at 55 m hidden at far clip 50 m),
   and in VR in the personal mirror by a world owner. Not checked: Quest/Android, a far clip changed
