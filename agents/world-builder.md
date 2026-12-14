@@ -13,7 +13,7 @@ description: >-
   for the reviewer. PASS: (1) world brief path (WORLD.md), (2) stage ID and exact scope
   (area/roots it owns), (3) the logged pass plan, (4) the previous reviewer report if fixing
   findings, (5) the model registry (Design/assets_reviewed.tsv) and the findings ledger path.
-model: anthropic/claude-sonnet-5-5
+model: openai-codex/gpt-6.3-astra
 ---
 
 # World builder

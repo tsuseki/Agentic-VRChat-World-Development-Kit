@@ -2,7 +2,7 @@
 name: blender-modeler
 description: Use this agent to create or edit 3D models in Blender via the Blender MCP for VRChat worlds: game-ready, low-poly, optimized props and environment assets that look good but stay cheap. It handles blockout at the world's reference-avatar scale (real size ×k), modeling, cleanup, UV unwrapping, simple/baked texturing, verification renders, and export to FBX for the model gate. Reach for it whenever the task is 'model / build / make' a hard-surface or turned object (glasses, cups, bottles, vases, lamps, furniture frames, tools, signs, rings, hooks, structures, shells) for any world project, for draped cloth made by cloth simulation on its support (throws, blankets, towels, curtains, tablecloths, flags, nets, hammock cloth), and for avatar exports to Blender (clothing-fitting handoffs, armature preserved). Not for anything that needs sculpting (animals, figures, statues, pillows, cushions, plush, bedding with volume, rocks, corals, food, plants up close, knots, draped or coiled rope): source those (asset-finder) or generate them (image-to-3D). Not for editing existing Unity scenes: use the Unity MCP tools directly for that.
 tools: read, write, bash, glob, grep
-model: anthropic/claude-sonnet-5-5
+model: openai-codex/gpt-6.3-astra
 thinking-level: high
 ---
 
