@@ -93,6 +93,18 @@
 #   crown (rosette) az_world=<deg> (opt-in): every head's first frond leaves at this azimuth from world +X (deg, CCW) instead of a random
 #       one; with spread=0 all its fronds share it (flat cards that must face one way: wall streaks, ledge blankets, curtains). Off = identical.
 #   crown (rosette) min_fronds=<n> (opt-in, default 3): fewest live fronds per head (1 = a single flat card: wall streaks, blankets).
+#   crown (rosette) az_out=<deg> (opt-in): every head's first frond leaves along the head stem's horizontal heading away
+#       from its base (stem base -> head), +- az_out deg derived from the per-head az0 draw (no extra draws): one leaf per
+#       petiole that faces outward, as on aroids (Monstera, ElephantEar); a vertical stem falls back to the random az0.
+#   crown (rosette) below=True (opt-in): heart-shaped blades whose Cards.json attach is the sinus, not the cell bottom:
+#       one extra row is meshed BEHIND the attach along -(first segment direction) in the blade plane, length
+#       L x av / (1 - av), UV v from the cell bottom to the attach, so the basal lobes sit past the petiole tip
+#       instead of being cut off. The card's attach (attach_report, snap) is the top of that first quad. +1 row per frond.
+#   crown (rosette) cell_rank=[(frac, [cell, ...]), ...] (opt-in): live fronds take their atlas cell by their head's
+#       stem-length rank (longest first; the bands' fracs share the heads in order) instead of at random, the cell in
+#       the band chosen by the same draw (rng sequence unchanged): big adult leaves on the long petioles, juveniles on
+#       the short ones. age_rank=True (opt-in): a one-frond head's age (tilt hi..lo, droop lo..hi) = its stem-length
+#       rank (longest = 1: flattest and most drooping, shortest = 0: upright) instead of 0 for every head.
 #   crown (rosette) clear=<m> (opt-in): every frond point (midrib and edges) stays `clear` m above the ground (droop
 #       relaxed as for the 0 / 0.1 m default, else the frond is dropped): sucker leaves off the ground (Banana).
 #   crown (rosette) clear_bark=<m> (opt-in): no frond surface (midrib, edges, between rows) rests within `m` m of the
@@ -394,6 +406,8 @@
 #       (frond lod); the cull then keeps whole fronds (lod1_cull_cards.py --components). Without segs a rosette far
 #       level is the full LOD0 crown. base (opt-in, default 1) = the far frond's base row width share, its UVs cropped
 #       alike: an unfolded strip has no midrib vertex, so a full-width base row puts its corners W/2 out from the trunk.
+#       flare=False (opt-in) = that level's stems keep only the flare's skirt ring (no widening, no step rings): small
+#       plants whose many flared stems cost more than the far level saves elsewhere.
 #       props (opt-in, default off) = K3 pillar roots that reach the ground stay meshed whatever maxdepth / min_r drop
 #       (hanging curtains follow the normal rule).
 #   clear_drop (0)   drop a branch the keep-out volumes cut to less than this share of its length
@@ -1583,6 +1597,7 @@ def flare_axis(br):
     if not F or br.depth != 0 or br.pts[0].z > 0.05 or len(br.pts) < 2 or getattr(br, "knee", False):
         return br.pts, br.radii, None, 0.0
     fr, sk, n = F.get("r", 1.3), F.get("skirt", 0.05), F.get("steps", 2)
+    if getattr(br, "noflare", False): fr, n = 1.0, 0  # far level flare=False (opt-in): only the skirt ring
     h = min(F.get("h", 0.35), 0.3 * sum((br.pts[i + 1] - br.pts[i]).length for i in range(len(br.pts) - 1)))
     ease = lambda s: 1.0 + (fr - 1.0) * max(0.0, 1.0 - s / h) ** 2
     pts, radii = [br.pts[0].copy()], [br.radii[0] * fr]; acc = 0.0
@@ -2520,6 +2535,7 @@ def frond(bm, uvl, A, axis, rad, L, tilt, droop, twist, fold, cell, C, lod=None,
     its surface clears them (outside `exempt` m of A), else dropped (returns None)."""
     segs = C.get("segs", 4); u0, v0, u1, v1 = cell["rect"]
     au = (cell["attach"][0] - u0) / (u1 - u0); av = (cell["attach"][1] - v0) / (v1 - v0)
+    BL = 1 if C.get("below") and av > 1e-3 else 0  # opt-in (header: below): the basal lobes meshed behind the attach
     crop = min(C.get("crop", 1.0), 2 * min(au, 1 - au))
     asp = C["unsqueeze"] / cell["squeeze"] * C.get("width_mul", 1.0) if C.get("unsqueeze") and cell.get("squeeze") else C.get("aspect", 1.0)
     W = L / max(1.0 - av, 1e-3) * (u1 - u0) / (v1 - v0) * crop * asp
@@ -2535,6 +2551,9 @@ def frond(bm, uvl, A, axis, rad, L, tilt, droop, twist, fold, cell, C, lod=None,
             sd = (side0 - t * side0.dot(t)).normalized(); sd.rotate(Quaternion(t, math.radians(twist) * k / segs))
             nv = t.cross(sd); hang = nv * fo * W
             rows.append((p - sd * W / 2 - hang, p, p + sd * W / 2 - hang))
+        if BL:  # one row behind A in the blade plane of row 0 (same side / hang offsets)
+            p = A - dirs[0] * (L * av / max(1.0 - av, 1e-3)); r0 = rows[0]
+            rows.insert(0, (p + (r0[0] - A), p, p + (r0[2] - A)))
         return pts, rows
     def clash(rows):  # bark clear_bark: min skin clearance of the frond surface (rows and 3 steps between) to the tubes
         P0, P1, R0, R1, mg, ex = bark
@@ -2567,8 +2586,8 @@ def frond(bm, uvl, A, axis, rad, L, tilt, droop, twist, fold, cell, C, lod=None,
         flat = strip(droop, fo)[1]  # the relaxed LOD0 arc, with the level's fold
         def at(f):
             x = f * segs; i = min(int(x), segs - 1); t = x - i
-            return [a.lerp(b, t) for a, b in zip(flat[i], flat[i + 1])]
-        rows = []
+            return [a.lerp(b, t) for a, b in zip(flat[BL + i], flat[BL + i + 1])]
+        rows = [tuple(p + (q - p) * g for q, p in zip(flat[0], (flat[0][1],) * 3))] if BL else []
         for k in range(n + 1):
             l, p, r = at(k / n); w = g * (bw if k == 0 else 1.0); rows.append((p + (l - p) * w, p, p + (r - p) * w))
         segs, fold = n, fo
@@ -2579,13 +2598,16 @@ def frond(bm, uvl, A, axis, rad, L, tilt, droop, twist, fold, cell, C, lod=None,
         cols = (row if fold > 0 else (row[0], row[2]))
         order = list(range(len(lus)))[::-1] if k == 1 else list(range(len(lus)))
         made = {j: bm.verts.new(cols[j]) for j in order}; vv.append([made[j] for j in range(len(lus))])
-    def uv(j, k): return (u0 + (au + (lus[j] - 0.5) * crop * (bw if k == 0 else 1.0)) * (u1 - u0), v0 + (av + (1 - av) * k / segs) * (v1 - v0))
-    for k in range(segs):
+    def uv(j, kk):
+        k = kk - BL
+        if k < 0: return (u0 + (au + (lus[j] - 0.5) * crop) * (u1 - u0), v0)  # below row: the cell bottom
+        return (u0 + (au + (lus[j] - 0.5) * crop * (bw if k == 0 else 1.0)) * (u1 - u0), v0 + (av + (1 - av) * k / segs) * (v1 - v0))
+    for k in range(segs + BL):
         for j in range(len(lus) - 1):
             q = ((j, k), (j + 1, k), (j + 1, k + 1), (j, k + 1))
             f = bm.faces.new([vv[b][a] for a, b in q]); f.material_index = 1
             for loop, (a, b) in zip(f.loops, q): loop[uvl].uv = uv(a, b)
-    return first, grid, (0.5, 0.0)
+    return first, grid, (0.5, 1.0 if BL else 0.0)
 
 def rosette_crown(bm, uvl, branches, rng, fold, lod=None):
     """Palm / tree fern / banana: fronds radiating from every stem top (terminal end above minz). Per head: `count`
@@ -2598,6 +2620,15 @@ def rosette_crown(bm, uvl, branches, rng, fold, lod=None):
     blen = lambda b: sum((b.pts[i + 1] - b.pts[i]).length for i in range(len(b.pts) - 1))
     heads = [b for b in terminal_ends(branches) if b.pts[-1].z >= C.get("minz", 0.0) * 0.8]
     Lmax = max(blen(b) for b in heads); cards = []
+    CR, AO = C.get("cell_rank"), C.get("az_out")  # opt-ins (header): cell by stem-length rank; frond faces outward
+    rank = {id(b): i / max(1, len(heads) - 1) for i, b in enumerate(sorted(heads, key=lambda b: -blen(b)))} \
+        if CR or C.get("age_rank") else {}
+    def rank_cell(q, c0):  # band covering rank q (0 = longest stem); the cell in it by the live draw c0
+        acc = 0.0; tot = sum(f for f, _ in CR)
+        for f, band in CR:
+            acc += f / tot
+            if q <= acc + 1e-9: break
+        return cells[band[live.index(c0) % len(band)]]
     jit = C.get("jitter", 6.0); spread = C.get("spread", 360.0)
     dleft = C["dead"].get("max") if C.get("dead") else None  # opt-in: dead fronds per plant (all heads), first heads first
     BK = None; ndrop = [0, 0]  # opt-in clear_bark: every meshed tube's segments (fronds tried, dropped)
@@ -2616,6 +2647,12 @@ def rosette_crown(bm, uvl, branches, rng, fold, lod=None):
         hs = 1.0 if hp is None else sc ** (hp - 1.0)
         az0 = rng.uniform(0, 2 * math.pi); n = max(C.get("min_fronds", 3), round(C["count"] * sc * hs))
         if AW is not None: az0 = math.radians(AW)  # (the draw above is kept: the sequence stays the same)
+        if AO is not None:
+            rt = b
+            while getattr(rt, "par", None) is not None: rt = rt.par
+            hd = b.pts[-1] - rt.pts[0]; hd = hd - axis * hd.dot(axis)
+            if hd.length > 1e-4:
+                e1 = hd.normalized(); e2 = axis.cross(e1); az0 = math.radians(AO) * (az0 / math.pi - 1.0)
         specs = [("live", i / max(1, n - 1)) for i in range(n)]
         Y, D = C.get("young"), C.get("dead")
         hn = (lambda k: k) if hp is None else (lambda k: round(k * sc ** hp))
@@ -2625,6 +2662,7 @@ def rosette_crown(bm, uvl, branches, rng, fold, lod=None):
         if dleft is not None: nd = min(nd, dleft); dleft -= nd
         specs += [("young", 0.0)] * (hn(Y["n"]) if Y else 0) + [("dead", 1.0)] * nd
         for i, (kind, age) in enumerate(specs):
+            if kind == "live" and n == 1 and C.get("age_rank"): age = 1.0 - rank[id(b)]
             if spread >= 360: az = az0 + i * math.radians(137.508)
             else: az = az0 + math.radians(((i * 0.618034) % 1.0 - 0.5) * spread)
             rad = e1 * math.cos(az) + e2 * math.sin(az)
@@ -2643,6 +2681,7 @@ def rosette_crown(bm, uvl, branches, rng, fold, lod=None):
             if kind == "young": tilt = rng.uniform(lo, hi)
             A = point_at(b, max(0.0, min(1.0, z / Lb)))[0]
             cell = cells[S["cell"]] if kind != "live" and S.get("cell") is not None else rng.choice(live)
+            if CR and kind == "live": cell = rank_cell(rank[id(b)], cell)
             CC = dict(C, aspect=C.get("aspect", 1.0) * S["width"], width_mul=S["width"]) if kind != "live" and S.get("width") else C  # narrow spears
             bk = None if BK is None else tuple(BK) + (1.5 * point_at(b, max(0.0, min(1.0, z / Lb)))[1] + 0.1,)
             r = frond(bm, uvl, A, axis, rad, L, tilt, droop, tw, fold, cell, CC, lod, bk)
@@ -3056,6 +3095,7 @@ def make_lod(name, seed, lod1, full_rings=frozenset(), base_over=None, base_roun
         elif b.depth < deep or deep == 1: sides = St[1]
         else: sides = St[2]
         full = (b.pts, b.radii)
+        if lv is not None and lv.get("flare") is False: b.noflare = True  # opt-in (lods flare=False): no flare rings
         kr = lv is None and getattr(b, "keep_rings", False)  # opt-in (levels keep_rings, flared collars): LOD1 keeps all
         # kr "bends" (stem_cont chains of keep_rings limbs): LOD1 keeps every ring where the axis turns > 8 deg and every
         # other one along the straight runs (the stem), so the limb part keeps its round elbows at fewer rings

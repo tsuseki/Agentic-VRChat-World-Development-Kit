@@ -9,6 +9,10 @@
 #   python bare_limbs.py <npz> [...] [--json <report.json>]     stage 2 alone
 #   $B --script bare_limbs.py -- --render-json <report.json>    stage 3 alone
 #   Also accepts a _Tree.blend (uses <Sp>_Tree_LOD1 = the culled shipped mesh, bark = material slot 0).
+#   --bark-u <u0> (opt-in, default 0.76): the u where a pack blend's bark column starts (atlases whose leaf cells run
+#     past 0.76: the ground3d JungleFloor / BeachFloor atlases, 0.90625); --atlas <png> (opt-in): the RGBA atlas to read
+#     the card alpha from instead of <family>/tex/<Tex>_Atlas_RGBA.png (a tex_3d/ copy under review). Stage 3 renders
+#     still split at 0.76.
 #
 # Mesh split. Pack blends have one material: bark = faces whose UVs lie in the bark strip (column layout u >= 0.76;
 # legacy quadrant packs: u >= 2, the pack's +100 bark tag); everything else is leaf cards. Leaf cover = the OPAQUE
@@ -92,7 +96,7 @@ def grab(path, names):
     return d
 
 
-def dump(files, out):
+def dump(files, out, bark_u=None, atlas=None):
     import numpy as np
     npzs = []
     for path in files:
@@ -110,8 +114,9 @@ def dump(files, out):
         if l0: rec.update({f"l0_{k}": v for k, v in l0.items()})
         o = out or d; os.makedirs(o, exist_ok=True)
         f = os.path.join(o, f"{sp}_barelimbs.npz")
+        ex = {} if bark_u is None else dict(bark_u=float(bark_u))  # opt-in --bark-u / --atlas (header)
         np.savez_compressed(f, species=sp, blend=path, family=os.path.basename(os.path.dirname(d)),
-                            atlas=os.path.join(texdir, f"{tex}_Atlas_RGBA.png"), **rec)
+                            atlas=os.path.abspath(atlas) if atlas else os.path.join(texdir, f"{tex}_Atlas_RGBA.png"), **ex, **rec)
         npzs.append(f); print("BARE_DUMP", f, flush=True)
     return npzs
 
@@ -138,7 +143,7 @@ def mesh(z, p):
     if int(z[p + "nslots"]) >= 2: bark = z[p + "mi"] == 0
     else:
         umin = np.minimum.reduceat(uv[:, 0], ls)
-        bark = umin >= 2.0 if uv[:, 0].max() > 2.0 else umin >= 0.76
+        bark = umin >= 2.0 if uv[:, 0].max() > 2.0 else umin >= (float(z["bark_u"]) if "bark_u" in z.files else 0.76)
     return dict(co=co, lv=z[p + "lv"], uv=uv, ls=ls, lt=lt, pid=pid, bark=bark, tl=z[p + "tl"], tp=z[p + "tp"])
 
 
@@ -308,7 +313,7 @@ def analyze(npz):
     if l0:
         M0 = mesh(z, "l0_"); S0 = densify(skeleton(M0), 0.01); s0, i0 = bark_dist(S0, base[ok]); bd0[ok] = s0
         orphan[ok] = (~attached[ok]) & (s0 <= np.maximum(ATT_MIN, 2 * S0["R"][i0]))
-        if M0["uv"][~M0["bark"][M0["pid"]], 0].max() <= 0.76 and M["uv"][:, 0].max() < 2.0:  # LOD0 leaves on the same atlas
+        if M0["uv"][~M0["bark"][M0["pid"]], 0].max() <= (float(z["bark_u"]) if "bark_u" in z.files else 0.76) and M["uv"][:, 0].max() < 2.0:  # LOD0 leaves on the same atlas
             c0, _, _, _, b0, _, _ = card_bases(M0, al); k0 = ~np.isnan(b0[:, 0])
             a0 = np.zeros(len(b0), bool); q, iq = bark_dist(S0, b0[k0]); a0[k0] = q <= np.maximum(ATT_MIN, 2 * S0["R"][iq])
             cov0 = cover(c0, b0, a0, S5["P"], S5["R"])[0]
@@ -558,7 +563,7 @@ def main_blender():
     if _opt("--render-json"):
         render(_opt("--render-json"), _opt("--render-out", os.path.join(os.path.dirname(os.path.abspath(_opt("--render-json"))), "renders")))
         return
-    npzs = dump([a for a in argv if a.endswith(".blend")], out)
+    npzs = dump([a for a in argv if a.endswith(".blend")], out, _opt("--bark-u"), _opt("--atlas"))
     if not npzs or "--no-analyze" in argv: return
     rj = os.path.join(out or os.path.dirname(npzs[0]), "bare_limbs_report.json")
     r = subprocess.run(["python", HERE, *npzs, "--json", rj], capture_output=True, text=True)
