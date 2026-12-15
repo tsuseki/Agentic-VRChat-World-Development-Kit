@@ -100,6 +100,13 @@
 #       one extra row is meshed BEHIND the attach along -(first segment direction) in the blade plane, length
 #       L x av / (1 - av), UV v from the cell bottom to the attach, so the basal lobes sit past the petiole tip
 #       instead of being cut off. The card's attach (attach_report, snap) is the top of that first quad. +1 row per frond.
+#   crown (rosette) young rank=(lo, hi) (opt-in; needs cell_rank or age_rank): young fronds only on the heads whose
+#       stem-length rank (0 = longest stem, 1 = shortest) lies in lo..hi; replace=True: those heads carry only the young
+#       frond(s), no live one (ElephantEar: one rolled young leaf on the shortest petiole).
+#   crown (rosette) mid_floor=<m> (opt-in, default 0.1): the lowest a frond's midrib may reach (droop relaxed above it,
+#       else the frond is dropped): ground rosettes whose fronds leave the stem a few cm up (BirdsNestFern 0.02).
+#   stem_tip=dict(r=k, cap=m) (opt-in, depth-0 stems): the stem's end ring is k x its radius and the end cap is a cone
+#       m high (instead of max(r, 2 cm) on a rosette): petioles that end under a blade, not a spike past it.
 #   crown (rosette) cell_rank=[(frac, [cell, ...]), ...] (opt-in): live fronds take their atlas cell by their head's
 #       stem-length rank (longest first; the bands' fracs share the heads in order) instead of at random, the cell in
 #       the band chosen by the same draw (rng sequence unchanged): big adult leaves on the long petioles, juveniles on
@@ -406,8 +413,10 @@
 #       (frond lod); the cull then keeps whole fronds (lod1_cull_cards.py --components). Without segs a rosette far
 #       level is the full LOD0 crown. base (opt-in, default 1) = the far frond's base row width share, its UVs cropped
 #       alike: an unfolded strip has no midrib vertex, so a full-width base row puts its corners W/2 out from the trunk.
-#       flare=False (opt-in) = that level's stems keep only the flare's skirt ring (no widening, no step rings): small
-#       plants whose many flared stems cost more than the far level saves elsewhere.
+#       flare=False (opt-in) = that level's stems are meshed without the flare (no widening, no step rings, no skirt;
+#       the stem starts at its ground point): small plants whose many flared stems cost more than the far level saves.
+#       stem_r=k (opt-in) = that level's depth-0 stems meshed k x thicker (mesh only; the skeleton, cards and attach are
+#       unchanged): 3-sided far petioles keep the silhouette width of LOD0's 6-sided ones (Ground3D r1 LOD coverage).
 #       props (opt-in, default off) = K3 pillar roots that reach the ground stay meshed whatever maxdepth / min_r drop
 #       (hanging curtains follow the normal rule).
 #   clear_drop (0)   drop a branch the keep-out volumes cut to less than this share of its length
@@ -1594,10 +1603,10 @@ def flare_axis(br):
     (j = 1..steps) unless a skeleton point sits within 2 cm; one closed skirt ring sits `skirt` m below z=0.
     Mesh only: the skeleton (cards, attach, merges) is unchanged. Returns (pts, radii, skirt depth or None, h)."""
     F = CFG.get("flare")
-    if not F or br.depth != 0 or br.pts[0].z > 0.05 or len(br.pts) < 2 or getattr(br, "knee", False):
+    if not F or br.depth != 0 or br.pts[0].z > 0.05 or len(br.pts) < 2 or getattr(br, "knee", False) or \
+            getattr(br, "noflare", False):  # far level flare=False (opt-in): no flare, no skirt
         return br.pts, br.radii, None, 0.0
     fr, sk, n = F.get("r", 1.3), F.get("skirt", 0.05), F.get("steps", 2)
-    if getattr(br, "noflare", False): fr, n = 1.0, 0  # far level flare=False (opt-in): only the skirt ring
     h = min(F.get("h", 0.35), 0.3 * sum((br.pts[i + 1] - br.pts[i]).length for i in range(len(br.pts) - 1)))
     ease = lambda s: 1.0 + (fr - 1.0) * max(0.0, 1.0 - s / h) ** 2
     pts, radii = [br.pts[0].copy()], [br.radii[0] * fr]; acc = 0.0
@@ -1620,6 +1629,8 @@ def flare_axis(br):
 def tube(bm, br, sides, lobe_amt, cap, phase=0.0):  # phase: ring start angle (far levels: `phase`, so two LODs in one file share no ring edges)
     rings = []; acc = 0.0; prev_n = None
     pts, radii, skirt, fh = flare_axis(br)
+    ST = CFG.get("stem_tip") if br.depth == 0 else None  # opt-in (header): stem end ring narrowed, low end cap
+    if ST: radii = list(radii[:-1]) + [radii[-1] * ST.get("r", 1.0)]
     SD = CFG.get("stem_dome") if br.depth == 0 and not getattr(br, "stem_cont", False) else None
     if isinstance(SD, dict) and SD.get("shoulder") and len(pts) > 1:  # opt-in: a rounded shoulder ring under the dome
         hk, rk = SD["shoulder"]; te = (pts[-1] - pts[-2]).normalized()
@@ -1692,6 +1703,7 @@ def tube(bm, br, sides, lobe_amt, cap, phase=0.0):  # phase: ring start angle (f
             if (br.depth == 0 and SD) else 1.0 if rosette else 2.5
         BL = CFG.get("blunt")  # opt-in blunt ends: a low dome (cap x the end radius), not a 2 cm spear
         apex = bm.verts.new(br.pts[-1] + t * (max(br.radii[-1] * BL.get("cap", 0.6), 0.004) if BL and br.depth > 0
+                                              else ST["cap"] if ST and ST.get("cap") is not None
                                               else max(br.radii[-1] * k, 0.02)))
         for s in range(sides):
             f = bm.faces.new((ring[s], ring[(s + 1) % sides], apex)); f.material_index = 0
@@ -2573,7 +2585,8 @@ def frond(bm, uvl, A, axis, rad, L, tilt, droop, twist, fold, cell, C, lod=None,
         for _ in range(12):  # a frond may not reach the ground: relax its droop until the midrib clears 0.1 m and the
             pts, rows = strip(droop)  # frond edges (width, fold hang, twist) clear z = 0
             gc = C.get("clear", 0.0)  # opt-in: every frond point (midrib and edges) at least `clear` m above the ground
-            if min(p.z for p in pts) >= max(0.1, gc) and min(q.z for r in rows for q in r) >= gc: break
+            mf = C.get("mid_floor", 0.1)  # opt-in (header): lowest midrib point (default 0.1 m)
+            if min(p.z for p in pts) >= max(mf, gc) and min(q.z for r in rows for q in r) >= gc: break
             droop *= 0.8
         else:
             continue
@@ -2655,6 +2668,10 @@ def rosette_crown(bm, uvl, branches, rng, fold, lod=None):
                 e1 = hd.normalized(); e2 = axis.cross(e1); az0 = math.radians(AO) * (az0 / math.pi - 1.0)
         specs = [("live", i / max(1, n - 1)) for i in range(n)]
         Y, D = C.get("young"), C.get("dead")
+        if Y and Y.get("rank") is not None:  # opt-in (header): young fronds only on heads of that stem-length rank band
+            q = rank.get(id(b), 0.0); yon = Y["rank"][0] - 1e-9 <= q <= Y["rank"][1] + 1e-9
+            if yon and Y.get("replace"): specs = []
+            if not yon: Y = None
         hn = (lambda k: k) if hp is None else (lambda k: round(k * sc ** hp))
         # dead n may be a (lo, hi) range: a per-head count (CoconutPalm review: 1-3 per head, not a 3-frond beard)
         dn = (rng.randint(*D["n"]) if isinstance(D["n"], (tuple, list)) else D["n"]) if D else 0
@@ -3096,6 +3113,8 @@ def make_lod(name, seed, lod1, full_rings=frozenset(), base_over=None, base_roun
         else: sides = St[2]
         full = (b.pts, b.radii)
         if lv is not None and lv.get("flare") is False: b.noflare = True  # opt-in (lods flare=False): no flare rings
+        if lv is not None and lv.get("stem_r") and b.depth == 0:  # opt-in (lods stem_r): far stems k x thicker (mesh only)
+            b.radii = [r * lv["stem_r"] for r in b.radii]
         kr = lv is None and getattr(b, "keep_rings", False)  # opt-in (levels keep_rings, flared collars): LOD1 keeps all
         # kr "bends" (stem_cont chains of keep_rings limbs): LOD1 keeps every ring where the axis turns > 8 deg and every
         # other one along the straight runs (the stem), so the limb part keeps its round elbows at fewer rings
