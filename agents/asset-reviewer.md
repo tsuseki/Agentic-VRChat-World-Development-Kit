@@ -120,6 +120,12 @@ Notes:
   flags) and for alpha-card foliage; their back-face magenta is expected, the handoff says the
   material is double-sided, and the back shows no mirrored text. Trees also follow
   `.omp/skills/lowpoly-tree-generation/references/tree-review.md`.
+- **Leaf normals (criterion 1, every foliage or alpha-card model):** run
+  `.omp/skills/lowpoly-tree-generation/scripts/leaf_normals.py` and quote its `down_area`, `low_area_lt0p3` and `min_up`;
+  on a material that lights the mesh normal on both faces (SoftCrown) any reachable leaf normal pointing down is a
+  blocker and over 5 % of leaf area with up < 0.3 a should-fix. Your leaf renders use that both-faces mesh-normal
+  lighting (`white_light_pairs.py`, with a known-bad and a known-good control), never a shader that turns the normal
+  toward the camera (Cycles BSDFs), and a leaf-normal flip is never waived as "expected on cards".
 - **Larger judging distance.** A sidecar `min_view_m` above 0.5 with its reason (a roof finial, far
   scenery) moves the close-ups' meaning, not the mesh rules: judge criteria 2 and 7 at that
   distance and write "cleared for placement no closer than N m" in the report.

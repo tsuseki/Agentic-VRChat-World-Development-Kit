@@ -49,7 +49,11 @@ prefab, generated. `G` = `.omp/skills/asset-import/scripts`.
    that part. Joint names are unique per model.
 4. **Validate, then hand over:** `python G/asset_gate.py sidecar <file>...`, then the
    `asset-reviewer` with its PASS list. MINOR FIXES and NEEDS WORK are the deliverer's next task;
-   resubmit until SHIP IT.
+   resubmit until SHIP IT. **Foliage and alpha-card models:** the reviewer runs
+   `.omp/skills/lowpoly-tree-generation/scripts/leaf_normals.py` and quotes its numbers (any reachable leaf normal
+   pointing down blocks under SoftCrown's both-faces mesh-normal lighting; over 5 % of leaf area with up < 0.3 is a
+   should-fix), renders leaves only with that both-faces lighting (`white_light_pairs.py`, known-bad and known-good
+   controls; never a shader that flips normals toward the camera), and never waives a leaf-normal flip as "expected on cards".
 5. **Import refuses without the row.** Before a file is copied into `Assets/` and again before it is
    placed: `python G/asset_gate.py check --project <project> <file>...` must end `ASSET_GATE ... PASS`
    (valid sidecar and a SHIP IT row for that sha256). `BLOCKED` stops the import; never place
