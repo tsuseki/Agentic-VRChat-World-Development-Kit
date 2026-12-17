@@ -88,6 +88,17 @@ gives up after a product-specific time (§0). Size every call for a 10 s window 
   combined mesh and its sources (3.74 M tris instead of 2.00 M). Query the resulting state before
   retrying; batch small (~6 heavy items); never re-run a non-idempotent step over a half-done state,
   regenerate instead.
+- **Never open the Frame Debugger window in Play mode through the bridge.** Doing so left every
+  later `eval` stuck in phase "compile" for hours while the editor kept ticking. Count draws by
+  category part-off and `UnityStats`, and show what is drawn with a wireframe capture camera.
+- **A hung editor or bridge is unstuck by the agent at once, never left for the user** (he is often
+  away while sessions run). Work through these steps in order, then continue the task:
+  1. Cancel the stuck jobs.
+  2. Run `EditorApplication.isPlaying = false` in a fresh `eval`.
+  3. If evals don't run, send Ctrl+P to that editor's window (stealing focus is fine).
+  4. Reopen the saved scene.
+  5. As a last resort, quit and relaunch that one editor.
+  Ending turns while "waiting for him to click" lost 5½ hours of work once.
 - **Verify in a later call.** After `SaveAndReimport`/`ImportAsset`, a measurement or screenshot in
   the same call sees the old mesh; new assets may not load via `LoadAssetAtPath` until the next call;
   files written to disk need `AssetDatabase.ImportAsset(path, ForceUpdate | ForceSynchronousImport)`.
