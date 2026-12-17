@@ -91,6 +91,11 @@ gives up after a product-specific time (§0). Size every call for a 10 s window 
 - **Never open the Frame Debugger window in Play mode through the bridge.** Doing so left every
   later `eval` stuck in phase "compile" for hours while the editor kept ticking. Count draws by
   category part-off and `UnityStats`, and show what is drawn with a wireframe capture camera.
+- **Play-mode captures never show the ClientSim menu.** Its "This tool simulates the VRChat
+  client…" notice opens on every play start and sat in the middle of a whole capture sheet. Before
+  entering play, set `hideMenuOnLaunch` true in the EditorPrefs JSON
+  `com.vrchat.clientsim.settings` (machine-wide; the ClientSim Settings window has the same toggle),
+  and look at the first capture before taking the rest.
 - **A hung editor or bridge is unstuck by the agent at once, never left for the user** (he is often
   away while sessions run). Work through these steps in order, then continue the task:
   1. Cancel the stuck jobs.
