@@ -120,7 +120,9 @@ The generated GLB never goes into Unity. In headless Blender (`blender-modeler` 
 4. **Joints:** add a `Joint_<name>` empty wherever the prop attaches to something.
 5. **Export** one FBX plus PNG textures with the kit's export call (`blender-modeler` "Export for
    Unity"), write the sidecar `<stem>.model.json` and run `model_gate.py` on the export
-   (`.omp/skills/asset-import/SKILL.md` "Model gate").
+   (`.omp/skills/asset-import/SKILL.md` "Model gate"). Bake textures at the sizes in
+   `asset-import/references/texture-specs.md`, not the generator's 4096 default; drop the
+   metallic/roughness maps on non-metal props; `texture_specs.py` must end `PASS`.
 6. **Model gate:** the `asset-reviewer` judges the file; nothing is imported before its SHIP IT.
    Generated meshes fail most on melted or fused limbs and faces, holes, inside-out patches and
    blurry or light-baked textures. A failure cleanup cannot fix means regenerating from better

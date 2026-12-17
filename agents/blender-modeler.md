@@ -98,7 +98,10 @@ reach about 50k tris when the detail earns it.
 - **No n-gons:** model in quads, triangulate on export.
 - **Detail goes into normal/AO maps**, not triangles. A subtle bevel or weighted normal on real
   silhouette edges is worth it; interior micro-detail is not.
-- **Textures 512–2048**; no 4K on a small prop.
+- **Textures 512–2048**; no 4K on a small prop. Bake and export at the sizes in
+  `.omp/skills/asset-import/references/texture-specs.md` (normals 512–1024 on props; no
+  metallic/smoothness map unless the model has real metal) and run its `texture_specs.py` before
+  handing the file to the model gate.
 
 ## Modeling
 

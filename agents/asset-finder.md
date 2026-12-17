@@ -101,6 +101,10 @@ python .omp/skills/worldbuilding-assets/scripts/blendkit.py download <id>
 - GLB textures are **WebP**, which Unity 2022.3 does not import, and world projects have no glTF
   importer. Every Blendkit pick reaches Unity through Blender: import the GLB, export FBX with
   PNG textures downsized to the budget (`blender-modeler` or `blender-optimizer`).
+- **Texture specs on every pick, any source:** report each map's size and kind, and pick the
+  download variant that fits `.omp/skills/asset-import/references/texture-specs.md` (1K/2K, never
+  "4K to be safe"; no metallic/smoothness map for non-metal objects). Run `texture_specs.py` on what
+  you deliver and list what it flags.
 - Look at every candidate's thumbnail before shortlisting (`--json` gives `thumbnail`; fetch it
   with `curl -A "Mozilla/5.0"`, plain requests get HTTP 403). Search is semantic and noisy
   ("net" → tennis nets, "tribal" → tiki statues) and listed `dims_m` are sometimes wrong by

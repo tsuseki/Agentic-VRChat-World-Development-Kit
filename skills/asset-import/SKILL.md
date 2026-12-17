@@ -41,13 +41,20 @@ prefab, generated. `G` = `.omp/skills/asset-import/scripts`.
    | `size_factor` | no, 1.0 | File size ÷ real size: 1.0 for furniture and any file at real size, the world's k for a file modelled at ×k. |
    | `pivot` | no, `base` | `base` (base centre), `mount` (mounting face), `hang` (hanging point) or `center`. |
    | `min_view_m`, `min_view_reason` | no, 0.5 | The closest a player can get, with the reason when above 0.5. |
+   | `metal_parts` | no, false | `true` only when the model has real metal mixed with non-metal on one texture; it is what allows a metallic/smoothness map (texture specs). |
+   | `texture_exceptions` | no | `{"<file>": "<reason>"}` for a map above 2048 that must stay readable (a print, a label), proven by the density check. |
 
    All values are in the Unity frame of the imported file: metres, Y up, +Z forward. From Blender
    with the kit's export call: Unity (x, y, z) = Blender (−x, z, −y), so a Blender front on −Y is `+Z`.
 3. **Each joint is also an empty in the file** named exactly `Joint_<name>`, at the joint's point
    on its own part's surface (the end-cap centre of a rope, the inner face of a strap), child of
    that part. Joint names are unique per model.
-4. **Validate, then hand over:** `python G/asset_gate.py sidecar <file>...`, then the
+4. **Texture specs, from every source:** map sizes and which maps exist must fit the model's size
+   and closest view, checked with `references/texture-specs.md`: no 4096, normals 512–1024 on props,
+   no metallic/smoothness map on non-metal surfaces, no height/roughness/AO maps shipped. Run
+   `python G/texture_specs.py <file>...`; it must end `TEXTURE_SPECS PASS`. Resize or drop the maps
+   it flags before the gate; never leave them for a later performance pass.
+   **Validate, then hand over:** `python G/asset_gate.py sidecar <file>...`, then the
    `asset-reviewer` with its PASS list. MINOR FIXES and NEEDS WORK are the deliverer's next task;
    resubmit until SHIP IT. **Foliage and alpha-card models:** the reviewer runs
    `.omp/skills/lowpoly-tree-generation/scripts/leaf_normals.py` and quotes its numbers (any reachable leaf normal
@@ -110,7 +117,9 @@ Set on the `ModelImporter`, `SaveAndReimport()`, read back in the next call.
   Substance roughness must be inverted into a `MetallicSmoothness` map (RGB metallic,
   `A = 255 − roughness`, sRGB off).
 - **Textures:** authored and dropped-in textures import at aniso 1 / Bilinear, which smears grain;
-  set aniso 8 and Trilinear on floors, walls and grained surfaces.
+  set aniso 8 and Trilinear on floors, walls and grained surfaces. Max Size is set per map to the
+  size in `references/texture-specs.md`, never left at the default or the source size; compression on
+  (crunched where the look holds), normal maps as Normal map, masks with sRGB off.
 
 ## 3. Scale, axes and pivot
 1. **Measure, don't trust the exporter.** Instantiate a temp copy and read `Renderer.bounds` (world
