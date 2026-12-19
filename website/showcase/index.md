@@ -71,8 +71,8 @@ review of its current state. None is there today, and each page says where its w
 | Uploaded | The world is on VRChat. Its record says it is not public, or does not say |
 | In build | Still being built or lit. Not uploaded |
 
-Each state is taken from the world's own records: the stage table and review ledger in its `WORLD.md`, and its decision log.
-A world counts as reviewed only when its `WORLD.md` shows SHIP IT from the final review on its current state.
+Each state is taken from the world's own records: the stage table and review ledger in its notes, and its decision log.
+A world counts as reviewed only when its notes show SHIP IT from the final review on its current state.
 How that works: [Review gates](../rules/review-gates.md).
 
 ## Two ways a world starts

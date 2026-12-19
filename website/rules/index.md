@@ -9,7 +9,7 @@ one world. This section shows both, with the reasons the kit gives.
 
     ---
 
-    The 14 rules that hold in every world, with their reasons. Same numbers as the kit's `RULES.md`.
+    The 14 rules that hold in every world, with their reasons. Same numbers as the kit's rule file.
 
 -   **[World defaults](world-defaults.md)**
 
@@ -30,7 +30,7 @@ one world. This section shows both, with the reasons the kit gives.
 
 ```mermaid
 flowchart LR
-    Q{Is it in RULES.md?} -->|Yes| H[Hard rule: holds in every world]
+    Q{Is it one of the 14 hard rules?} -->|Yes| H[Hard rule: holds in every world]
     Q -->|No| D[Default: holds until you decide otherwise]
     D --> Y[You tell the agent what you want]
     Y --> R[The agent records your words in the world's decision database]
@@ -39,25 +39,24 @@ flowchart LR
 
 | | Hard rule | World default |
 |---|---|---|
-| Where it lives | `RULES.md`, 14 numbered rules | The agent or skill that does that stage |
+| Where it lives | The kit's rule file, 14 numbered rules | The instructions for the agent that does that stage |
 | Scope | Every world, the whole session | Every world, until you change it for one |
-| How to change it | Not per world. It changes only when the kit's `RULES.md` changes | Tell the agent. It records your words for that world |
+| How to change it | Not per world. It changes only when the kit itself changes | Tell the agent. It records your words for that world |
 | Examples | No seats unless asked, scale, reviewers as the gate, working taps and showers | Lighting standard, performance budgets, clip planes, pickup settings |
 
-Hard rule 12 makes your recorded decisions binding. A recorded decision beats workspace defaults,
-skill defaults and briefs.
+Hard rule 12 makes your recorded decisions binding. A recorded decision beats the kit's defaults
+and any instruction one agent gives another.
 
-## Where the agents read them
+## Changing a default
 
-| File in the kit | Holds |
-|---|---|
-| `RULES.md` | The 14 hard rules |
-| `AGENTS.md` | Details, numbers and procedures behind the rules |
-| `skills/world-pipeline/references/review-protocol.md` | How every reviewer works and reports |
-| `skills/bakery-light-baking/SKILL.md` | The lighting standard and the baking rules |
-| `agents/perf-optimizer.md` | The default performance budgets |
-| `skills/spatial-design/` | Scale and dimensions |
-| `skills/clip-planes/SKILL.md` | Clip planes, fog and world size |
-| `templates/mirror-far-clip/`, `templates/underwater/` | The mirror far clip sheet and the underwater effect |
+Tell the agent in plain words. It records them for that world, and every agent follows them from then on.
 
-These pages explain the rules to people. The files above stay the source the agents follow.
+```text
+In this world the plushies have no gravity.
+```
+
+```text
+Let the lounge be brighter than the default night interior.
+```
+
+These pages explain the rules to people. The agents follow the written rules in the kit repository: [RULES.md on GitHub](https://github.com/tsuseki/Agentic-VRChat-World-Development-Kit/blob/main/RULES.md), with the details in [AGENTS.md](https://github.com/tsuseki/Agentic-VRChat-World-Development-Kit/blob/main/AGENTS.md).

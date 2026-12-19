@@ -1,14 +1,14 @@
 # Hard rules
 
 The kit has 14 hard rules. They hold in every world, for the whole session, for every agent.
-The numbers here match `RULES.md`, the file the agents read. Details live in `AGENTS.md`.
+The numbers here match the kit's rule file, which the agents read: [RULES.md on GitHub](https://github.com/tsuseki/Agentic-VRChat-World-Development-Kit/blob/main/RULES.md).
 
 You change a default for one world by telling the agent. A hard rule stays unless you change the
 kit itself. Defaults are on [World defaults](world-defaults.md).
 
 | No. | Rule in short |
 |---|---|
-| 1 | Read the project's own `AGENTS.md` before editing that project |
+| 1 | Read the project's own notes before editing that project |
 | 2 | Colliders: none on small props, big furniture solid, trunks always, no barriers |
 | 3 | No seat station unless you ask |
 | 4 | The reviewers are the gate |
@@ -25,11 +25,11 @@ kit itself. Defaults are on [World defaults](world-defaults.md).
 
 ## 1. Read the project's own notes first
 
-**Rule.** Before an agent edits a world project, it reads that project's `AGENTS.md`.
-It also reads `DESIGN.md` and `TASKS.md` when they exist.
+**Rule.** Before an agent edits a world project, it reads that project's own notes: its
+instructions, and its design and task notes when they exist.
 
-**Why.** The agent starts in the workspace root. Per-project files do not load from there on their own.
-Without this step the agent works without the project's own facts.
+**Why.** The agent starts in the folder that holds all your projects. A project's own notes do not
+load from there on their own. Without this step the agent works without the project's own facts.
 
 ## 2. Colliders
 
@@ -38,8 +38,8 @@ A collider is the invisible shape that stops a player. The rule decides what is 
 | Thing | Collider |
 |---|---|
 | Chairs, stools, couches, armchairs, coffee, side and bedside tables, decor, clutter | None. Players walk through them |
-| Dining, kitchen and other big tables, counters, kitchen islands, bars, cabinets, sideboards, dressers, wardrobes, bookcases, appliance-sized pieces | One always-on box named `SolidCollider`, over the footprint, floor to top surface |
-| Beds, couches, lie-on furniture | One top-surface box named `LieDownCollider`, off by default |
+| Dining, kitchen and other big tables, counters, kitchen islands, bars, cabinets, sideboards, dressers, wardrobes, bookcases, appliance-sized pieces | One always-on box over the footprint, floor to top surface |
+| Beds, couches, lie-on furniture | One lie-down box on the top surface, off by default |
 | Stairs | One smooth rotated ramp box per flight, never one box per tread |
 | Every tree trunk, prop and pillar roots included | One capsule fitted to the visible trunk |
 | Walk surfaces, building walls, rocks | Solid |
@@ -48,13 +48,13 @@ A collider is the invisible shape that stops a player. The rule decides what is 
 
 More parts of the same rule:
 
-- A collider goes only where the player must not pass. One `BoxCollider` is preferred.
-- No `MeshCollider` on anything players walk on.
-- Anything made from a Unity primitive loses its auto-added collider.
-- The world's single lie-down toggle switches all `LieDownCollider` boxes on. An Udon script does it.
+- A collider goes only where the player must not pass. One simple box is preferred.
+- Nothing players walk on or brush past gets a collider shaped like the full model.
+- A plain shape made inside Unity loses the collider Unity adds to it automatically.
+- One toggle in the world switches all the lie-down boxes on.
 - A pickup you asked for keeps its own tight collider.
 - Every building players can see is enterable from the path that leads to it.
-- Jumping is on in every world. One local UdonSharp script sets `SetJumpImpulse(3)`. VRChat's default is 0.
+- Jumping is on in every world, with a jump strength of 3. VRChat's default is 0, no jumping.
 
 **Why.** The kit gives a reason for each part:
 
@@ -65,12 +65,12 @@ More parts of the same rule:
 
 ## 3. No seat station unless you ask
 
-**Rule.** A station is the VRChat component that seats a player (`VRC_Station` or `VRCStation`).
+**Rule.** A seat station is the VRChat part that seats a player when clicked.
 The agent never adds one to a chair, sofa, bench, stool, bed, jacuzzi or prop. It strips stations
-from imported prefabs and never puts a removed one back.
+from imported models and never puts a removed one back.
 
-**Why.** `AGENTS.md` records it as the kit owner's preference and says performance is not the
-reason. When you do ask for seats, the agent records it in the world's `WORLD.md`.
+**Why.** The kit records it as its owner's preference. Performance is not the reason. When you do
+ask for seats, the agent records your request for that world.
 
 ## 4. The reviewers are the gate
 
@@ -88,14 +88,14 @@ The rule in parts:
 
 - Each gate has its reviewer: `asset-reviewer` for every model before import or placement,
   `layout-reviewer`, `dressing-reviewer` and `final-reviewer` for their stages, `material-reviewer`
-  for surfaces before and after the bake, `playtest-reviewer` for runtime behaviour after the
+  for surfaces before and after the bake, `playtest-reviewer` for what runs, after the
   interactions pass and before upload.
-- Reviewers rerun the measured checks (`PropGate`) themselves. They never accept logs.
+- Reviewers rerun the measured checks themselves. They never accept the builder's logs.
 - The agent treats NEEDS WORK or MINOR FIXES as its next task list instead of relaying it to you.
 - Early shell layouts, style images and style rounds are the exception. You accept them by picking,
   and `layout-reviewer` only ranks the layouts.
 - Small and hurried work counts too: quick placements, tweaks, effects, pickups.
-- A state without SHIP IT on its current commit is called unreviewed in every report.
+- A state without SHIP IT on its current saved version is called unreviewed in every report.
   "Saved" or "build-ready" never means reviewed.
 - The agent does not stop or call a world ready while anything is unreviewed or failed.
   If you stop the work, it lists the open items by name.
@@ -106,7 +106,7 @@ The rule in parts:
 - Done needs a looked-at close-up of that exact thing. Nothing is scaled, hidden, buried, disabled
   or re-shaded to satisfy a check.
 
-**Why.** `RULES.md` quotes the kit's owner: "you stopped working before but half of the stuff
+**Why.** The rule quotes the kit's owner: "you stopped working before but half of the stuff
 either wasn't reviewed or failed reviews". A builder's own screenshots and audits do not replace
 an independent look.
 
@@ -115,13 +115,13 @@ How verdicts, scores and the ledger work: [Review gates](review-gates.md).
 ## 5. Drive the open editor through the bridge
 
 **Rule.** The editor bridge is the tool that lets an agent act inside the running Unity Editor.
-The agent uses it for every scene change and never edits an open scene's file by hand.
-Scripted hierarchy edits need `MarkSceneDirty` before saving. After any script change the agent
-reads the console and checks for `error CS` before it goes on.
+The agent uses it for every scene change and never edits an open scene's file directly.
+It marks every scripted change as unsaved so the editor really saves it, and after any script
+change it checks the editor for compile errors before it goes on.
 
-**Why.** The Editor keeps the scene in memory and overwrites the file on save, so a hand edit is lost.
-Without `MarkSceneDirty`, a parenting or renaming edit may not persist.
-A compile error can silently cancel play mode and block every other agent.
+**Why.** The Editor keeps the scene in memory and overwrites the file on save, so a direct edit is lost.
+A change the editor does not know about may not be saved.
+A compile error can silently stop play mode and block every other agent.
 
 ## 6. Reflection probes right after every bake
 
@@ -130,20 +130,19 @@ A reflection probe is a stored picture of the surroundings that shiny surfaces r
 After every lighting bake the agent bakes the reflection probes at once.
 
 **Why.** A lightmap bake makes the old probes wrong, and no brightness number catches it.
-Probes capture only renderers flagged `ReflectionProbeStatic`, a different flag from `ContributeGI`.
+Probes only capture objects marked for reflections, which is a separate setting from being baked.
 
 ## 7. Git repos are local backups
 
 **Rule.** The world projects' git repos are local backups. Agents never push them.
-The agent commits a checkpoint after a significant chunk of work. `git add` can take minutes,
-so it runs in the background. History is pruned only when you ask.
+The agent saves a checkpoint after a significant chunk of work. Saving can take minutes, so it
+runs in the background. Old history is cleaned out only when you ask.
 
-Images, video and raw captures are not tracked. The exceptions are `Design/picks/`, `Design/lock/`,
-`Pictures/` and a project's own product textures.
+Images, video and raw captures are not kept in the backup. The exceptions are your picked art,
+the Design Lock images, the world's own pictures and a project's own product textures.
 
-Each world repo gets a pre-commit hook, `git_size_guard.py`. It deletes the images of older review
-rounds, so only the latest round of each review keeps its pictures, and it blocks staged files over
-100 MB outside `Assets/`.
+Before each checkpoint, the images of older review rounds are deleted, so only the latest round of
+each review keeps its pictures, and files over 100 MB outside the Unity assets are refused.
 
 The kit's own repo is public. Only its owner pushes it, or asks for the push explicitly.
 
@@ -212,16 +211,17 @@ plinths, quays, beams, square legs, stair treads and landings, small box trims, 
   "does it need sculpting?". `asset-finder` searches first on every route.
 - A faceted lathe, tube or lattice built in Unity is a blocker in review.
 
-**Why.** `RULES.md` quotes the kit's owner: "never model complex objects in unity using
+**Why.** The rule quotes the kit's owner: "never model complex objects in unity using
 primitives, NEVER". Overlapping boxes leave seams and blotchy baked shadows, and an object stacked
 from primitives looks like the bowl above.
 
 ## 11. Test bakes are quick, one at a time
 
-**Rule.** Every test, iteration, fix-loop or review-round bake uses the QUICK preset: lowest samples,
-half texel density, bounces equal to final. It is cancelled if it runs past 10 minutes of wall time.
-Then the agent shrinks the scope and starts again. Re-baking is fine.
-Only the final bake you ask for may be slow.
+**Rule.** Every test, fix or review-round bake is a QUICK bake: lowest quality and half the
+resolution, but the same number of light bounces as the final one. It is cancelled if it runs past
+10 minutes. Then the agent shrinks what it bakes and starts again. Re-baking is fine.
+The normal bake you ask for may take up to 30 minutes. The agent plans it to fit and cancels it
+if it runs longer.
 
 A quick bake is there to be checked. Everything that follows a bake runs on it, and the agent looks
 at every kind of surface in every baked area and at every area that was not baked, next to the same
@@ -229,24 +229,19 @@ view before the bake: props lit by Light Volumes, pictures, lamps and reflection
 lightmaps. It fixes and re-bakes quickly until everything looks all right. The normal bake comes
 only after that.
 
-Only one bake runs on the machine at a time. Before any bake the agent runs:
-
-```
-python .omp/scripts/gpu_bake_gate.py acquire --owner "<project>/<agent>"
-```
-
-Exit code 1 means busy: another agent holds the lock, a Bakery tracer process is running, the GPU
-is at 60 % or more over 10 s, 50 % or more of the VRAM is in use, or the VRChat client is running.
-The agent then does other work and retries later. It releases the gate the moment the bake
-finishes, fails or is cancelled.
+Only one bake runs on the machine at a time. Before any bake the agent checks that the graphics
+card is free. It is busy when another agent is baking, a Bakery bake is still running, the card
+is at 60 % load or more over 10 seconds, half or more of its memory is in use, or VRChat is
+running. The agent then does other work and tries again later. It frees the card the moment its
+bake finishes, fails or is cancelled.
 
 **Why.** Draft bakes of 37 to 76 minutes once ran five times in one overnight fix loop.
 A quick bake answers the same question in minutes, and equal bounces keep its brightness trustworthy.
 The full check exists because one quick bake was passed on "no black, no leaks". The normal bake
 followed at once, and only then did the owner find props lit by Light Volumes rendering full-bright
 white and picture canvases covered in blocky lightmap rectangles.
-Several agents share one GPU, so the gate keeps two bakes from starting together.
-It checks memory as well as load, because a transcription job once held 88 % of the VRAM at 33 % utilization.
+Several agents share one graphics card, so this check keeps two bakes from starting together.
+It checks memory as well as load, because a transcription job once held 88 % of the graphics memory at 33 % load.
 
 ## 12. Your decisions and picked art are binding
 
@@ -265,13 +260,13 @@ The build made to match it, after a fix round. Work in progress: this state is u
 </div>
 
 **Rule.** The agent records your decisions and picked art, feeds them to every helper agent, and never
-overrides them. Each project keeps a decision database, `STEER.jsonl`, and a generated digest, `DECISIONS.md`.
+overrides them. Each project keeps a decision log and a readable summary of it.
 
-- A recorded decision beats workspace defaults, skill defaults and briefs.
+- A recorded decision beats the kit's defaults and any instruction one agent gives another.
   A task that contradicts one stops and comes back to you.
 - The orchestrator is the main agent you talk to. It records every new decision in your exact
-  words before it acts, with `python .omp/scripts/steer.py --project <project> add` or `pick`.
-- `pick` copies art you liked to `Design/picks/`. `pick --reject` copies art you disliked to `Design/picks/rejected/`.
+  words before it acts.
+- Art you liked is copied to the world's picked art. Art you disliked is kept apart as rejected.
 - Only an explicit like is a pick. Only an explicit dislike is a rejection. Art you did not comment on is no signal.
 - Every helper agent's brief carries the decisions its task depends on, under "User decisions (binding)".
 
@@ -285,31 +280,35 @@ More: [Decisions tools](../tools/decisions.md).
 **Rule.** Every world has world sounds.
 
 - A world with a video player gets an idle playlist that plays when nobody queued anything.
-  It uses VizVid idle mode PlayDefaultPlaylist, runs 4 hours or longer, is verified playable and
-  holds pure-music uploads only: no music videos with talking, skits or other non-music sound.
-- A world without one gets looping global 2D ambience that matches the world: rain where it rains,
-  wind and rustling leaves for forests and tree worlds, waves at the sea or coast.
-- The spawn settings menu turns world sound off or quieter. The choice is local to each player and
-  saved with Persistence, VRChat's per-player storage.
+  It runs 4 hours or longer, is checked to play, and holds music only: no music videos with
+  talking, skits or other non-music sound.
+- A world without one gets background sound all over the world that matches it: rain where it
+  rains, wind and rustling leaves for forests and tree worlds, waves at the sea or coast.
+- The settings menu at spawn controls these sounds. Background sound can be turned off or made
+  quieter. A video player has its own on and off switch, and that switch never turns the
+  background sound off.
+- A world with both also has the background sound control next to each video player, so people
+  watching can turn it down there.
+- Every video player belongs to one area, with its own queue and switch. A player hears only the
+  video player of the area he stands in.
+- Small local sounds, such as a running tap or a fireplace, have no control.
 
-**Why.** The switch is local, so one player's choice changes nothing for the others, and it is
-saved, so it still holds on the next visit.
+**Why.** The switches are local, so one player's choice changes nothing for the others, and
+saved, so they still hold on the next visit.
 
 ## 14. Taps and showers work
 
 **Rule.** Every beer or drinks tap and every shower in a world runs when the player clicks its own
 handle or valve, and stops on the next click. It starts switched off.
 
-- The click target is one tight trigger collider on the fixture's existing handle, with a
-  proximity of 0.1 m. The player has to put a hand on it. Nothing is added beside it: no switch
-  object, no remote proxy.
+- The click target is the fixture's own handle, clickable only from 10 cm. The player has to put
+  a hand on it. Nothing is added beside it: no extra switch, no button somewhere else.
 - The liquid is a lit particle stream with a real material, never magenta and never glowing.
   It ends at the drip tray or the shower floor and does not pass through it.
-- A fixture that cannot be made to work is reported. It is never left with dead Udon or a
-  particle system nobody can start.
+- A fixture that cannot be made to work is reported to you. It is never left half-wired.
 
-**Why.** `AGENTS.md` records it as a standing request for all worlds, so these fixtures need no
-request per world. The 0.1 m proximity keeps a tap from highlighting or firing from across the
+**Why.** The kit's owner made it a standing request for all worlds, so these fixtures need no
+request per world. The 10 cm reach keeps a tap from highlighting or firing from across the
 room or the far side of a counter.
 
 Details: [World defaults](world-defaults.md#taps-and-showers).

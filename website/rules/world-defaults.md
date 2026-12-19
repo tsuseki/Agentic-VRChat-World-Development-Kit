@@ -5,23 +5,29 @@ change for one world.
 
 Hard rules hold in every world and are listed on [Hard rules](hard-rules.md). A default holds
 until you tell the agent what you want instead. It records your words in that world's decision
-database, and every agent follows them from then on, because a recorded decision beats workspace
-defaults and skill defaults (hard rule 12).
+log, and every agent follows them from then on, because a recorded decision beats the kit's
+defaults (hard rule 12).
 
-| Topic | Kind | Where the kit keeps it |
-|---|---|---|
-| [Scale](#scale) | Hard rule 8 | `RULES.md`, `AGENTS.md` "Scale", `skills/spatial-design` section 5.9 |
-| [Collision](#collision-and-seats) | Hard rule 2 | `RULES.md`, `AGENTS.md` "Movement collision" |
-| [Seats](#collision-and-seats) | Hard rule 3 | `RULES.md`, `AGENTS.md` "No seats unless explicitly requested" |
-| [Jumping](#jumping) | Hard rule 2 | `RULES.md`, `AGENTS.md` "Movement collision" |
-| [World sounds](#world-sounds) | Hard rule 13 | `RULES.md`, `AGENTS.md` "World sounds" |
-| [Taps and showers](#taps-and-showers) | Hard rule 14 | `RULES.md`, `AGENTS.md` "Working taps and showers" |
-| [Water you can enter](#water-you-can-enter) | Default | `templates/underwater/`, `agents/world-builder.md` |
-| [Pickups](#pickups) | Default | `AGENTS.md` "Pickups" |
-| [Saved player options](#saved-player-options) | Default | `AGENTS.md` "Player options persist" |
-| [Lighting standard](#lighting-standard) | Default, with hard rules 6 and 11 inside | `skills/bakery-light-baking/SKILL.md` |
-| [Performance budgets](#performance-budgets) | Default | `agents/perf-optimizer.md` "Default budgets" |
-| [Clip planes and world size](#clip-planes-and-world-size) | Default | `skills/clip-planes/SKILL.md`, `templates/mirror-far-clip/` |
+| Topic | Kind |
+|---|---|
+| [Scale](#scale) | Hard rule 8 |
+| [Collision](#collision-and-seats) | Hard rule 2 |
+| [Seats](#collision-and-seats) | Hard rule 3 |
+| [Jumping](#jumping) | Hard rule 2 |
+| [World sounds](#world-sounds) | Hard rule 13 |
+| [Taps and showers](#taps-and-showers) | Hard rule 14 |
+| [Water you can enter](#water-you-can-enter) | Default |
+| [Pickups](#pickups) | Default |
+| [Saved player options](#saved-player-options) | Default |
+| [Lighting standard](#lighting-standard) | Default, with hard rules 6 and 11 inside |
+| [Performance budgets](#performance-budgets) | Default |
+| [Clip planes and world size](#clip-planes-and-world-size) | Default |
+
+To change a default for one world, tell the agent, for example:
+
+```text
+Let the cosy rooms in this world be brighter than your default.
+```
 
 ## Scale
 
@@ -66,23 +72,23 @@ Hard rule 2. The full table is on [Hard rules](hard-rules.md#2-colliders).
 - **Buildings:** a path that leads to a building ends at a door at least 1.0 m wide and 2.1 m tall.
   A deck from the path to the door is at least 1.2 m wide.
 - **Lie-down colliders:** for players without full-body tracking. Full-body players leave them off.
-- **Seats:** hard rule 3. No seat station (`VRC_Station`) goes on any furniture or prop unless you
-  ask for it. When you ask, the agent records it in the world's `WORLD.md`.
+- **Seats:** hard rule 3. No seat station goes on any furniture or prop unless you ask for it.
+  When you ask, the agent records your request for that world.
 
 ## Jumping
 
-Part of hard rule 2. Jumping is on in every world, because VRChat's default jump impulse is 0.
-One local UdonSharp script sets it for the local player:
+Part of hard rule 2. Jumping is on in every world, because VRChat's default jump strength is 0.
+One small script in the world sets it for each player:
 
 | Setting | Value |
 |---|---|
-| Jump impulse | 3 |
+| Jump strength | 3 |
 | Walk speed | 2 |
 | Run speed | 4 |
 | Strafe speed | 2 |
 | Gravity | 1 |
 
-A world without this script has a blocker at the interactions stage.
+A world without it has a blocker at the interactions stage.
 
 ## World sounds
 
@@ -91,9 +97,11 @@ Hard rule 13. Every world has sound, and the spawn menu switches it.
 | World | Sound |
 |---|---|
 | With a video player | An idle playlist that plays when nobody queued anything. Pure music only |
-| Without one | Looping global 2D ambience that matches the world: rain, wind and leaves, waves |
+| Without one | Looping background sound all over the world that matches it: rain, wind and leaves, waves |
 
-- The spawn settings menu has a world-sound control: on or off, plus quieter. It is local and saved.
+- The spawn settings menu has a background-sound control: off, plus quieter. A video player has its own on and off switch. Both are local and saved.
+- With both in one world, the background-sound control also sits next to each video player.
+- Each video player belongs to one area. You hear only the one of the area you stand in.
 - Loops are CC0 or licensed, compressed and credited.
 - A loop must wrap without a click, gap or level step. The agent proves it by joining the last and first seconds.
 
@@ -104,11 +112,11 @@ or valve, and stops on the next click. You do not have to ask for it per world.
 
 | Part | Standard |
 |---|---|
-| Click target | One tight trigger collider on the fixture's existing handle or valve, within its mesh bounds plus 2 cm. Proximity 0.1 m, like pickups |
-| Liquid | One shared particle prefab per kind: tap stream, shower spray. A lit material that reads as beer or water in the room's light, with no emission |
+| Click target | The fixture's own handle or valve, no more than 2 cm larger than it. Clickable only from 10 cm, like pickups |
+| Liquid | One shared effect per kind: tap stream, shower spray. Lit like beer or water in the room's light, never glowing |
 | Where it runs | From the spout or nozzle face to the drip tray or shower floor, never through a counter, floor, glass or wall |
-| Off state | Off by default. A stopped particle system, never one left emitting zero |
-| Script | One shared UdonSharp script per world for all fixtures. On and off are synced, so other players and late joiners see the same |
+| Off state | Off by default, fully stopped |
+| Shared | On and off are shared, so other players and late joiners see the same |
 | Sound | Optional: a short-range 3D loop per running fixture. It follows the world-sound setting |
 
 - A fixture inside a room that resets when empty switches off with the room.
@@ -117,8 +125,8 @@ or valve, and stops on the next click. You do not have to ask for it per world.
 
 ## Water you can enter
 
-Default. Every body of water players can enter gets the kit's underwater effect, from
-`templates/underwater/`. While a player's head is below the surface, that player gets:
+Default. Every body of water players can enter gets the kit's underwater effect. While a player's
+head is below the surface, that player gets:
 
 - a full-screen overlay: tint, slight desaturation, murk at the screen edges, a gentle wobble,
 - underwater fog, made by swapping the scene fog's colour and density while its mode is kept,
@@ -129,12 +137,12 @@ Default. Every body of water players can enter gets the kit's underwater effect,
 |---|---|
 | Who sees it | The local player only. Nothing is synced |
 | Presets | Subtle (default) and Strong. The tint is matched to the world's water colour |
-| Needs | Scene fog switched on. PC only, because the overlay uses a GrabPass |
+| Needs | Scene fog switched on. PC only, because of how the overlay is drawn |
 | Cost while submerged | 2 extra draws |
 
 - VRChat has no swimming. Players walk on the bed, so a pond under about 1.3 m deep is entered
   only by crouching, going prone or with a shorter avatar.
-- The template's README lists the effect as not verified in a headset.
+- The effect has not been checked in a headset yet.
 
 ## Pickups
 
@@ -143,8 +151,8 @@ Default. A pickup is an object players can grab.
 | Setting | Value |
 |---|---|
 | Which objects | Only those you asked for |
-| `VRC_Pickup.proximity` | 0.1 (10 cm). Never 0, 0.2 or the SDK default of 2 m |
-| Auto hold | `AutoHoldMode.No` |
+| Grab distance | 10 cm. Never the SDK default of 2 m |
+| Stays in hand | No. Let go and it drops |
 | Collider | One tight primitive around the grabbable prop |
 | Gravity and networking | Kept as they are |
 
@@ -156,8 +164,7 @@ pickups get gravity and a project's decision that its plushies have none. The de
 Default. Every option a player picks is saved and applied again on later visits.
 That covers toggles such as the lie-down colliders, language, sliders, quality and comfort choices.
 
-- Saved with VRChat Persistence (`PlayerData`), for the local player only. Nothing is synced.
-- One key per option, named `<script>.<option>`.
+- Saved by VRChat for each player. Nothing is shared with other players.
 - The agent proves it in the editor: change the option, stop, play again, read it back.
 
 ## Lighting standard
@@ -168,7 +175,7 @@ Fully baked dusk lighting, no realtime lights. This is a quick test bake and has
 ///
 
 Default for every world, whichever lightmapper bakes it. You may change it for one world.
-The change and your words go into that world's `WORLD.md`, and then `WORLD.md` wins.
+The agent records your words for that world, and then they win.
 
 | Standard | What it means |
 |---|---|
@@ -194,8 +201,8 @@ Default for PC, checked per player viewpoint in play mode. You may override them
 | Budget | Limit |
 |---|---|
 | Visible triangles | 3 M or fewer from any player viewpoint |
-| `Camera.Render` CPU time | 4 ms or less |
-| GPU frame time | 8 ms or less |
+| CPU render time | 4 ms or less |
+| Graphics card frame time | 8 ms or less |
 | Draw calls | 1000 or fewer, 500 or fewer preferred |
 | Texture memory estimate | 400 MB or less |
 | Upload size | 200 MB or less |
@@ -205,20 +212,20 @@ Default for PC, checked per player viewpoint in play mode. You may override them
 - The world still has to look nice. That outranks the texture memory and upload budgets.
   If a budget can only be met with a visible loss, the agent reports the tradeoff to you instead of applying it.
 - Budgets are pass or fail. The agent also reports a benchmark grade that predicts how the world feels in a headset.
-- A planned Android or iOS build has its own budgets in `skills/vrchat-android-worlds/SKILL.md`.
+- A planned Android or iOS build has its own, tighter budgets.
 
 More: [perf-optimizer](../agents/perf-optimizer.md).
 
 ## Clip planes and world size
 
 Default. Clip planes are the nearest and farthest distances the camera draws.
-The numbers come from `skills/clip-planes/SKILL.md` and are set up during the interactions stage.
+They are set up during the interactions stage.
 
 | Setting | Value |
 |---|---|
-| Reference Camera near clip | 0.01 |
+| Near clip | 0.01 m |
 | VRChat's default far clip | 1000 m |
-| Runtime near clip for intimate interiors | 0.001 to 0.003, set by script |
+| Near clip in intimate interiors | 0.001 to 0.003 m, set while the world runs |
 | Near-clip rule | At most half the distance to the closest surface that must stay intact |
 | Cuddle zones | Less than 256 m from the world origin on every axis |
 | Any space players occupy | Less than 512 m from the world origin |
@@ -258,11 +265,10 @@ holds for the personal mirror too, also with Show World off. The mirror then dra
 objects at any distance, so a world that hides rooms by distance shows the players in them in
 every visitor's personal mirror.
 
-Every world that hides something by distance installs `templates/mirror-far-clip/`: one shader
-and one editor setup script. The menu `AWDK > Mirror Far Clip > Add To Scene` adds one invisible
-object that puts the far clip back for mirror cameras. It runs no script in the world, and
-see-through mirrors stay see-through. The agent proves it with two test clients and a tilted
-personal mirror, never head-on.
+Every world that hides something by distance gets the kit's mirror far-clip fix: one invisible
+object that puts the far clip back for mirrors. It runs no script in the world, and see-through
+mirrors stay see-through. The agent proves it with two test clients and a tilted personal mirror,
+never head-on.
 
 <div class="grid" markdown>
 
@@ -280,6 +286,5 @@ Editor captures of a test scene, not of a reviewed world.
 
 </div>
 
-The template's README lists what was checked: the desktop client with Show World on and off, and
-VR in the personal mirror by a world owner. Quest and Android are not checked, nor is a far clip
-changed while a mirror is open.
+What was checked: the desktop client with Show World on and off, and VR in the personal mirror by
+a world owner. Quest and Android are not checked, nor is a far clip changed while a mirror is open.

@@ -2,158 +2,65 @@
 
 ![Four renders of a macaw model: front view, beside a blue person figure, a close-up from above, and a grey silhouette on black](img/model-gate-four-views.jpg)
 /// caption
-Four of the views `model_gate.py` renders for one model: a fit view, the model beside a 1.4 m person, a close-up from 0.5 m, and a diagnostic view. In a diagnostic view every visible back face is painted magenta. This one shows none.
+Four of the views the model gate renders for one model: a fit view, the model beside a 1.4 m person, a close-up from 0.5 m, and a diagnostic view. In a diagnostic view every visible back face is painted magenta. This one shows none.
 ///
 
-A gate is a review that work must pass before the next step. This page covers the model gate's two scripts, the files they read and write, and which tool feeds which reviewer.
+A gate is a review that work must pass before the next step. This page explains the model gate and the list of reviewed models, and what each later gate measures before it looks.
 
 ## The five gates around the build
 
-| Gate | Reviewer | Judges | Tools that feed it |
+| Gate | Reviewer | Judges | Measures first |
 |---|---|---|---|
-| Model | [asset-reviewer](../agents/asset-reviewer.md) | one model alone, from its file, before import | `model_gate.py`, `asset_gate.py` |
-| Placement | [dressing-reviewer](../agents/dressing-reviewer.md) | what each build pass placed, and how | all of `PropGate`, `ZFightScan`, `WorldAudit`, `asset_gate.py check`, `WorldCapture` |
-| Runtime | [playtest-reviewer](../agents/playtest-reviewer.md) | everything that runs, in play mode | `WorldAudit`, `ParticleAudit`, `ContactSweep` after physics settles, `WorldCapture` in play mode |
-| Surface | [material-reviewer](../agents/material-reviewer.md) | materials, shaders and textures in the scene's own light | `UnlitPropAudit`, `WorldAudit`, `WorldCapture` |
-| Final | [final-reviewer](../agents/final-reviewer.md) | lighting, bake quality, final polish | `WorldAudit`, `ZFightScan`, `WorldCapture`, the UV2 audit, `bake_fingerprint.py compare`, the Light Volume coverage check |
+| Model | [asset-reviewer](../agents/asset-reviewer.md) | one model alone, from its file, before import | size, holes, faces, triangles and materials, from its own renders |
+| Placement | [dressing-reviewer](../agents/dressing-reviewer.md) | what each build pass placed, and how | the seven placement checks, z-fighting, the rule audit, that every model was reviewed |
+| Runtime | [playtest-reviewer](../agents/playtest-reviewer.md) | everything that runs, in play mode | the rule audit, particles, whether props still stand after physics settles |
+| Surface | [material-reviewer](../agents/material-reviewer.md) | materials, shaders and textures in the scene's own light | props that ignore light or glow, the rule audit |
+| Final | [final-reviewer](../agents/final-reviewer.md) | lighting, bake quality, final polish | z-fighting, the lightmap layout, what the bake rewrote, Light Volume coverage |
 
-Before these five, the [layout-reviewer](../agents/layout-reviewer.md) is the gate for structure. On structure passes of the build it reruns `GeneratedMeshCensus`.
-
-Every gate also re-shoots the [findings ledger](findings.md) cases in its scope. The Unity tools are on [Unity checks](unity-checks.md).
+Before these five, the [layout-reviewer](../agents/layout-reviewer.md) is the gate for structure. Every gate also shoots again the [findings](findings.md) in its scope. The checks themselves are on [Unity checks](unity-checks.md).
 
 ## The model gate, step by step
 
 ```mermaid
 flowchart TD
-    a[A model is delivered<br/>one model per FBX file] --> b[Deliverer writes the sidecar<br/>stem.model.json]
-    b --> c["asset_gate.py sidecar<br/>validates it"]
-    c --> d["asset-reviewer runs model_gate.py<br/>measure.json and views"]
-    d --> e["asset_gate.py sheet<br/>one sheet of all views"]
-    e --> f{Verdict}
+    a[A model is delivered<br/>one model per file] --> b[The deliverer notes its front,<br/>real size and joints]
+    b --> c[asset-reviewer measures it<br/>and renders it from every side]
+    c --> f{Verdict}
     f -- NEEDS WORK or MINOR FIXES --> a
-    f -- SHIP IT --> g["asset_gate.py add<br/>one registry row"]
-    g --> h["world-builder runs asset_gate.py check"]
-    h -- PASS --> i[Import and place]
-    h -- BLOCKED --> a
+    f -- SHIP IT --> g[The file goes on the list<br/>of reviewed models]
+    g --> h[The builder checks the list<br/>before import]
+    h -- on the list --> i[Import and place]
+    h -- not on the list --> a
 ```
 
-A model file enters a scene only when its sha256 hash has a SHIP IT row in the registry. A sha256 is a fingerprint of the file's bytes. Change the file and the fingerprint changes.
+The reviewer never trusts the deliverer's pictures. It makes its own renders of the file:
 
-Two kinds of file get an exempt row instead of a verdict: a plain box, and a flat graphic such as an icon or label sheet. The model gate does not judge them, and `check` lets them through.
-
-## The sidecar: `<stem>.model.json`
-
-Whoever delivers a model writes this small file beside it. It declares what the checks cannot guess.
-
-```json
-{"front": "+Z", "real_size_m": [0.42, 0.40, 0.85], "size_factor": 1.0, "pivot": "base",
- "joints": [{"name": "RingEnd", "point": [0.0, 1.62, 0.0], "attaches_to": "ring on the post",
-             "max_gap_m": 0.002, "embed_m": 0.02}]}
-```
-
-| Key | Required | Meaning |
-|---|---|---|
-| `front` | yes | `+Z`, `-Z`, `+X`, `-X` or `none`: the local axis the front faces. Kit-made files use `+Z`. `none` is for things with no front, such as a ball or a rock |
-| `real_size_m` | yes | `[w, d, h]` of the real object in metres: width across the front, depth, height |
-| `joints` | yes, `[]` when it attaches to nothing | one entry per thing the model attaches to: `name`, `point`, `attaches_to`, `max_gap_m` (default 0.002), `embed_m` (default 0.02) |
-| `size_factor` | no, 1.0 | file size divided by real size: 1.0 for furniture, the world's scale factor for a file modelled smaller |
-| `pivot` | no, `base` | `base`, `mount`, `hang` or `center` |
-| `min_view_m`, `min_view_reason` | no, 0.5 | the closest a player can get, with the reason when above 0.5 |
-
-All values are in the Unity frame of the imported file: metres, Y up, +Z forward.
-
-Each joint is also an empty object in the model file, named exactly `Joint_<name>`.
-
-## `model_gate.py`: measure and render
-
-It runs inside headless Blender, through the kit's `blender` tool:
-
-```
-python .omp/scripts/tool.py blender --script .omp/skills/asset-import/scripts/model_gate.py -- \
-    --model <file.fbx|.glb|.obj> --out <dir> [--json <stem>.model.json] \
-    [--base-z 0.0] [--eye 1.3] [--focus=x,y,z ...] [--no-render]
-```
-
-| Flag | Meaning |
+| Views | Show |
 |---|---|
-| `--model` | the model file. One model per file |
-| `--out` | the output folder |
-| `--json` | the sidecar. Without it, the sidecar beside the file is read |
-| `--base-z` | height of the model's lowest point above the floor as placed: 0 on the floor, 0.75 on a table |
-| `--eye` | eye height for the views, default 1.3 |
-| `--focus` | an extra 0.5 m close-up at a point, for an inside, a handle, a label or a knot |
-| `--size`, `--diag-size` | pixel size of the views, default 768, and of the diagnostic views, default 320 |
-| `--no-render` | measure only |
-| `--selftest` | builds known-bad models and checks that the tool catches them |
+| Fit views | front, back, both sides at eye height, from above and below |
+| Scale view | the model beside a 1.4 m person |
+| Close-ups | from 0.5 m, front, back, above and below |
+| Joint views | each point where the model attaches to something, from 0.3 m |
+| Diagnostic views | 14 directions, every visible back face in magenta. A hole or a flipped face shows up here |
 
-It writes `<out>/measure.json` and `<out>/views/*.png`, and prints one `MODEL_GATE ...` line.
+## What a model declares
 
-The views:
+Whoever delivers a model writes down what the checks cannot guess:
 
-| Files | Show |
-|---|---|
-| `a_fit_*` | front, back, sides at eye height, 45° above, 45° below, top |
-| `b_scale_person_1p4m` | the model beside a 1.4 m person |
-| `c_close*_0p5m` | close-ups from 0.5 m: front, back, above, behind-above, below |
-| `d_joint_*` | each declared joint from 0.3 m, from two sides, the point marked red |
-| `e_diag_*` | 14 directions, every visible back face magenta |
+- **Front:** which side faces the player. A ball or a rock has none.
+- **Real size:** width, depth and height of the real object, in metres.
+- **Joints:** every point where it attaches to something in the world, such as a strap end on a trunk.
+- Optional: where its pivot sits, and the closest a player can get to it, with a reason when that is more than half a metre.
 
-Look renders use back-face culling, as Unity does. A hole or a flipped face shows the background.
+## The list of reviewed models
 
-`measure.json` holds, among others: `tris`, `material_slots`, `open_edges`, `non_manifold_edges`, `inward_faces`, `normal_flip` (triangles whose imported corner normals point against their own face, with `normal_flip_min_dot` and `normal_flip_at`), `coplanar_overlapping_pairs`, `size_wdh_measured_m` and `joints`.
+Each world keeps a list of every model file the reviewer judged, with its verdict, score and round. Failed models are on it too.
 
-Once per session the reviewer proves the tool first:
+- A model enters the scene only when its file has SHIP IT on the list.
+- The list knows each file by a fingerprint of its exact contents. Change the file, even by re-saving it, and it is unreviewed again.
+- Two kinds of file need no verdict: a finished object that is one plain box, and a flat icon or label sheet. The reviewer measures them first and notes why they are exempt.
+- Anything built from several boxes, or with thickness, is a model and is judged.
 
-```
-python .omp/scripts/tool.py blender --script .omp/skills/asset-import/scripts/model_gate.py -- --selftest --out <tmp>
-```
+## For the details
 
-The self-test must find the open edges, inward faces and back faces of its known-bad model, count 2 flipped-normal triangles on a cube with one reversed face and 0 on a clean cube, and print `MODEL_GATE SELFTEST PASS`. On FAIL there are no verdicts.
-
-## `asset_gate.py`: the registry
-
-```
-asset_gate.py sha <file>...
-asset_gate.py sidecar <file>...
-asset_gate.py check --project <p> <file>...
-asset_gate.py check --project <p> --list paths.txt
-asset_gate.py add --project <p> --model M --file F --verdict "SHIP IT" --score 8 --round 1
-asset_gate.py exempt --project <p> --model M --file F --class box|face-graphic --reason "<why>"
-asset_gate.py list --project <p> [--open]
-asset_gate.py sheet <views dir> --out sheet.png [--cols 4] [--title "Model r1"]
-```
-
-The script is at `skills/asset-import/scripts/asset_gate.py`.
-
-| Command | Does | Who runs it |
-|---|---|---|
-| `sha` | prints a file's sha256 | anyone |
-| `sidecar` | validates `<stem>.model.json` beside each file | the deliverer, the reviewer |
-| `check` | exits 0 only when every file has a SHIP IT row for its sha256 and a valid sidecar, or an exempt row. One `OK` or `BLOCKED` line per file, then `ASSET_GATE files=<n> blocked=<n> PASS` or `FAIL` | the builder before import and before placing; the dressing-reviewer |
-| `add` | appends one registry row. It hashes the file itself | the asset-reviewer only |
-| `exempt` | appends an exempt row for a file the model gate does not judge. `--class box` when the finished object is one plain box, `--class face-graphic` for a zero-thickness icon or label sheet. Any file type, no sidecar needed | the asset-reviewer only |
-| `list` | prints the newest row per file; `--open` shows only those with neither SHIP IT nor an exempt row | anyone |
-| `sheet` | builds one sheet image from a views folder | the reviewer |
-
-The asset-reviewer measures a mesh before it exempts it and puts the numbers in its report. Anything assembled from several boxes, or with thickness, is a model and is judged.
-
-## The registry file
-
-`<project>/Design/assets_reviewed.tsv`: tab-separated, append-only.
-
-| Column | Holds |
-|---|---|
-| `model` | the model's name |
-| `file` | the file path |
-| `sha256` | the file's hash. This is the key |
-| `verdict` | SHIP IT, MINOR FIXES or NEEDS WORK. An exempt row holds `EXEMPT <class>: <reason>` |
-| `score` | out of 10. `-` on an exempt row |
-| `round` | the review round. `-` on an exempt row |
-| `date` | when it was judged |
-
-- The newest row for a sha256 counts.
-- A file that changed has a new sha256 and therefore no row. It is unreviewed.
-- Every judged model gets a row, failed ones included.
-- The file, its textures and its sidecar are copied into the project together, byte for byte. A re-export or re-save between the gate and the import needs a new round.
-
-The full rules are in `skills/asset-import/SKILL.md`, section "Model gate". Exempt rows are in `agents/asset-reviewer.md`, section "Report and registry".
+The model gate's tools, settings and file formats are documented for the agents in the kit repository: [the asset-import skill on GitHub](https://github.com/tsuseki/Agentic-VRChat-World-Development-Kit/blob/main/skills/asset-import/SKILL.md).

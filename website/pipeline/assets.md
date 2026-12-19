@@ -131,17 +131,17 @@ Placement belongs to the placement gate, and how a material reads in the scene's
 
 ```mermaid
 flowchart LR
-  file["Model file + JSON<br/>front, real size, joints"] --> rev["asset-reviewer<br/>own renders, own numbers"]:::model
-  rev -- SHIP IT --> row["Registry row<br/>verdict + file hash"]:::model
+  file["Model file + a note<br/>front, real size, joints"] --> rev["asset-reviewer<br/>own renders, own numbers"]:::model
+  rev -- SHIP IT --> row["On the reviewed list<br/>verdict + file fingerprint"]:::model
   row --> place["Import and place<br/>world-builder"]
   rev -. "NEEDS WORK:<br/>back to whoever delivered it" .-> file
-  place -. "file re-exported:<br/>new hash, through the gate again" .-> rev
+  place -. "file re-exported:<br/>new fingerprint, through the gate again" .-> rev
   classDef model stroke:#0b8a82,stroke-width:2px
 ```
 
 The gate works on files only, so it runs while the builder keeps working in the editor.
 
-Two kinds of file get an exempt row in the registry in place of a verdict: a finished object that is one plain box, and a flat icon or label sheet with no thickness.
-The row names the class and the reason.
+Two kinds of file are marked exempt on the reviewed list in place of a verdict: a finished object that is one plain box, and a flat icon or label sheet with no thickness.
+The entry says which kind and why.
 
 Next: [Review gates](gates.md).

@@ -88,15 +88,23 @@ flowchart TB
 | **SHIP IT** | no blocker and no should-fix finding for this stage, and a score of 8 or more out of 10 |
 | **MINOR FIXES** | should-fix findings only |
 | **NEEDS WORK** | at least one blocker |
-| `RANKED` | variants are compared: every option gets a score out of 10, best first |
+| **RANKED** | variants are compared: every option gets a score out of 10, best first |
 | **DRAFT OK**, **DRAFT NEEDS WORK** | the DRAFT rounds of the material-reviewer and the final-reviewer on a QUICK bake. The normal bake waits for DRAFT OK from both |
 
 - A finding has a severity: blocker, should-fix or nit.
 - The score never overrides findings. A 9/10 with a should-fix is MINOR FIXES.
-- The dressing-reviewer gives two scores, `Style N/10 · Build N/10`.
+- The dressing-reviewer gives two scores, Style and Build, each out of 10.
 - A verdict covers only the stage, the commit and the scene roots named in the report. Anything changed afterwards is unreviewed again.
 - MINOR FIXES and NEEDS WORK are the next task list.
-- Whatever has no SHIP IT on its current state is named as unreviewed in every report. Each world's `WORLD.md` keeps a review ledger with the last change and last verdict of every area.
+- Whatever has no SHIP IT on its current state is named as unreviewed in every report. Each world keeps a review ledger with the last change and last verdict of every area.
 - A world is ready for your upload only with the final-reviewer's FINAL SHIP IT and the playtest-reviewer's UPLOAD GATE SHIP IT on the same commit, no findings case open, and the Build and Test list handed to you.
 
-The shared rules for all reviewers live in `skills/world-pipeline/references/review-protocol.md`. The agent files live in `agents/`.
+## You never call them yourself
+
+You talk to the orchestrator in plain words. It decides which agent does what and briefs it. To steer a helper, tell the orchestrator:
+
+```text
+Have the dressing reviewer look at the beach bar again. I think the stools float.
+```
+
+Each agent's full instructions are in the kit repository: [the agents folder on GitHub](https://github.com/tsuseki/Agentic-VRChat-World-Development-Kit/tree/main/agents). The rules every reviewer shares are in [the review protocol](https://github.com/tsuseki/Agentic-VRChat-World-Development-Kit/blob/main/skills/world-pipeline/references/review-protocol.md).

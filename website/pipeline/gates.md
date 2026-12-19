@@ -228,7 +228,7 @@ The editor has one player, no hands and no headset. Whatever the reviewer cannot
 | E. Late joiners and return visits | needs a second client that rejoins |
 
 Each line says what to do and what to look for. You mark it pass, fail or skip.
-An agent with several test clients can run the lines marked `e2e`.
+Lines that need several players can be run by an agent with several test clients, and are marked for that.
 
 ```mermaid
 flowchart LR

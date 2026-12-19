@@ -99,7 +99,7 @@ An island that only the far clip hides is therefore placed 2.9 times the far cli
 In such a world the far clip is the largest distance an eye can be from the geometry of its own area, plus 10 m. Inside the 256 m limit that caps it near 85 m.
 
 Mirrors ignore the far clip when seen at an angle, the personal mirror included.
-A world that hides something by distance installs the kit's `templates/mirror-far-clip/` and tests it in two clients with a tilted personal mirror, never head-on.
+A world that hides something by distance gets the kit's mirror far-clip fix, tested in two clients with a tilted personal mirror, never head-on.
 
 <div class="pic-grid cols-2" markdown>
 <figure markdown="span">
@@ -112,7 +112,7 @@ A world that hides something by distance installs the kit's `templates/mirror-fa
 </figure>
 </div>
 
-Editor captures from a mirror test world. The template is also checked in the desktop client and in VR. Android is untested.
+Editor captures from a mirror test world. The fix is also checked in the desktop client and in VR. Android is untested.
 The rule and its numbers are on the [World defaults](../rules/world-defaults.md) page.
 
 ## Not yet in a greybox

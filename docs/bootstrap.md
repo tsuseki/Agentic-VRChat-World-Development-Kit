@@ -156,3 +156,17 @@ For the project created in step 2, continue at [new-world.md](new-world.md) **st
 `WORLD.md` from the template and the project's own `AGENTS.md` (local asset library path, Unity
 instance name, owned paid packages). Hard rule 1, asset-finder and the asset rules all read that
 file, so don't start the pipeline without it.
+
+## Keeping it up to date
+
+- **Unity stays on 2022.3.22f1.** Never accept a Unity upgrade; VRChat supports only this version.
+- **VRChat SDK and other packages** update in ALCOM (*Manage Project*). Update between work
+  sessions, not in the middle of a build stage: commit a backup first, close
+  Unity, update in ALCOM, reopen, and check the console for errors. Never edit
+  package files by hand.
+- **The editor bridge** (the agent's connection to Unity: MCP for Unity or TunaSync Unity MCP) has a
+  Unity package and a server that must stay on matching versions. MCP for Unity is pinned on purpose;
+  don't update it from Unity's Package Manager. When a kit update changes the pinned version, update it in each project together with the server (`.omp/docs/hosts.md`).
+- **ALCOM itself** can update whenever it offers to; it only creates and manages projects.
+- **The kit:** `git -C .omp pull`, then redo the host wiring ([install.md](install.md) step 4) and have the
+  user restart the agent program.

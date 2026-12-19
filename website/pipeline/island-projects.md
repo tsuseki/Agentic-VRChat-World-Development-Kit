@@ -92,7 +92,7 @@ One agent owns the main editor for the whole merge.
 4. The links are connected: teleports both ways, world sound, settings toggles with their saved values, video toggles, view blockers, the respawn height.
 5. The island gets its own lightmap group and is baked alone by the [bake loop](lighting.md). The loop proves that the main area's lightmaps did not change.
 6. Reflection probes are baked, the Light Volumes are redone from the full scene, and occlusion is baked.
-7. PropGate runs on the island.
+7. The seven placement checks run on the island.
 
 After the merge the island's rows count as unreviewed for everything the merge changed.
 The model and placement verdicts carry over while the geometry is unchanged.

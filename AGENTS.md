@@ -4,7 +4,11 @@ This file is the entry point of the **Agentic VRChat World Development Kit (AWDK
 `.omp/` (skills, agents, knowledge notes, docs, templates, the `com.awdk.agenttools` Unity package).
 Paths written as `.omp/...` resolve from the workspace root; Markdown links resolve from this file.
 
-- Never used an AI agent before: [`.omp/docs/beginner.md`](docs/beginner.md). New machine:
+- **Who reads what.** This repository is for agents. Two parts are for people and stay free of
+  commands, script paths and file formats: `README.md` (what the kit is, the documentation link) and
+  `website/` (source of <https://docs.tsuseki.si/>; a person there only talks to the agent). A user
+  who is new: point them to <https://docs.tsuseki.si/start/never-used-ai/>.
+- Given the repository link to set up: [`.omp/docs/install.md`](docs/install.md). New machine:
   [`.omp/docs/bootstrap.md`](docs/bootstrap.md). New world: [`.omp/docs/new-world.md`](docs/new-world.md).
 - User says "make me a world" or the project has a `WORLD.md`: load the world-pipeline skill
   ([`.omp/skills/world-pipeline/SKILL.md`](skills/world-pipeline/SKILL.md)) and act as the orchestrator.

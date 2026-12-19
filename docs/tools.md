@@ -90,6 +90,15 @@ Any ComfyUI workflow, run through ComfyUI's HTTP API. Two model choices:
   <https://unsloth.ai/docs/models/tutorials/qwen-image-2512>, run in about 14 GB), run each once,
   then *Workflow → Export (API)* to `.omp/local/comfyui/`.
 
+Which model to offer by the user's graphics memory (check it yourself):
+
+| VRAM | Model (ComfyUI *Workflow → Browse Templates*) | Notes |
+|---|---|---|
+| under 8 GB, or no NVIDIA card | none | go without generated images |
+| 8–12 GB | FLUX.2 [klein] 4B (text-to-image and image edit) | fast; check the licence on its model page |
+| 12–16 GB | Qwen-Image-Edit-2511, GGUF Q4 build | Apache-2.0 |
+| 24 GB | Qwen-Image-2512 + Qwen-Image-Edit-2511, FP8 | best local quality, Apache-2.0 |
+
 Install ComfyUI (<https://www.comfy.org/download>, or the portable build from
 <https://github.com/comfyanonymous/ComfyUI>), set `url` and `workflow` in `tools.json`, then
 `tool.py check`. To have the tool start ComfyUI when it is down, add `start` (the launch command as

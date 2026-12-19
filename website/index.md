@@ -8,9 +8,9 @@ hide:
 # Agentic VRChat World Development Kit
 
 The kit lets an AI coding agent build a VRChat world in Unity from a conversation.
-It is a staged pipeline with review gates, subagents, skills and a Unity Editor tools package.
-The instructions are plain Markdown, so any AI coding agent can read them.
-You decide the concept and style up front and the final upload; agents build the rest.
+You describe the world, pick the look, and press upload. The agents build everything in between,
+and separate reviewer agents check every step before it counts as done.
+After the first setup you never type a command. You just talk to the agent.
 
 <figure markdown="span">
   ![The pipeline: four phases A Concept, B Blueprint, C Build, D Finish, with the six review gates along them](assets/pipeline-overview.svg){ .diagram }
@@ -37,7 +37,7 @@ You decide the concept and style up front and the final upload; agents build the
 
     ---
 
-    Install the kit, wire your agent, and ask for your first world.
+    Get an agent, give it the kit's link, and ask for your first world.
 
 -   :material-account-group-outline: **[Agents and reviewers](agents/index.md)**
 
@@ -45,7 +45,7 @@ You decide the concept and style up front and the final upload; agents build the
 
     Who builds, who judges, and what each one hands back.
 
--   :material-tools: **[Tools and scripts](tools/index.md)**
+-   :material-tools: **[Tools](tools/index.md)**
 
     ---
 
@@ -69,22 +69,22 @@ You decide the concept and style up front and the final upload; agents build the
 
 | You need | Notes |
 |---|---|
-| Unity 2022.3.22f1, installed with Unity Hub | The version VRChat supports. Never upgrade it. |
-| VRChat Creator Companion (VCC) or ALCOM, and the vrc-get command line tool | They create the world project and install the VRChat Worlds SDK. UdonSharp ships inside the SDK. |
-| An AI coding agent with MCP support | Claude Code, Codex, Gemini CLI, Cursor, oh-my-pi and others. MCP is the plug that lets an agent use outside tools. |
-| An editor bridge | The agent's connection to the open Unity Editor. MCP for Unity or TunaSync Unity MCP. |
-| git and git-lfs, Python 3.10 or newer | Git fetches a Unity package and keeps a local backup of each project. Python runs the kit's scripts. |
-| uv, or Node 20.19 or newer | The bridge's server program. MCP for Unity runs on uv, TunaSync Unity MCP on Node. |
-| A lightmapper | Bakery (paid) if you own it, else GLIM (free). Unity's Progressive GPU is the last fallback. |
-| Blender 4.2 or newer | Custom props and building shells are modelled in it. The kit runs it without a window. |
+| A Windows PC | An NVIDIA graphics card helps. Unity, Blender and the lighting bakes run on it |
+| A Claude or ChatGPT subscription | The agent runs on it. Claude is what the kit is built and tested with |
+| VS Code or Orca | The free app the agent runs in. You sign in there with your subscription |
+| A VRChat account | The upload at the end needs your own login |
 
-Worlds are built for PC first, on the Built-in Render Pipeline. An Android and iOS port is optional.
-The steps are in [Install](start/install.md).
+That is all you set up yourself. You give the agent the kit's link, and it installs and checks the rest with you:
+Unity 2022.3.22f1 (the version VRChat supports), the VRChat Worlds SDK, Blender, the agent's connection to Unity, and a lighting baker.
+It asks you only for sign-ins, purchases and where your own assets are.
+
+Worlds are built for PC first. An Android and iOS port is optional.
+The steps are in [I've never used AI before](start/never-used-ai.md).
 
 ## Licence and source
 
 The kit is free for personal and other noncommercial use. The kit itself may not be sold.
-Worlds and assets you make with it are yours, including for sale. The full terms are in `LICENSE.md`.
+Worlds and assets you make with it are yours, including for sale. The full terms are in the [licence](https://github.com/tsuseki/Agentic-VRChat-World-Development-Kit/blob/main/LICENSE.md).
 
 The kit is a public repository on GitHub: [Agentic VRChat World Development Kit](https://github.com/tsuseki/Agentic-VRChat-World-Development-Kit).
-`CHANGELOG.md` lists what changed in each release.
+The [changelog](https://github.com/tsuseki/Agentic-VRChat-World-Development-Kit/blob/main/CHANGELOG.md) lists what changed in each release.

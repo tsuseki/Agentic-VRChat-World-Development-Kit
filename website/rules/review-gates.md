@@ -89,14 +89,14 @@ afterwards is unreviewed again.
 
 ## The review ledger
 
-Each world's `WORLD.md` holds a review ledger: one row per area or pass, updated on every build
-pass and every verdict.
+Each world keeps a review ledger in its notes: one row per area or pass, updated on every build
+pass and every verdict. Ask the agent to show it at any time.
 
 | Area | Last change | Models | Placement | Runtime | Surface (M1 / M2) | Final | Findings cases | State |
 |---|---|---|---|---|---|---|---|---|
 | Lounge | dressing pass 2 | 14 of 14 SHIP IT | NEEDS WORK 7/5 | unreviewed | unreviewed / unreviewed | unreviewed | F-003 fixed-unverified | open findings |
 
-This example row comes from the kit's `WORLD.md` template. A cell is `unreviewed` whenever the
+This example row comes from the kit's template for a world's notes. A cell is `unreviewed` whenever the
 row's last change is newer than that review.
 
 A row has one of three states:

@@ -17,14 +17,9 @@ A **decision** is anything you settle: a size, a style, a behaviour, a way of wo
 records it on the spot, before acting. A decision that lives only in the chat is lost when the
 agent shortens its memory of the conversation.
 
-Each world project keeps one **decision database**:
-
-| File in the project | Holds |
-|---|---|
-| `STEER.jsonl` | every decision, pick and rejection, in your exact words. Never edited by hand |
-| `Design/picks/` | every image you liked, copied there. Rejected art goes to `Design/picks/rejected/` |
-| `DECISIONS.md` | the digest: picked art, rejected art, the design lock and the decisions in force. Open this one to read |
-| `STEER.md` | the full history, generated like the digest |
+Each world project keeps one **decision database**. It holds every decision, pick and rejection in
+your exact words, a copy of every image you liked, and the images you rejected. To read it, ask
+"what have I decided so far?" or "show me my picks".
 
 What you can rely on:
 
@@ -37,7 +32,7 @@ What you can rely on:
   carries the ones its task depends on.
 
 World defaults such as lighting, eye height or performance budgets can be changed per world by
-saying so. The 14 hard rules in `.omp/RULES.md` apply to every world. See
+saying so. The 14 hard rules apply to every world. See
 [Rules](../rules/index.md).
 
 ## Picks
@@ -67,8 +62,8 @@ with a screenshot if you have one.
 A finding from Crescent Lagoon as the owner reported it. A plant pot stands over the pool edge.
 ///
 
-Each finding becomes a permanent case in the world's **findings ledger**, the file
-`Design/worlds/<World>/FINDINGS.jsonl`. It holds your words, your screenshot and the camera view.
+Each finding becomes a permanent case in the world's **findings ledger**. It holds your words,
+your screenshot and the camera view.
 
 ```mermaid
 stateDiagram-v2
@@ -131,11 +126,11 @@ any point.
 | Fewer stops | "from now on just go" |
 | More stops | "stop and ask me before" the stage you care about |
 | To change a locked style item | that you reopen it. Locked items change only this way |
-| To continue another day | that it should continue the world. It picks up from the project's `WORLD.md` |
+| To continue another day | that it should continue the world. It picks up from the world's notes |
 
-The agent commits a backup after each stage, so a pause loses little. Backups stay on your
+The agent makes a backup after each stage, so a pause loses little. Backups stay on your
 machine unless you choose otherwise. Images, video and raw captures are left out of the backup,
-except `Design/picks/`, `Design/lock/` and the project's `Pictures/` folder.
+except your picks, the locked design and pictures made for you.
 
 Review pictures are throwaway. On every commit only the latest round of each review keeps its
 images. Reports, pictures a finding points to and pictures made for you stay.
@@ -144,14 +139,12 @@ If a paid tool is set to ask first, the agent stops and asks you to approve that
 
 ## Looking for yourself
 
-These commands work from the workspace folder. The agent runs them for you otherwise.
+Ask the agent:
 
-```
-python .omp/scripts/steer.py --project <project> current
-python .omp/scripts/steer.py --project <project> find --like "<words>"
-python .omp/scripts/findings.py --project <project> --world <World> list --open
-```
+| You want to see | Say |
+|---|---|
+| The decisions in force | "What have I decided so far?" |
+| One decision | "What did I decide about the pool?" |
+| What is still open | "Which findings are not verified yet?" |
 
-The first shows the decisions in force, the second searches them, the third lists every case that
-is not yet verified.
-Reference: [Decisions](../tools/decisions.md) and [Findings](../tools/findings.md).
+More: [Decisions](../tools/decisions.md) and [Findings](../tools/findings.md).

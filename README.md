@@ -1,19 +1,38 @@
 # Agentic VRChat World Development Kit (AWDK)
 
-A kit that lets a coding agent build a polished **VRChat world** in Unity from a conversation:
-a staged pipeline with visual review gates, specialised subagents, skills, a Unity Editor tools
-package and several hundred single-lesson notes learned on real worlds. Everything is plain Markdown
-with YAML front matter, so any agent host can use it: Claude Code, Codex, Gemini CLI, Cursor,
-oh-my-pi and others.
+Instructions, skills and tools that let an AI coding agent (Claude Code, Codex and others) build a
+complete, polished VRChat world in Unity from a conversation with you.
 
-Stack: Unity 2022.3.22f1, VRChat Worlds SDK (VCC / ALCOM / vrc-get), UdonSharp, Built-in Render
-Pipeline, PC first (optional Android/iOS port). Optional: Bakery, Blender. The agent drives the open
-Editor through an editor bridge: [MCP for Unity](https://github.com/CoplayDev/unity-mcp) or
+## Documentation: <https://docs.tsuseki.si/>
+
+**Start here:** [I've never used AI before](https://docs.tsuseki.si/start/never-used-ai/) ·
+[Install](https://docs.tsuseki.si/start/install/) ·
+[How the pipeline works](https://docs.tsuseki.si/pipeline/) ·
+[Worlds built with it](https://docs.tsuseki.si/showcase/)
+
+## How to use it
+
+You don't download or run anything from this page. Open your AI agent in an empty folder and say:
+
+> Set up https://github.com/tsuseki/Agentic-VRChat-World-Development-Kit in this folder and get
+> this PC ready to build VRChat worlds.
+
+The agent installs the kit, Unity, Blender and the rest, and asks you only for sign-ins and
+choices. Then say "Make me a VRChat world".
+
+**Agents:** you were given this link to set the kit up. Follow [docs/install.md](docs/install.md).
+
+## What it is
+
+A staged pipeline with visual review gates, specialised subagents, skills, a Unity Editor tools
+package and several hundred single-lesson notes learned on real worlds. Everything in this
+repository is written for the agent, as plain Markdown, so any agent program can use it: Claude
+Code, Codex, Gemini CLI, Cursor, oh-my-pi and others.
+
+It targets Unity 2022.3.22f1 with the VRChat Worlds SDK and UdonSharp, PC first, with an optional
+Android/iOS port. The agent works in the open Unity editor through
+[MCP for Unity](https://github.com/CoplayDev/unity-mcp) or
 [TunaSync Unity MCP](https://github.com/TunaSync-Studio/UnityMCP-VCC).
-
-**Documentation:** <https://docs.tsuseki.si/> (illustrated pipeline guide, getting started, agents,
-tools, rules, worlds built with the kit). Its source is `website/`, built with MkDocs Material
-(`pip install -r website/requirements.txt`, then `python -m mkdocs build --strict`).
 
 ## Pipeline
 
@@ -34,59 +53,20 @@ budgets. Details: [skills/world-pipeline/SKILL.md](skills/world-pipeline/SKILL.m
 
 A world is ready for your upload when the final and runtime gates both pass on the same commit.
 
-## Quick start
+## What is inside
 
-**Shortest way:** start your agent in the folder that holds your Unity projects and tell it:
-"Set up https://github.com/tsuseki/Agentic-VRChat-World-Development-Kit in this folder as `.omp`
-and follow its docs/bootstrap.md." It does the steps below itself. Never used an agent? Read
-[I've never used AI before](https://docs.tsuseki.si/start/never-used-ai/).
+This page and the [documentation site](https://docs.tsuseki.si/) are for people. Everything else
+here is for the agent to read.
 
-1. Clone this repo as `.omp/` inside the folder that holds your Unity projects:
-   `git clone https://github.com/tsuseki/Agentic-VRChat-World-Development-Kit.git <workspace>/.omp`
-2. Copy `local.example/` to `local/` and fill in `local/config.md` (your paths and GPU). `local/` is
-   ignored by git; your personal setup never ends up in the repo.
-3. Wire your agent host ([docs/hosts.md](docs/hosts.md)):
-   - oh-my-pi: nothing to do, it reads `.omp/` directly.
-   - Claude Code: `python .omp/scripts/install.py --host claude`
-   - Codex, Gemini CLI and other `AGENTS.md` / `.agents/skills` hosts: `python .omp/scripts/install.py --host agents`
-4. Set up Unity, the VRChat SDK, the editor bridge, the tools package, the lightmapper and your
-   generation tools (paid services first, free local fallbacks; [docs/tools.md](docs/tools.md)):
-   point your agent at [docs/bootstrap.md](docs/bootstrap.md).
-5. Tell your agent: **"Make me a world."**
-
-## Layout
-
-```
-AGENTS.md          entry point: world standards, the review gates, routing table
-RULES.md           the hard rules, short
-skills/            world-pipeline plus Unity / VRChat / Udon / lighting / optimisation / asset skills
-agents/            subagent prompts: world-architect, world-builder, asset-finder, blender-modeler,
-                   blender-optimizer, perf-optimizer and the six reviewers (layout, asset, dressing,
-                   playtest, material, final)
-knowledge/         single-lesson notes (symptom -> cause -> fix -> verify) + INDEX.md
-docs/              bootstrap, hosts, new world, Unity tools, troubleshooting
-website/           source of the documentation site (MkDocs Material)
-templates/         WORLD.template.md (the per-world brief), BUILD_AND_TEST.template.md (your
-                   pre-upload checklist), udon/ (jumping, teleport doors), underwater/ (local
-                   underwater effect + installer)
-unity-package/     com.awdk.agenttools: z-fight scan, captures, perf sampling, world audit,
-                   PropGate (measured prop checks)
-scripts/           host installer, editor-bridge helpers, decision database, findings ledger,
-                   perf grading, kit checks
-local.example/     template for your personal layer (local/, never committed)
-```
-
-## Updating and contributing
-
-Pull to update. If you change the kit, enable the leak check once
-(`git -C .omp config core.hooksPath .githooks`): commits that add a term from your
-`local/banned-terms.txt` are refused. `python .omp/scripts/check_kit.py` checks links, front matter
-and host-neutral syntax.
-
-**Versions.** The kit uses semantic versioning: the current version is in `VERSION`, every release
-is a git tag `vX.Y.Z`, and [CHANGELOG.md](CHANGELOG.md) lists what changed. Before 1.0, a minor bump
-(0.x.0) may change pipeline rules or agent briefs, and a patch bump (0.x.y) only fixes things. The
-Unity package `com.awdk.agenttools` keeps its own version in its `package.json`.
+| Part | What it holds |
+|---|---|
+| **The pipeline** | The step-by-step procedure from your description to an upload-ready world: concept, floor plan, greybox, build-out, lighting, performance, final checks |
+| **12 agents** | Specialists the main agent hands work to: an architect, a builder, an asset finder, a Blender modeller and optimizer, a performance optimizer, and six reviewers that must approve the work before it counts as done |
+| **22 skills** | How to do each kind of work well: room and furniture layout, sourcing and importing models, image-to-3D props, trees, plushies, materials and shaders, light baking, performance, VRChat scripting and world setup, Quest and mobile versions, multiplayer testing, world thumbnails |
+| **Knowledge** | More than 450 short notes from real worlds, each one a problem, its cause and its fix, so the agent doesn't repeat old mistakes |
+| **Rules** | The standards every world follows: scale, collision, seats, sound, lighting, and what "done" means |
+| **Unity tools** | Checks the agents run inside Unity: floating or sunken props, flickering surfaces, frame rate, a whole-world audit |
+| **Templates** | Ready parts for every world: the world brief, your pre-upload test list, jumping, teleport doors, an underwater effect, a mirror fix |
 
 ## Licence
 

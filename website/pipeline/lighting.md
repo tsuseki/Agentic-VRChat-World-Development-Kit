@@ -25,7 +25,7 @@ Every bake follows one loop.
 
 A bake computes the lighting once and stores it in textures called lightmaps.
 Light Volumes light everything that is not lightmapped: pickups, moving parts and small props.
-The fingerprint is made by [`bake_fingerprint.py`](../tools/unity-checks.md). It lists the files a bake rewrote.
+The fingerprint lists the files a bake rewrote. See [Unity checks](../tools/unity-checks.md).
 
 ## Bake rules
 
@@ -33,7 +33,7 @@ The fingerprint is made by [`bake_fingerprint.py`](../tools/unity-checks.md). It
 |---|---|
 | Every test bake is a QUICK bake of at most 10 minutes | a test must not cost an hour. Re-baking is fine. |
 | Reflection probes are baked right after every lighting bake | a new bake makes the old reflections wrong |
-| One bake on the machine at a time. A gate script refuses a new bake while another one runs, while VRChat runs, or while the graphics card is at 60% load or half its memory is in use | several agents share one graphics card |
+| One bake on the machine at a time. A new bake is refused while another one runs, while VRChat runs, or while the graphics card is at 60% load or half its memory is in use | several agents share one graphics card |
 | A quick bake is checked before the slow one | a slow bake must not be the place where a white prop or a dark picture is first seen |
 | Light Volumes follow the geometry. When a room, wall or island moves, its volumes are fitted again and re-baked in the same pass | a volume left where the room used to be lights props white or near black |
 

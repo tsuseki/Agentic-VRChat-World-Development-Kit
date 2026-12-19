@@ -1,7 +1,9 @@
 # Unity agent tools (`com.awdk.agenttools`)
 
 An Editor-only UPM package in [.omp/unity-package/com.awdk.agenttools/](../unity-package/com.awdk.agenttools/).
-Install: [bootstrap.md §3](bootstrap.md#3-wire-it). No hard dependency on the VRChat SDK (VRC types
+Install: [bootstrap.md §3](bootstrap.md#3-wire-it). Package 0.4.0 ships ZFightScan, ZFightRender,
+WorldCapture, PerfSample, WorldAudit, LightmapUV2Audit, PropGate with its seven checks, and
+WorldUploader; LightVolumeAudit, PillowRestCheck and PillowSnap are specified below but not shipped yet. No hard dependency on the VRChat SDK (VRC types
 are resolved by name via reflection; WorldUploader has its own asmdef that only compiles with the
 worlds SDK), so it compiles in any 2022.3 project.
 
@@ -165,6 +167,21 @@ Two prop colliders are allowed, both recognised by name:
   informational `[SOLID_FURNITURE_COLLIDERS]` line. A disabled or inactive one, a trigger, or a
   non-Box collider with that name is a `PROP_COLLIDERS` finding. The audit can't tell big furniture
   from small; the dressing-reviewer checks that.
+
+## LightmapUV2Audit: lightmap layout per renderer
+
+```
+LightmapUV2Audit.Run(string rootPath, string outTsv)     // synchronous: one room or a few hundred renderers
+LightmapUV2Audit.Start(string rootPath, string outTsv)   // time-sliced job for a whole scene
+LightmapUV2Audit.Status()                                 // "RUNNING <done>/<total>", then "DONE" with the flag counts
+```
+
+Read-only. `rootPath` empty = whole scene. One TSV row per MeshRenderer: texels, chart sizes, share
+of its atlas and a `flags` column (`UV2_INVALID`, `FRAG_TRIS`, `FRAG_CHARTS`, `SUBMESH_STARVED`,
+`HOG`, `TRANSPARENT_L`, `TOO_SMALL`, `SHORT_SIDE`, `DUP_TRIS`, `GUTTER`, `NEG_SO`, `NONFINITE_SO`,
+`UNGROUPED`, `SELECTOR_ON_P`, `LOD_GROUP`, `GI_SCREEN`). Columns, thresholds and the fix per flag:
+`.omp/skills/lightmap-allocation/references/audit.md`. It runs before a bake, and the
+final-reviewer runs it again after one.
 
 ## PropGate: measured prop checks
 
