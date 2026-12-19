@@ -1,9 +1,9 @@
 ---
 title: A flat orange "self-lit" wash on a baked room is the sum of legacy-falloff Bakery point lights, found by light-group controls
-topic: bakery-lighting
+topic: lighting-baking
 tags: [bakery, point light, realisticFalloff, cutoff, wash, flat orange, lightmap, attribution, control bake]
 summary: Surfaces that read uniformly bright orange with no falloff or shadow in a lightmapped interior are lit by Bakery point lights with realisticFalloff off and a 9-13 m cutoff; prove it with one QUICK control bake per light group and the numbers of Tools/lightpools/wash_check.py, not by blaming reflection probes, UV2, emission or Light Volumes.
-sources: [BoothAssets/Design/worlds/Tropical/WORLD.md (F-125 / S-0682), BoothAssets/Tools/lightpools/wash_check.py]
+sources: in-house
 ---
 **When:** a user reports a flat bright wash (one hue, no falloff, no shadows, "as if self-lit") on walls, cabinets and floor of a baked interior. Seen on the Crescent Lagoon beach bar, 2026-12-09 (F-125); the same words were used for three earlier, different causes, so do not assume which one it is.
 **Cause found:** the five bar pendants were `BakeryPointLight`s with `realisticFalloff = false`, intensity 0.6, cutoff 13 m. Legacy falloff is nearly constant until the cutoff window closes, so every lightmapped surface within 13 m got almost the same light, brightest not under the lamp but a few metres away; slat gaps and `shadowSpread 0.05` do not make a shadow. Measured on the bar's triangles (added light = lit - control, by 3D distance): legacy 0.102 / 0.060 / 0.066 at 0-2.2 / 2.2-2.8 / 2.8-3.5 m; inverse-square 1.6 at 5 m 0.083 / 0.037 / 0.031.

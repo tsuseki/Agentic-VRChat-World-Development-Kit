@@ -2,6 +2,47 @@
 
 Semantic versioning, one git tag `vX.Y.Z` per release; the current version is in `VERSION`.
 
+## 0.12.0 — 2026-12-19
+
+### Docs and repository
+
+- **The documentation site and the README are for people; the repository is for agents.** The
+  site carries no commands, script paths or file formats: a person installs VS Code or Orca, signs
+  in with a Claude or ChatGPT subscription, gives the agent the repository link and talks to it.
+  The Install page lists what the agent installs and the optional services (image generation,
+  image to 3D, light baking, asset packs) with where to get them.
+- `docs/install.md` (new): the steps for an agent that was given the repository link, with the
+  wiring per agent host. `docs/contributing.md` (new): versions, leak check, site build.
+  `docs/beginner.md` is gone; its contents are in `docs/tools.md` and `docs/bootstrap.md`.
+- README: what the kit is, the documentation link at the top, a plain list of what is inside.
+
+### Rules
+
+- **Rule 11: the normal (final) bake is capped at 30 minutes of wall time.** The Bakery skill's
+  normal preset is the cheapest clean one under that cap, with a time estimate.
+- **Rule 13: one video player per area, heard only there.**
+- Worlds with teleport-island rooms always install the mirror far clip fix; the fix now uses a
+  full-byte stencil sentinel and a scrub stage, so avatar stencils are never opened to the sky.
+- world-builder: every light is a visible emitter, never a light in the air.
+- lightmap-allocation: furniture of any size and static props over 0.5 m are always lightmapped;
+  props in dark spots must not read brighter than their surroundings.
+- Sky textures stay at full resolution; soft goods rest rule with staged pillow checks.
+
+### Tools and skills
+
+- asset-import: texture spec check at import for every source; the asset gate checks leaf card
+  normals.
+- lowpoly-tree-generation: ground-plant options (rosettes, stem tips, young ranks, bare limbs).
+- unity-editor-bridge: unsticking hung editors, no Frame Debugger window in play mode, the
+  ClientSim menu hidden before play-mode captures.
+- `gpu_bake_gate.py`: `--mem-limit` for per-project graphics memory limits.
+- blender-modeler and world-builder agent model settings updated.
+
+### Knowledge
+
+- New notes on Bakery point-light wash, light-mesh self shadow, bake launcher assembly locks,
+  reflection probe leaks, and video speakers that ignore mute in the client.
+
 ## 0.11.0 — 2026-12-06
 
 ### Rules

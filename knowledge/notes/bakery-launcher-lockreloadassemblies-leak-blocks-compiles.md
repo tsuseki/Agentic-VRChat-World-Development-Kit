@@ -1,9 +1,9 @@
 ---
 title: Bake launchers that call LockReloadAssemblies and never unlock stop Unity from compiling
-topic: bakery-scripted-bakes
+topic: lighting-baking
 tags: [bakery, editor bridge, LockReloadAssemblies, DisallowAutoRefresh, compile, isCompiling, scripted bake]
 summary: A scripted Bakery launcher that locks assembly reload and auto-refresh once per bake and never releases them piles up locks; after a few bakes Unity stops recompiling (isCompiling stays true, Refresh and RequestScriptCompilation do nothing). Unlock once per lock.
-sources: [Tropical final bake 2026-12-10, BoothAssets/Tools/world/tropical_main_bake.py]
+sources: in-house
 ---
 **When:** a scripted bake session (many launches from `eval`) where a new or edited editor script never compiles, `isCompiling` stays true, `AssetDatabase.Refresh()` and `CompilationPipeline.RequestScriptCompilation()` return but nothing happens.
 
