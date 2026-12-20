@@ -240,7 +240,10 @@ Never quote editor FPS as a verdict; it is capped near 90 on the workstation.
    numbers vs budget and bands.
 6. Player feel: the band verdict, the feedback rows it rests on, and rows you filled or refits you made.
 
-Lead with the part-off table and in-game FPS (ms and draw calls only as supporting columns). Any fix that changed pixels beyond speckle goes back to
+Lead with the part-off table and in-game FPS (ms and draw calls only as supporting columns). Put all
+sampling dumps, before/after captures, diff masks and TSVs in `<project>/_tmp/perf/` (never in
+`SourceAssets/`, `Design/` or `Tools/`), and delete `<project>/_tmp/perf/` once the pass and any
+`final-reviewer` regression check finish. Any fix that changed pixels beyond speckle goes back to
 `final-reviewer` (D.2 visual regression check).
 
 **Findings cases.** After your fixes, re-shoot every findings-ledger case whose targets you

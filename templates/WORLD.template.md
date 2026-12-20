@@ -164,12 +164,12 @@ state and no findings case of the row is open. Open rows are the next work and a
 report.
 | Root / area | Last change (commit, date, what) | Models (asset-reviewer) | Placement (dressing-reviewer) | Runtime (playtest-reviewer) | Surface (material-reviewer M1 / M2) | Final (final-reviewer) | Findings cases | State |
 |---|---|---|---|---|---|---|---|---|
-| Lounge | a1b2c3d YYYY-MM-DD dressing pass 2 | 14 of 14 SHIP IT (`Design/assets_reviewed.tsv`) | NEEDS WORK 7/5 @9f8e7d6, `Design/reviews/.../REPORT.md` | unreviewed | unreviewed / unreviewed | unreviewed | F-003 fixed-unverified | open findings |
+| Lounge | a1b2c3d YYYY-MM-DD dressing pass 2 | 14 of 14 SHIP IT (`Design/assets_reviewed.tsv`) | NEEDS WORK 7/5 @9f8e7d6 (2 blockers: floating lamp, door zone) | unreviewed | unreviewed / unreviewed | unreviewed | F-003 fixed-unverified | open findings |
 
 ## Findings and Build and Test
 - Findings ledger: `Design/worlds/<World>/FINDINGS.jsonl` (`python .omp/scripts/findings.py --project <project> --world <World> list`). Every user finding is a case; every review round re-shoots its cases.
 - Build and Test list for the user: `Design/worlds/<World>/BUILD_AND_TEST.md` (written by playtest-reviewer). A row the user marks `fail` becomes a findings case and blocks the upload until it passes again.
-- Reports: models `Design/reviews/assets/`, runtime `Design/reviews/<World>/PLAYTEST_r<N>.md`, surface `Design/reviews/<World>/MATERIAL_<area>_r<N>.md`.
+- Disposable review/validation scratch lives only in `_tmp/` and is deleted on SHIP IT; durable verdicts stay in this ledger and `Design/assets_reviewed.tsv`.
 
 ## Interactions & playability (C.2)
 | Item | Where | Status | Notes |

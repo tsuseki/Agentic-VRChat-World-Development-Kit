@@ -68,8 +68,12 @@ crashlytics-build.properties
 /[Aa]ssets/[Ss]treamingAssets/aa.meta
 /[Aa]ssets/[Ss]treamingAssets/aa/*
 
-# Agent working files: review screenshots, perf dumps, scratch output.
-# Adjust to wherever your agent writes them; keep them outside Assets/.
+# Agent disposable scratch: ALL temporary validation pics, captures, logs, TSVs,
+# and working review drafts go ONLY in _tmp/ and are deleted when the pass finishes.
+/_tmp/
+/[Cc]aptures/
+/[Ee]2[Ee]/
+/[Bb]lender[Ll]ogs/
 /[Ss]hots/
 /[Ss]creenshots/
 /[Tt]ools/shots/

@@ -175,3 +175,21 @@ In force for the whole session. Details, numbers and procedures: `.omp/AGENTS.md
       particle system nobody can start.
 
     Details: `.omp/AGENTS.md` "Working taps and showers".
+
+15. **No project litter: all temporary agent outputs go in `<project>/_tmp/` and are deleted when
+    done.**
+    - Validation/review/proof pics, contact sheets, raw captures, PropGate/audit TSVs, logs, temp
+      JSONs and working review `.md` reports go **only** inside `<project>/_tmp/<task>/`
+      (gitignored). Never create ad-hoc dated folders under `Design/`, `SourceAssets/`, `Source/`,
+      `Captures/`, `E2E/` or `Tools/`.
+    - Re-reviews overwrite the same `_tmp/<task>/` folder instead of spawning `_r1`/`_r2`/`_r3`
+      copies. Delete `_tmp/<task>/` as soon as the check finishes or the gate returns SHIP IT.
+    - Keep only what matters for the future or for the user: `WORLD.md` (with its review ledger),
+      `AGENTS.md`, `DESIGN.md`, `STEER.*`/`DECISIONS.*`, `Design/picks/`, `Design/lock/`,
+      `Design/assets_reviewed.tsv`, `Design/worlds/<World>/FINDINGS.jsonl` + its referenced
+      screenshots, `BUILD_AND_TEST.md`, real source assets, and user-facing outputs (`00_Deliverables/`,
+      `Pictures/`, store/promo/beauty shots). Never delete pictures made for the user.
+    - The pre-commit hook (`.omp/scripts/prune_reviews.py`) auto-sweeps `_tmp/` untouched for
+      > 24 h, cleans legacy review litter and removes empty folders.
+
+    Details: `.omp/AGENTS.md` "Knowledge, recurring checks and backups".

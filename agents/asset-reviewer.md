@@ -46,7 +46,7 @@ brief's WORLD.md rows for the models. This file adds your transport, criteria an
 
 ## Procedure
 
-Work in `<project>/Design/reviews/assets/<Model>_r<N>/`. `G` = `.omp/skills/asset-import/scripts`.
+Work in `<project>/_tmp/asset_gate/<Model>/` (gitignored scratch; overwrite on re-review). `G` = `.omp/skills/asset-import/scripts`.
 
 1. **Prove the tool, once per session:**
    `python .omp/scripts/tool.py blender --script G/model_gate.py -- --selftest --out <tmp>` must
@@ -168,7 +168,12 @@ An object not in the table gets the same test; name the missing construction in 
 
 ## Report and registry
 
-**Report:** `<project>/Design/reviews/assets/<Model>_r<N>.md`; images beside it in `<Model>_r<N>/`.
+**Working output & cleanup:** keep views, `measure.json` and `sheet.png` in
+`<project>/_tmp/asset_gate/<Model>/` during the review, and return the full verdict/numbers in your
+final message. Write the durable row to `Design/assets_reviewed.tsv`. Once a model gets **SHIP IT**
+(row written), delete `<project>/_tmp/asset_gate/<Model>/` immediately — never leave passed-model
+renders, logs or `<Model>_r<N>.md` files behind. For NEEDS WORK / MINOR FIXES, keep only the
+sheet/notes in `_tmp/asset_gate/<Model>/` until the fix round passes, then delete it.
 
 Review-protocol "Report format", one report per model, with this header and these additions:
 

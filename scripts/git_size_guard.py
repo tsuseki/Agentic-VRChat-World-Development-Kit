@@ -1,6 +1,6 @@
 """Pre-commit hook for local world repos. Install per repo:
   printf '#!/bin/sh\nexec python ../.omp/scripts/git_size_guard.py\n' > <project>/.git/hooks/pre-commit
-First runs prune_reviews.py (deletes superseded review rounds' images; never blocks).
+First runs prune_reviews.py (sweeps stale _tmp/ and legacy review litter + empty dirs; never blocks).
 Blocks staged files > 100 MB outside Assets/; warns when a commit adds > 1 GB (lists the biggest).
 """
 import os, subprocess, sys

@@ -382,7 +382,11 @@ the probes, re-measure, rerun the DRAFT and final reviews).
    list of `bakery-light-baking` "Bake loop": pose list, pair sheets per area, the outside-scope
    sheet, the play-mode sheet, the look table, the `bake_fingerprint.py compare` output and the
    Light Volume audit numbers.
-7. **Clean up:** delete the one-shot scripts of this pass (Done rule 4), save the scene, commit.
+7. **Clean up:** write all one-off validation pics, PropGate/audit TSVs, bake fingerprints, logs
+   and temp JSONs only inside `<project>/_tmp/<task>/` (never in `Design/`, `SourceAssets/`,
+   `Source/`, `Captures/` or `Tools/`). Delete the one-shot scripts of this pass (Done rule 4),
+   delete `<project>/_tmp/<task>/` once its evidence is consumed (or let the orchestrator delete it
+   after SHIP IT), save the scene, commit.
 
 ## Report
 

@@ -41,8 +41,8 @@ work. A small fix to an existing island is done in the main scene.
   in the brief and search with `steer.py --project <main project>`.
 - **The brief, the lock, the review ledger and the findings ledger**: the world's `WORLD.md` and
   `FINDINGS.jsonl`. Each island has its own ledger rows.
-- **Reviewer reports** are written under the main project's `Design/reviews/`; captures stay in the
-  island project and are deleted when the next round lands.
+- **Reviewer scratch** (captures, logs, working notes) stays in the island project's `_tmp/` and
+  is deleted on SHIP IT; durable verdicts go into the main project's `WORLD.md` review ledger.
 
 ## 3. Build (in the island project)
 

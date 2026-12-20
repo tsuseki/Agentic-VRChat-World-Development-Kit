@@ -24,6 +24,10 @@ and its measured checks): `.omp/docs/unity-tools.md`.
 - A mask or pixel set you have not looked at is a hypothesis: render it as an overlay first.
 - Questions about appearance (facing, stretch, colour, "reads as lit") are answered by a render;
   geometry answers only geometric questions such as overlap or flush-to-wall.
+- **Scratch hygiene (hard rule 15):** write all validation shots, before/after proofs, diff masks,
+  PropGate/audit TSVs and logs only in `<project>/_tmp/<task>/` (gitignored), never in `Design/`,
+  `SourceAssets/`, `Source/`, `Captures/` or `Tools/`. Delete `_tmp/<task>/` once the check or
+  review finishes; never delete pictures made for the user.
 - **Done rules** (a looked-at close-up of that exact thing; never scale, hide, bury, disable or
   re-shade to satisfy a check; re-check what a fixed part connects to; delete one-shot generator
   scripts): `.omp/agents/world-builder.md` "Done rules". They bind every agent that builds.

@@ -132,8 +132,10 @@ The agent makes a backup after each stage, so a pause loses little. Backups stay
 machine unless you choose otherwise. Images, video and raw captures are left out of the backup,
 except your picks, the locked design and pictures made for you.
 
-Review pictures are throwaway. On every commit only the latest round of each review keeps its
-images. Reports, pictures a finding points to and pictures made for you stay.
+Review pictures, validation logs and working review notes are throwaway: agents keep them in a
+disposable `_tmp/` folder and delete them once a check passes (and commits sweep anything older
+than a day). Your picks, locked design, findings screenshots, permanent ledgers and pictures made
+for you always stay.
 
 If a paid tool is set to ask first, the agent stops and asks you to approve that one generation.
 

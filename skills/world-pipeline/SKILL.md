@@ -37,7 +37,8 @@ resolve from the file that contains them.
 | `<project>/Design/_prompts/genNN-<route>/` | Agent-only: the prompt files, pitches and notes for the matching generation. Never shown to the user; pitches are summarised in chat |
 | `<project>/Design/layout/` | A.3 shell layouts as data (`vN.json`: building and tree volumes, levels, bridges and paths, ground/water, spawn, extent); the picked one is also the scene root `SHELL_PICK` |
 | `<project>/Design/plans/` | B.1 zoning plans inside the locked shells (`vN.png` + `vN.json`: rooms, doors, circulation, rough `furnitureZones`), refined from the 3D greybox in B.2; C.1 records the placed big furniture in the `furniture` list, exported from the scene |
-| `<project>/Design/assets_reviewed.tsv` (+ `Design/reviews/assets/<Model>_r<N>.md`) | The model gate's registry: one row per reviewed model file (model, file, sha256, verdict, score, round, date), written by asset-reviewer ("Model gate") |
+| `<project>/Design/assets_reviewed.tsv` | The model gate's registry: one row per reviewed model file (model, file, sha256, verdict, score, round, date), written by asset-reviewer ("Model gate") |
+| `<project>/_tmp/` | Gitignored disposable scratch for all agent validation pics, captures, logs, TSVs and working review notes; deleted on pass completion / SHIP IT and auto-swept > 24 h on commit |
 | `<project>/Design/worlds/<World>/FINDINGS.jsonl` | The findings ledger: one permanent case per thing the user pointed out, written only through `python .omp/scripts/findings.py` ("Findings ledger") |
 | `<project>/Design/worlds/<World>/BUILD_AND_TEST.md` | The user's Build and Test list, written by playtest-reviewer: everything ClientSim cannot show, each line with what to do and what to look for ("Runtime gate") |
 | [references/intake.md](references/intake.md) | Information gathering: the checklist of required facts, extraction from what the user supplied, gap questions, concept rounds, defaults, involvement, lock-gap questions |
@@ -383,8 +384,8 @@ blender-modeler, blender-optimizer, asset-finder, image-to-3D or a pack prefab.
 - **Pass:** the WORLD.md path, each model's file and its JSON (`front`, `real_size_m`, `joints`),
   the picked concept image when one exists, the closest distance players see it from, and the
   previous report on a re-review. It makes its own renders; the deliverer's sheet is not evidence.
-- **Result:** a report `Design/reviews/assets/<Model>_r<N>.md` and a row in
-  `Design/assets_reviewed.tsv`.
+- **Result:** the verdict/numbers returned in the message and a durable row in
+  `Design/assets_reviewed.tsv`; scratch renders in `_tmp/asset_gate/<Model>/` are deleted on SHIP IT.
 - **Gate:** world-builder imports or places a file only while its current sha256 has a SHIP IT
   row. A re-export changes the hash and goes through the gate again. NEEDS WORK / MINOR FIXES go
   back to whoever delivered the model.
@@ -405,8 +406,9 @@ not evidence.
   WORLD.md C.2 table (every teleport, lift, ladder, toggle, pickup, water body, video and sound
   source), the findings ledger path, the previous report and, when the user filled it in, the
   Build and Test list.
-- **Result:** a report `Design/reviews/<World>/PLAYTEST_r<N>.md` and the user's list
-  `Design/worlds/<World>/BUILD_AND_TEST.md` (template `.omp/templates/BUILD_AND_TEST.template.md`):
+- **Result:** the verdict/report returned in chat (logged in `WORLD.md`; `_tmp/playtest/` deleted on
+  SHIP IT) and the user's durable list `Design/worlds/<World>/BUILD_AND_TEST.md`
+  (template `.omp/templates/BUILD_AND_TEST.template.md`):
   everything ClientSim cannot show (sync, late joiners, VR grab feel, real video playback,
   build-only rendering differences), each line with what to do and what to look for. "Cannot
   judge" is never silent: it is a line on that list.
@@ -429,7 +431,8 @@ because Light Volumes push no data in edit mode) and reruns `UnlitPropAudit` its
 - **Pass:** the WORLD.md path, the round (M1 / DRAFT / M2), the area and roots, the commit, the
   boards' materials sheet, DRAFT and M2: the bake and probe timestamps, DRAFT: the bake's scope
   and the builder's QUICK evidence, the findings ledger path, the previous report.
-- **Result:** a report `Design/reviews/<World>/MATERIAL_<area>_r<N>.md`.
+- **Result:** the verdict/report returned in chat and logged in `WORLD.md` (`_tmp/material_<area>/`
+  deleted on SHIP IT).
 - A material fix after M2 that changes what was baked means re-bake, probes and M2 again.
 
 ## Findings ledger

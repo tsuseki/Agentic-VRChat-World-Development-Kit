@@ -175,7 +175,7 @@ Quote the measured value in every finding. **Stand point:** on a walkable collid
 - Moving things get two frames 0.5 s apart; identical frames are a finding. A pickup outline is
   ClientSim's hover highlight: look away and re-shoot.
 - Record pose strings and re-use them on re-reviews. **Open every image**; each finding cites one.
-- Folder `<project>/Design/reviews/<World>/playtest_r<N>/shots/`, one contact sheet per check.
+- Folder `<project>/_tmp/playtest/shots/` (overwrite on re-review), one contact sheet per check.
 
 ## Leaving the editor (before any return, blocked ones included)
 
@@ -225,7 +225,10 @@ every ClientSim-blind item in the list and a clean state report. A check you cou
 open item by name and caps the verdict at NEEDS WORK. The verdict covers the named commit, scene
 and target only.
 
-Report `<project>/Design/reviews/<World>/PLAYTEST_r<N>.md`, review-protocol "Report format", plus:
+Return the full report in your final message (working notes/shots in `<project>/_tmp/playtest/`,
+deleted by the orchestrator once `runtime SHIP IT` is logged in `WORLD.md`; the durable files kept
+on disk are `BUILD_AND_TEST.md`, `FINDINGS.jsonl` and `WORLD.md`). Follow review-protocol "Report
+format", plus:
 header (mode, world, scene, commit, time, SDK version); coverage table (check, census, checked,
 passed, findings); per issue the check, hierarchy path, measured value against the limit and what
 a fix must achieve; the per-check tables; Routed; Build and Test (path, rows per group, resets,

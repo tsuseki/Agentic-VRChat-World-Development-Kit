@@ -99,7 +99,7 @@ sites, and the style is less consistent.
 | The agent stops and names a usage limit | Your plan's usage is used up for now | Wait for the reset. Work area by area on small plans |
 | `HTTP 413 request_too_large` | A screenshot was too big in bytes. Shortening the chat does not help | Ask the agent to send smaller images, for example as JPEG |
 | The agent does not know the kit | The app was opened in another folder, or the kit was never connected | Open your worlds folder in the app. If it still does not know the kit, paste the sentence from [Install](install.md#start-the-setup) again |
-| Pictures from an earlier review round are gone | Review captures are throwaway. On every project commit only the latest round of each review keeps its images | Nothing. Reports, your picks, the lock images and pictures made for you are kept |
+| Review pictures or working logs are gone | Review captures, validation logs and working notes live in disposable `_tmp/` and are deleted once a check passes (or after 24 h on commit) | Nothing. Your picks, the lock images, findings screenshots, durable ledgers and pictures made for you are kept |
 
 ## The world itself
 

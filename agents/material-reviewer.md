@@ -244,8 +244,10 @@ Judged from the eye-height frames **and** the frames from above; one view never 
 | → D (final-reviewer's scope) | probe content, bake, volume, an unbaked renderer |
 | → playtest-reviewer | particles, animated or toggled material states |
 
-**Report**: `<project>/Design/reviews/<World>/MATERIAL_<area>_r<N>.md`, shots and TSVs in
-`MATERIAL_<area>_r<N>/` beside it. Review-protocol "Report format", plus: round, commit hash and
+**Working output & cleanup**: put shots, census TSVs and working notes in
+`<project>/_tmp/material_<area>/` (overwrite on re-review) and return the full report in your final
+message. On SHIP IT the orchestrator logs the verdict, score and commit in `WORLD.md` and deletes
+`<project>/_tmp/material_<area>/`. Review-protocol "Report format", plus: round, commit hash and
 time, roots covered and M2 precondition results; the census TSV path and its flagged rows; your
 UnlitPropAudit summary line against the builder's; the criterion 5 table (group, L and P instance,
 luma ratio, colour difference, route, frame); the water table (body, eye-height frame, from-above

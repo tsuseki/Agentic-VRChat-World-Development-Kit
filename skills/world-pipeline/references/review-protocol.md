@@ -405,11 +405,15 @@ build = geometry, placement, junctions, finish, z-fighting).
 - **Lock gaps** (if any): the open stylistic question, the options, and dressing-reviewer's
   provisional decision against the boards.
 
-Default screenshot directory: `<project>/Design/reviews/<stage>-<target>-<nn>/` inside the world's
-project (`mkdir -p` it), never the system temp folder: the user opens review images from the
-project. Use descriptive file names (`02_eyelevel_from_door.png`). Keep one shot folder per round
-(`r2/shots/`, `r3/shots/`): it is the next round's "before" set, so keep the pose strings and crop
-boxes in the report.
+Default working directory: `<project>/_tmp/<stage>-<target>/` inside the world's project
+(`mkdir -p` it; gitignored), never the system temp folder and never a new dated folder under
+`Design/` or `SourceAssets/`. Save captures as JPEG (`WorldCapture` default; PNG only for
+pixel-diff proofs) with descriptive names (`02_eyelevel_from_door.jpg`). Reuse and overwrite the
+same `<project>/_tmp/<stage>-<target>/` folder on re-reviews instead of piling up `_r1`/`_r2`/
+`_r3` trees — pose strings and crop boxes in the chat return / working report are what carry across
+rounds. Once the orchestrator logs a **SHIP IT** verdict in `WORLD.md` (and any findings screenshots
+stay in `Design/worlds/<World>/`), delete `<project>/_tmp/<stage>-<target>/` so no one-off pics,
+logs, TSVs, working `.md` reports or empty folders pile up.
 
 ## Trial logging
 
