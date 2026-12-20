@@ -57,6 +57,10 @@ PROTECTED_NAMES = {
     "steer.jsonl", "steer.md", "decisions.md", "decisions.json", "steer_parts.txt",
     "readme.md", "readme.txt", ".gitignore",
 }
+PROTECTED_NAME_RE = re.compile(
+    r"(?:\.cs\.txt$|manifest|receipt|rollback|pre_christmas_lighting)",
+    re.I,
+)
 PROTECTED_DIRS = {
     "00_deliverables", "pictures", "booth", "latest", "share", "assets", "packages",
     "projectsettings", "library", "temp", ".git", "usersettings", "clientsimstorage",
@@ -111,7 +115,7 @@ def protected_files(project: str) -> set[str]:
 
 def is_protected_file(path: str, keep: set[str], keep_names: set[str] | None = None) -> bool:
     name = os.path.basename(path).lower()
-    if name in PROTECTED_NAMES:
+    if name in PROTECTED_NAMES or PROTECTED_NAME_RE.search(name):
         return True
     ext = os.path.splitext(name)[1]
     if ext in SOURCE_EXTS:
@@ -121,7 +125,10 @@ def is_protected_file(path: str, keep: set[str], keep_names: set[str] | None = N
     return False
 
 
-USER_EVIDENCE_DIR_RE = re.compile(r"^(?:findings_shots|user\d{4}|ingame\d{4})$", re.I)
+USER_EVIDENCE_DIR_RE = re.compile(
+    r"^(?:findings_shots|user\d{4}|ingame\d{4}|pre_christmas_lighting.*)$",
+    re.I,
+)
 
 
 def is_protected_subdir(rel_parts: tuple[str, ...]) -> bool:
@@ -206,7 +213,7 @@ def sweep_dir(
                     remaining += 1
             else:
                 name_l = e.name.lower()
-                if name_l in PROTECTED_NAMES:
+                if name_l in PROTECTED_NAMES or PROTECTED_NAME_RE.search(name_l):
                     remaining += 1
                     continue
                 ext = os.path.splitext(name_l)[1]
