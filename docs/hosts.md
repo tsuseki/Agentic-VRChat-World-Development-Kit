@@ -50,6 +50,25 @@ through the host's extra-skills setting.
   writes, keeping builder and reviewer turns separate.
 - MCP: add the bridge server to the host's MCP config (command and args from the table above).
 
+## Google Antigravity (App and `agy` CLI)
+
+- `python .omp/scripts/install.py --host antigravity`: writes discovery manifests in
+  `<workspace>/.agents/` (`skills.json` → `.omp/skills` and `.omp/local/skills`, `agents.json`,
+  `rules.json`) and generated files under `<workspace>/.agents/awdk/`: `.omp/RULES.md` and each
+  section of `.omp/AGENTS.md` as `always_on` rules (Antigravity truncates a rule file at 24,000 bytes,
+  so `AGENTS.md` can't load whole) and each agent as a custom subagent (`subagent: true`,
+  `model: pro`; the kit's `model:`, `thinking-level:` and `tools:` lines are dropped, because an
+  unknown tool name can hang an Antigravity subagent). Re-run after kit updates that change
+  `AGENTS.md`, `RULES.md` or an agent; skills load from the kit directly.
+- Open `<workspace>` itself as the workspace folder and trust it. Discovery walks up only to the
+  nearest git root, so a project folder opened alone (its own repo) misses the kit; Restricted
+  Mode blocks workspace MCP servers until the folder is trusted.
+- MCP: the script converts `<workspace>/.mcp.json` into `<workspace>/.agents/mcp_config.json`
+  (`url` becomes `serverUrl`; remote servers must speak Streamable HTTP). Without that file, add
+  the bridge server there by hand (command and args from the table above).
+- No root `AGENTS.md` is written: oh-my-pi would load it on top of `.omp/AGENTS.md`.
+- The `world-decisions` extension doesn't run here: follow `.omp/RULES.md` rule 12 by hand.
+
 ## Cursor
 
 - Add an always-applied project rule (`.cursor/rules/vrchat-world.mdc`) that says to read
