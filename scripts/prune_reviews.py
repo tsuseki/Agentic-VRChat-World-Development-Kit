@@ -66,7 +66,7 @@ PROTECTED_DESIGN_DIRS = {
     "booth_upload", "steer_refs", "refs",
 }
 DUMP_DIR_RE = re.compile(
-    r"^(?:Perf|Bake|Bakery|Glim|Fixes|Overnight|BuildSize|OliveLV|Suites10|Christmas12|Screenshots|Review|Audit|Probe|Verify|Captures|Pass\d)",
+    r"^(?:Perf|Bake|Bakery|Glim|Fixes|Overnight|BuildSize|OliveLV|Review|Audit|Probe|Verify|Captures|Pass\d)",
     re.I,
 )
 ROUND_DIR = re.compile(r"^(?P<stem>.+?)(?:[_-][rR](?P<r>\d{1,2})|-(?P<d>\d{2}))$")
@@ -109,16 +109,19 @@ def protected_files(project: str) -> set[str]:
     return keep
 
 
-def is_protected_file(path: str, keep: set[str]) -> bool:
+def is_protected_file(path: str, keep: set[str], keep_names: set[str] | None = None) -> bool:
     name = os.path.basename(path).lower()
     if name in PROTECTED_NAMES:
         return True
     ext = os.path.splitext(name)[1]
     if ext in SOURCE_EXTS:
         return True
-    if norm(path) in keep:
+    if keep and (keep_names is None or name in keep_names) and norm(path) in keep:
         return True
     return False
+
+
+USER_EVIDENCE_DIR_RE = re.compile(r"^(?:findings_shots|user\d{4}|ingame\d{4})$", re.I)
 
 
 def is_protected_subdir(rel_parts: tuple[str, ...]) -> bool:
@@ -128,6 +131,8 @@ def is_protected_subdir(rel_parts: tuple[str, ...]) -> bool:
     if first in PROTECTED_DIRS:
         return True
     if first == "design" and len(rel_parts) >= 2 and rel_parts[1].lower() in PROTECTED_DESIGN_DIRS:
+        return True
+    if any(USER_EVIDENCE_DIR_RE.match(p) for p in rel_parts):
         return True
     return False
 
@@ -161,52 +166,87 @@ def sweep_dir(
     cutoff: float,
     dry_run: bool,
     only_disposable: bool = True,
+    keep_names: set[str] | None = None,
 ) -> tuple[int, int, int]:
     """Delete matching files under root_dir older than cutoff, then prune empty dirs.
 
+    Uses os.scandir recursively for fast Windows NTFS traversal.
     Returns (files_deleted, bytes_deleted, dirs_deleted).
     """
     if not os.path.isdir(root_dir):
         return (0, 0, 0)
+    if keep_names is None:
+        keep_names = {os.path.basename(k).lower() for k in keep}
     n_files = n_bytes = n_dirs = 0
-    for dp, dirs, files in os.walk(root_dir, topdown=False):
-        rel = os.path.relpath(dp, project)
-        parts = () if rel == "." else tuple(rel.split(os.sep))
-        if is_protected_subdir(parts):
-            continue
-        for fn in files:
-            fp = os.path.join(dp, fn)
-            if is_protected_file(fp, keep):
-                continue
-            ext = os.path.splitext(fn)[1].lower()
-            if only_disposable and ext not in DISPOSABLE_EXTS:
-                continue
-            try:
-                st = os.stat(fp, follow_symlinks=False)
-            except OSError:
-                continue
-            if st.st_mtime > cutoff:
-                continue
-            n_files += 1
-            n_bytes += st.st_size
-            if not dry_run:
-                try:
-                    os.remove(fp)
-                except OSError:
-                    n_files -= 1
-                    n_bytes -= st.st_size
-        # Prune empty directories (never remove project root itself)
-        if dp != project:
-            try:
-                if not dry_run:
-                    if not os.listdir(dp):
-                        os.rmdir(dp)
+
+    def walk_rec(dp: str, rel_parts: tuple[str, ...]) -> bool:
+        """Returns True if dp is empty (or would become empty in dry_run)."""
+        nonlocal n_files, n_bytes, n_dirs
+        if is_protected_subdir(rel_parts):
+            return False
+        remaining = 0
+        try:
+            with os.scandir(dp) as it:
+                entries = list(it)
+        except OSError:
+            return False
+        for e in entries:
+            if e.is_dir(follow_symlinks=False):
+                child_empty = walk_rec(e.path, rel_parts + (e.name,))
+                if child_empty:
+                    if not dry_run:
+                        try:
+                            os.rmdir(e.path)
+                            n_dirs += 1
+                        except OSError:
+                            remaining += 1
+                    else:
                         n_dirs += 1
                 else:
-                    # Estimate empty dir in dry-run if no remaining children
-                    pass
+                    remaining += 1
+            else:
+                name_l = e.name.lower()
+                if name_l in PROTECTED_NAMES:
+                    remaining += 1
+                    continue
+                ext = os.path.splitext(name_l)[1]
+                if ext in SOURCE_EXTS or (only_disposable and ext not in DISPOSABLE_EXTS):
+                    remaining += 1
+                    continue
+                if keep and name_l in keep_names and norm(e.path) in keep:
+                    remaining += 1
+                    continue
+                try:
+                    st = e.stat(follow_symlinks=False)
+                except OSError:
+                    remaining += 1
+                    continue
+                if st.st_mtime > cutoff:
+                    remaining += 1
+                    continue
+                if not dry_run:
+                    try:
+                        os.remove(e.path)
+                        n_files += 1
+                        n_bytes += st.st_size
+                    except OSError:
+                        remaining += 1
+                else:
+                    n_files += 1
+                    n_bytes += st.st_size
+        return remaining == 0
+
+    rel0 = os.path.relpath(root_dir, project)
+    parts0 = () if rel0 == "." else tuple(rel0.split(os.sep))
+    if walk_rec(root_dir, parts0) and root_dir != project:
+        if not dry_run:
+            try:
+                os.rmdir(root_dir)
+                n_dirs += 1
             except OSError:
                 pass
+        else:
+            n_dirs += 1
     return (n_files, n_bytes, n_dirs)
 
 
@@ -276,11 +316,14 @@ def run_project(
     now = time.time()
     total_f = total_b = total_d = 0
 
+    keep_names = {os.path.basename(k).lower() for k in keep}
+
     # 1. Always sweep <project>/_tmp/ (disposable scratch root; all non-protected files older than cutoff)
     tmp_dir = os.path.join(project, "_tmp")
     if os.path.isdir(tmp_dir):
         f, b, d = sweep_dir(
-            project, tmp_dir, keep, now - tmp_age_hours * 3600.0, dry_run, only_disposable=False
+            project, tmp_dir, keep, now - tmp_age_hours * 3600.0, dry_run,
+            only_disposable=False, keep_names=keep_names,
         )
         total_f += f; total_b += b; total_d += d
 
@@ -293,9 +336,11 @@ def run_project(
         if not purge:
             sf, sb = sweep_legacy_superseded(project, base, keep, dry_run)
             total_f += sf; total_b += sb
-        f, b, d = sweep_dir(project, base, keep, legacy_cutoff, dry_run, only_disposable=True)
+        f, b, d = sweep_dir(
+            project, base, keep, legacy_cutoff, dry_run,
+            only_disposable=True, keep_names=keep_names,
+        )
         total_f += f; total_b += b; total_d += d
-        total_d += prune_empty_dirs(base, dry_run)
 
     # 3. Purge mode: also sweep Captures, E2E, BlenderLogs, Recordings, Design/_scratch*
     if purge:
@@ -309,9 +354,11 @@ def run_project(
         ]
         for r in extra_roots:
             if os.path.isdir(r):
-                f, b, d = sweep_dir(project, r, keep, purge_cutoff, dry_run, only_disposable=True)
+                f, b, d = sweep_dir(
+                    project, r, keep, purge_cutoff, dry_run,
+                    only_disposable=True, keep_names=keep_names,
+                )
                 total_f += f; total_b += b; total_d += d
-                total_d += prune_empty_dirs(r, dry_run)
 
     # 4. --include-dumps: strip validation pics/logs/TSVs/reports from known legacy dump trees
     if purge and include_dumps:
@@ -328,9 +375,11 @@ def run_project(
                     dump_roots.append(e.path)
         for r in dump_roots:
             if os.path.isdir(r):
-                f, b, d = sweep_dir(project, r, keep, purge_cutoff, dry_run, only_disposable=True)
+                f, b, d = sweep_dir(
+                    project, r, keep, purge_cutoff, dry_run,
+                    only_disposable=True, keep_names=keep_names,
+                )
                 total_f += f; total_b += b; total_d += d
-                total_d += prune_empty_dirs(r, dry_run)
 
     return (total_f, total_b, total_d)
 
