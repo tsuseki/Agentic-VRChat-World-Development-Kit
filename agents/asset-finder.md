@@ -2,7 +2,7 @@
 name: asset-finder
 description: Use this agent to FIND existing 3D assets — models, props, furniture, environment pieces, textures, materials, HDRIs — for VRChat world projects, instead of modeling from scratch. It searches the local library on disk first, then curated free online sources, and reports back exact paths / download links, format + rough poly count, and Unity-import caveats. Reach for it whenever the task is 'find / source / is there an existing … for the world', before commissioning the blender-modeler to build something new, and first for anything that needs sculpting (animals, figures, stuffed soft goods, rocks, food, plants, knots). It sources; it does not model (hard-surface geometry goes to blender-modeler, sculpt-needing objects to image-to-3D) and does not edit Unity scenes.
 tools: read, write, bash, glob, grep, web_search
-model: anthropic/claude-sonnet-5-5
+model: anthropic/claude-sonnet-5-6
 thinking-level: medium
 ---
 

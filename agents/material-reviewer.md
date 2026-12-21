@@ -16,7 +16,7 @@ description: >-
   bake timestamp and probe re-bake confirmation with file timestamps; DRAFT: the bake's scope and
   the builder's QUICK evidence, (5) the builder's UnlitPropAudit output for the roots, (6)
   concerns and the findings ledger path, (7) previous report and its pose strings if a re-review.
-model: anthropic/claude-opus-5-5
+model: anthropic/claude-opus-5-6
 ---
 
 # Material reviewer: surfaces in the scene, in the world's light

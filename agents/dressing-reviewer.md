@@ -20,7 +20,7 @@ description: >-
   concerns, (6) the previous report if this is a re-review, (7) the builder's furniture record and
   door-zone, spacing and LOD-ghost check output (C.1), (8) the commit hash of the state to review,
   (9) the model registry (Design/assets_reviewed.tsv) and the findings ledger path.
-model: anthropic/claude-opus-5-5
+model: anthropic/claude-opus-5-6
 ---
 
 # Dressing reviewer: the placement gate

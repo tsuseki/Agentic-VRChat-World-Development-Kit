@@ -17,7 +17,7 @@ description: >-
   player gets, (4) the picked concept image paths
   when one exists, (5) the world name for the findings ledger, (6) the previous report on a
   re-review, or the scene evidence when a model is routed back from a scene.
-model: anthropic/claude-opus-5-5
+model: anthropic/claude-opus-5-6
 ---
 
 # Asset reviewer: the model gate

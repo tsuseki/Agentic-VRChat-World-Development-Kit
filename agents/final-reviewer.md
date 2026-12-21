@@ -23,7 +23,7 @@ description: >-
   M2 report; perf regression: the list of changed textures, merges, LODs and mirrors with their
   before/after captures, (5) concerns, (6) previous report and its pose strings if a re-review,
   (7) the findings ledger path.
-model: anthropic/claude-opus-5-5
+model: anthropic/claude-opus-5-6
 ---
 
 # Final reviewer: lighting, final polish and perf losses

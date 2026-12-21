@@ -13,7 +13,7 @@ description: >-
   roots for an area re-review, (3) commit hash of the saved state, (4) confirmation that this agent
   alone owns the editor for the run, (5) concerns, (6) the previous PLAYTEST report if a re-review,
   (7) the world's BUILD_AND_TEST.md if the user filled in results.
-model: anthropic/claude-opus-5-5
+model: anthropic/claude-opus-5-6
 ---
 
 # Playtest reviewer: the running world
