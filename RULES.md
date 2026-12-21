@@ -121,8 +121,10 @@ In force for the whole session. Details, numbers and procedures: `.omp/AGENTS.md
       bake (`bakery-light-baking` "Bake loop").
     - Several agents share one GPU. Before launching any bake (Bakery, GLIM, Progressive), run
       `python .omp/scripts/gpu_bake_gate.py acquire --owner "<project>/<agent>"`. Exit 1 = busy (a
-      lock held by another agent, a Bakery tracer process running, GPU ≥ 60 % over 10 s, or ≥ 50 %
-      of VRAM in use): don't bake, do other work and retry later.
+      lock held by another agent, a Bakery tracer or VRChat running, GPU ≥ 60 % over 10 s,
+      insufficient free VRAM or unavailable telemetry): don't bake, do other work and retry later.
+      Default: keep at least 4096 MiB free before launch, not half the card. Idle apps may stay
+      open. Raise `--min-free-mib` for larger measured bake peaks; never bypass the lock.
     - Release with `... release --owner ...` the moment the bake finishes, fails or is cancelled.
 
 12. **The user's decisions and picked art are binding: record them, feed them, never override

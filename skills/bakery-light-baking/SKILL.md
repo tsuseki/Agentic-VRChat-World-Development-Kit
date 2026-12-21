@@ -41,8 +41,13 @@ doesn't take 1h").
 `python .omp/scripts/gpu_bake_gate.py acquire --owner "<project>/<agent>"` (exit 1 = busy, retry
 later); after it ends or is cancelled: `... release --owner ...`. The gate checks the shared lock
 file, Bakery tracer processes (`ftrace*`, `lmrebake*`, denoisers) and `nvidia-smi` over 10 s:
-busy at ≥ 60 % mean utilization or ≥ 50 % of VRAM in use (user, 2026-11-26: "memory matters just
-as much"; a transcription job held 88 % of VRAM at 33 % utilization).
+busy if VRChat is running, telemetry is unavailable, mean utilization is ≥ 60 %, or free VRAM
+falls below 4096 MiB in any sample. Idle apps are fine. Utilization measures contention, not
+available capacity. Keep the exclusive lock even when usage dips between tracing steps.
+For larger scenes sample `memory.used,memory.free,utilization.gpu` every 0.5 s from just before
+launch through completion. Use the larger QUICK or normal rise over baseline plus at least
+2048 MiB of margin, rounded up to whole GiB, with a 4096 MiB floor (`--min-free-mib`).
+The rise is system-wide, not a per-process allocation. Recalibrate when scope or atlas sizes grow.
 
 1. **Every test or iteration bake is QUICK, with a hard 10-minute cap on wall time:**
    - GI samples 4, Samples Multiplier 1/8, half the draft texel density;

@@ -10,9 +10,8 @@ Busy when ANY of:
   2. a Bakery tracer process is running (ftrace*.exe, lmrebake*.exe, denoiser*.exe);
   3. GPU utilization averages >= 60 % over a 10 s sample (nvidia-smi; catches Progressive GPU,
      GLIM or anything else heavy). Idle editors sit around 10-25 %.
-  4. GPU memory use >= 50 % of the card at any sample (--mem-limit overrides, e.g. 75 when the
-     user accepts idle open editors holding VRAM): another job (transcription, ML, a game)
-     holds VRAM even at low utilization, and a bake would fight it for memory.
+  4. Less than 4096 MiB free at any sample. Use --min-free-mib for a measured project budget
+     or --mem-limit for an explicit percentage ceiling instead. Idle apps may stay open.
   5. the VRChat client is running (VRChat.exe): the user is in VR or a multi-client test runs;
      it can sit under both GPU thresholds and still stutter badly during a bake.
 """
@@ -22,7 +21,7 @@ LOCK = os.path.join(tempfile.gettempdir(), "awdk_gpu_bake.lock")
 TTL_S = 3 * 3600  # stale lock after 3 h (crashed agent)
 UTIL_BUSY = 60
 SAMPLE_S = 10
-MEM_BUSY = 50  # % of total VRAM in use
+MIN_FREE_MIB = 4096
 BAKE_PROCS = ("ftrace", "lmrebake", "denoiser", "oidn", "optix")
 GAME_PROCS = ("vrchat",)
 
@@ -52,22 +51,24 @@ def running(prefixes):
 
 
 def gpu_sample():
-    """(mean utilization %, peak memory-used % of total) over SAMPLE_S seconds, or None."""
-    utils, mems = [], []
+    """Mean utilization, minimum free MiB and peak used percent, or None."""
+    utils, free_mib, peak_pct = [], float("inf"), 0.0
     for _ in range(SAMPLE_S):
         try:
-            r = subprocess.run(["nvidia-smi", "--query-gpu=utilization.gpu,memory.used,memory.total",
+            r = subprocess.run(["nvidia-smi", "--query-gpu=utilization.gpu,memory.free,memory.used,memory.total",
                                 "--format=csv,noheader,nounits"],
                                capture_output=True, text=True, timeout=5)
-            u, used, total = (float(x) for x in r.stdout.splitlines()[0].split(","))
+            u, free, used, total = (float(x) for x in r.stdout.splitlines()[0].split(","))
+            peak_pct = max(peak_pct, 100.0 * used / total)
         except Exception:
             return None
-        utils.append(u); mems.append(100.0 * used / total)
+        utils.append(u)
+        free_mib = min(free_mib, free)
         time.sleep(1)
-    return sum(utils) / len(utils), max(mems)
+    return sum(utils) / len(utils), free_mib, peak_pct
 
 
-def check(mem_busy=MEM_BUSY):
+def check(mem_busy=None, min_free_mib=MIN_FREE_MIB):
     reasons = []
     lk = lock_state()
     if lk:
@@ -82,21 +83,29 @@ def check(mem_busy=MEM_BUSY):
     if s is None:
         reasons.append("nvidia-smi unavailable: cannot prove the GPU is free")
         return reasons, None
-    util, mem = s
+    util, free, mem = s
     if util >= UTIL_BUSY:
         reasons.append(f"GPU utilization {util:.0f}% (>= {UTIL_BUSY}%) over {SAMPLE_S}s")
-    if mem >= mem_busy:
-        reasons.append(f"GPU memory {mem:.0f}% in use (>= {mem_busy}%): another job holds VRAM")
-    return reasons, util
+    if mem_busy is None:
+        if free < min_free_mib:
+            reasons.append(f"only {free:.0f} MiB VRAM free (need {min_free_mib} MiB)")
+    elif mem >= mem_busy:
+        reasons.append(f"GPU memory {mem:.0f}% in use (>= {mem_busy}%)")
+    return reasons, f"GPU {util:.0f}%, minimum free VRAM {free:.0f} MiB"
 
 
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("cmd", choices=["check", "acquire", "release"])
     ap.add_argument("--owner", default="unknown")
-    ap.add_argument("--mem-limit", type=float, default=MEM_BUSY,
-                    help="VRAM %% in use that counts as busy (default %(default)s)")
+    memory = ap.add_mutually_exclusive_group()
+    memory.add_argument("--min-free-mib", type=int, default=MIN_FREE_MIB,
+                        help="minimum free VRAM in MiB (default %(default)s)")
+    memory.add_argument("--mem-limit", type=float,
+                        help="use a VRAM usage percentage ceiling instead of free MiB")
     a = ap.parse_args()
+    if a.min_free_mib <= 0 or (a.mem_limit is not None and not 0 < a.mem_limit <= 100):
+        ap.error("require positive MiB or a percentage in (0, 100]")
     if a.cmd == "release":
         lk = lock_state()
         if lk and lk.get("owner") not in (a.owner, None):
@@ -104,7 +113,7 @@ def main():
         if os.path.exists(LOCK):
             os.remove(LOCK)
         print("released"); return 0
-    reasons, util = check(a.mem_limit)
+    reasons, summary = check(a.mem_limit, a.min_free_mib)
     if reasons:
         print("BUSY: " + "; ".join(reasons)); return 1
     if a.cmd == "acquire":
@@ -117,8 +126,8 @@ def main():
             fd = os.open(LOCK, os.O_CREAT | os.O_EXCL | os.O_WRONLY)
         with os.fdopen(fd, "w", encoding="utf-8") as f:
             json.dump({"owner": a.owner, "since": time.strftime("%Y-%m-%d %H:%M:%S")}, f)
-        print(f"ACQUIRED by {a.owner} (GPU {util:.0f}%)"); return 0
-    print(f"FREE (GPU {util:.0f}%)"); return 0
+        print(f"ACQUIRED by {a.owner} ({summary})"); return 0
+    print(f"FREE ({summary})"); return 0
 
 
 if __name__ == "__main__":
