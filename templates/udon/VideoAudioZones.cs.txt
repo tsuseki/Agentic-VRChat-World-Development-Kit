@@ -1,0 +1,85 @@
+using UdonSharp;
+using UnityEngine;
+using VRC.SDKBase;
+
+/// <summary>
+/// Local audio isolation for a world with several video players: the player hears only the video player of the area he is in.
+///
+/// A silent speaker gets AudioSource.enabled = false. Never replace that with mute, volume or 3D falloff: in the real client AVPro feeds
+/// the speaker through its filter chain, which ignores mute and distance, so every player in the world is heard everywhere.
+/// ClientSim plays through another path and shows mute and falloff working, so only Build and Test proves this.
+///
+/// Zones are boxes around islands or rooms; zone -1 is everywhere outside them (the main area). The players keep running underneath, so a
+/// speaker comes back at once and in sync. The state is re-asserted on every check, because a video root that is switched on, or the video module,
+/// can bring a speaker back. Local only, nothing is synced. Keep this object outside every toggled or distance-gated root.
+/// The SDK build is blocked when a world has two or more video players and a speaker is missing here (AWDK VideoAudioGate).
+/// </summary>
+[UdonBehaviourSyncMode(BehaviourSyncMode.None)]
+public class VideoAudioZones : UdonSharpBehaviour
+{
+    [Header("Zones (parallel arrays)")]
+    [Tooltip("Centre of each area that has its own video player (island or room root). The main area needs no entry: it is zone -1.")]
+    public Transform[] zoneCentres;
+    [Tooltip("Half size of the zone's world-axis box (m). Boxes must not overlap.")]
+    public Vector3[] zoneHalfExtents;
+
+    [Header("Speakers (parallel arrays): every AudioSource of every video player")]
+    public AudioSource[] speakers;
+    [Tooltip("Zone index the speaker belongs to, -1 = the main area")]
+    public int[] speakerZone;
+    [Tooltip("Silent beyond this distance from the speaker (m), 0 = heard in its whole zone")]
+    public float[] speakerRange;
+
+    [Tooltip("Seconds between checks")]
+    public float checkInterval = 0.1f;
+
+    // -1 = main area, otherwise the zone index; -2 = no local player yet (everything silent). Readable for tests.
+    [System.NonSerialized] public int currentZone = -2;
+
+    private float _next;
+
+    void Start()
+    {
+        _Check();
+    }
+
+    // Update, not a self-rescheduling delayed event: a delayed event is lost while the object is inactive and would never restart.
+    void Update()
+    {
+        if (Time.time >= _next) _Check();
+    }
+
+    public void _Check()
+    {
+        _next = Time.time + checkInterval;
+        VRCPlayerApi p = Networking.LocalPlayer;
+        bool valid = Utilities.IsValid(p);
+        Vector3 pos = valid ? p.GetPosition() : Vector3.zero;
+        currentZone = valid ? ZoneOf(pos) : -2;
+
+        for (int i = 0; i < speakers.Length; i++)
+        {
+            AudioSource s = speakers[i];
+            if (s == null) continue;
+            bool heard = speakerZone[i] == currentZone;
+            if (heard && speakerRange[i] > 0f)
+            {
+                float r = speakerRange[i] + (s.enabled ? 2f : 0f); // 2 m hysteresis, no flicker on the edge
+                heard = (pos - s.transform.position).sqrMagnitude <= r * r;
+            }
+            if (s.mute == heard) s.mute = !heard;
+            if (s.enabled != heard) s.enabled = heard;
+        }
+    }
+
+    private int ZoneOf(Vector3 pos)
+    {
+        for (int i = 0; i < zoneCentres.Length; i++)
+        {
+            Vector3 d = pos - zoneCentres[i].position;
+            Vector3 h = zoneHalfExtents[i];
+            if (Mathf.Abs(d.x) <= h.x && Mathf.Abs(d.y) <= h.y && Mathf.Abs(d.z) <= h.z) return i;
+        }
+        return -1;
+    }
+}

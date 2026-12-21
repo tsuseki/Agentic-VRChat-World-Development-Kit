@@ -456,6 +456,14 @@ renderer, area, shader, volumes, volume_areas, corners_in, position`.
   walls between voxels, avatars, coverage of the walk zone at feet, eye and head height (its own
   measure: `bakery-light-baking` lessons-probes), rooms missing from `areaRoots`.
 
+## VideoAudioGate: video players heard at once
+
+`Editor/WorldUpload/VideoAudioGate.cs` (same asmdef as WorldUploader). `VideoAudioGate.Check()` is
+read-only and returns `OK ...` or `FAIL ...` with the uncovered speakers. With two or more AVPro
+players, every speaker must be referenced by an active `*AudioZones` script that switches
+`AudioSource.enabled` (template `.omp/templates/udon/VideoAudioZones.cs.txt`). It also runs on every
+SDK world build and blocks it on `FAIL`. It checks the wiring, not the zone boxes.
+
 ## WorldUploader: batch build + upload of worlds
 
 `Editor/WorldUpload/` (own asmdef, compiles only when `com.vrchat.worlds` ≥ 3.8 is installed). The

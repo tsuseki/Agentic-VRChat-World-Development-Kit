@@ -2,6 +2,13 @@
 
 Semantic versioning, one git tag `vX.Y.Z` per release; the current version is in `VERSION`.
 
+## Unreleased
+
+- **New hard rule 16: never two video players heard at once.** Rule 13, `AGENTS.md` and
+  playtest-reviewer accepted 3D falloff or mute, which AVPro ignores in the real client; they now
+  require `AudioSource.enabled = false` through the new template `VideoAudioZones`.
+- `VideoAudioGate` (agenttools 0.5.0) blocks the SDK build when a speaker is not covered.
+
 ## 0.12.0 — 2026-12-19
 
 ### Docs and repository

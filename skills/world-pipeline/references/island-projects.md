@@ -89,6 +89,8 @@ One agent owns the main editor for the whole merge.
    there is one, and its assets once nothing references them.
 4. **Re-point the links**: entrance and exit teleports both ways, world sound, settings toggles and
    their Persistence keys, video player toggles, view blockers, the respawn height.
+   **Video player on the island:** add its speakers and a zone to the main scene's `VideoAudioZones`
+   (hard rule 16); the island project had one player, so nothing there showed the overlap.
    **Mirror far clip:** the main scene has a `MirrorFarClip` object (`.omp/templates/mirror-far-clip/`);
    install it now if it doesn't, and add the tilted-personal-mirror row to `BUILD_AND_TEST.md`.
 5. **Lightmap group**: the island gets its own group in the main scene.

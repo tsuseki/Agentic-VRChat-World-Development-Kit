@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.5.0
+
+- `VideoAudioGate`: blocks the SDK world build when two or more AVPro video players exist and a
+  speaker is not switched off by a zone script (`AudioSource.enabled`); `Check()` for agents.
+
 ## 0.4.0
 
 - New measured checks for placed props, each a `Start`/`Status` job that writes a TSV: `MeshScan`

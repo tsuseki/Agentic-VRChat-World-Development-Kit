@@ -159,9 +159,7 @@ In force for the whole session. Details, numbers and procedures: `.omp/AGENTS.md
     - A world with both ambience and a video player also has the ambience control near each
       video player (the same saved setting as at spawn), so viewers can turn the ambience
       down where they watch.
-    - Every video player belongs to one area and is fully separate (own player, queue, sync and
-      switch). A player hears only the video player of the area he stands in; every other video
-      player is silent for him (falloff ends at the area's edge, or muted while he is outside it).
+    - Every video player belongs to one area and is heard only there: rule 16.
     - Small local sounds (a running shower or tap, a fireplace, prop effects) get no control.
 
     Details: `.omp/AGENTS.md` "World sounds".
@@ -195,3 +193,13 @@ In force for the whole session. Details, numbers and procedures: `.omp/AGENTS.md
       > 24 h, cleans legacy review litter and removes empty folders.
 
     Details: `.omp/AGENTS.md` "Knowledge, recurring checks and backups".
+
+16. **Never two video players heard at once** (user: "this has happened more than 4 times").
+    - Each area has its own separate player (own queue, sync and switch). Every speaker outside the
+      area the player stands in has **`AudioSource.enabled = false`**, set by `VideoAudioZones`
+      (`.omp/templates/udon/`).
+    - **Mute, volume and 3D falloff do not silence AVPro in the real client**, and ClientSim shows
+      them working. Never use them for this, never accept them as proof.
+    - Adding, moving or merging a video player = add its speakers to `VideoAudioZones` in the same
+      change, then `VideoAudioGate.Check()` must say OK. The SDK build is blocked otherwise; never
+      bypass it. Heard-only-here is proven in Build & Test, not ClientSim.

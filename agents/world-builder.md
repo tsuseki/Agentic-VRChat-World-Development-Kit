@@ -245,6 +245,9 @@ Once the real objects exist:
 - **Udon:** clickable teleport doors on the real doors, the teleport islands with return doors and
   landings, toggles, video, the VIP gate. No mirror unless the plan puts a real one in a bathroom,
   gym or dance/dressing room (then it starts off).
+- **Video players** (`.omp/RULES.md` rule 16): two or more in a world = `VideoAudioZones` holds every
+  speaker (`Core.audioSources` of each player), one zone per area besides the main one, on an object
+  outside every toggled or distance-gated root. Return the `VideoAudioGate.Check()` line.
 - **World sounds** (`.omp/RULES.md` rule 13): the idle playlist on the video player, or the world's
   looping global 2D ambience. Spawn settings board: global ambience gets its own off / quieter
   control; a video player gets its own on/off switch (no quieter). They are separate: the video

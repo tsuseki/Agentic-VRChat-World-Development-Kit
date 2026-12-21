@@ -11,4 +11,6 @@ sources: in-house
 
 **Fix:** to silence a speaker for the local player, set `AudioSource.enabled = false` as well as `mute = true`; to bring it back, `enabled = true`. Write both every check, only when they differ. Keep the player itself playing, so un-silencing is instant and in sync. Verified in the client: house only the house player; inside a room only that room's player.
 
+**Recurrence:** the fix was made in one world and written only as this note, while the always-loaded rule kept prescribing "falloff ends at the area's edge, or muted". The next world followed the rule, passed ClientSim and shipped the same bug. A lesson that contradicts a rule must change the rule. Now: hard rule 16, template `VideoAudioZones`, build blocker `VideoAudioGate`.
+
 **Verify:** a temporary `Debug.Log` every 10 s of each speaker's `enabled/mute/volume/spatialBlend/distance` read from `output_log_*.txt`, plus listening in Build & Test in the house and in each room. Never trust ClientSim for video audio isolation.
