@@ -440,6 +440,8 @@
 #       unchanged): 3-sided far petioles keep the silhouette width of LOD0's 6-sided ones (Ground3D r1 LOD coverage).
 #       props (opt-in, default off) = K3 pillar roots that reach the ground stay meshed whatever maxdepth / min_r drop
 #       (hanging curtains follow the normal rule).
+#       keep=[(x, y, z), ...] (opt-in) = the branch whose tip is nearest each point (built m, at most 0.5 m off) stays
+#       meshed whatever maxdepth / min_r drop: a thin limb carrying a pad clear of the crown (else the pad floats).
 #   clear_drop (0)   drop a branch the keep-out volumes cut to less than this share of its length
 #   limbs=[dict(root, tip, r=(r0, r1), gnarl, children, arch, epiphytes)]   explicit limbs (tree-local, root on the
 #       trunk at root.z; arch m upward bow; epiphytes = hanging cards along it)
@@ -3195,9 +3197,14 @@ def make_lod(name, seed, lod1, full_rings=frozenset(), base_over=None, base_roun
         # even when their host limb is dropped: they stand on the ground (Banyan: without them the far level lost every
         # pillar, hole p95 2 m)
         pil = lambda b: lv.get("props") and getattr(b, "pillar", False) and not getattr(b, "hang", False)
+        kept = set()  # lv keep (opt-in): branches named by their tip
+        for q in map(Vector, lv.get("keep", ())):
+            bi = min(range(len(branches)), key=lambda i: (branches[i].pts[-1] - q).length)
+            if (branches[bi].pts[-1] - q).length > 0.5: raise SystemExit(f"lods keep: no branch tip within 0.5 m of {tuple(q)}")
+            kept.add(bi)
         for bi, b in enumerate(branches):
             p = getattr(b, "par", None)
-            if not pil(b) and ((md is not None and b.depth > md) or (b.depth > 0 and b.radii[0] < rmin) or
+            if bi not in kept and not pil(b) and ((md is not None and b.depth > md) or (b.depth > 0 and b.radii[0] < rmin) or
                                (p is not None and any(branches[j] is p for j in skip))):
                 skip.add(bi)
     spans = []  # (skeleton index, first bark face, end) per meshed tube
