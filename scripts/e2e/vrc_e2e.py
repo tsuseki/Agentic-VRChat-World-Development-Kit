@@ -27,6 +27,7 @@ import json
 import os
 import random
 import re
+import socket
 import subprocess
 import sys
 import time
@@ -339,6 +340,11 @@ def launch(vrcw: Path, count: int = 2, profiles: list[int] | None = None, width:
     clients = []
     for i in range(count):
         port = BASE_PORT + 10 * i
+        with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as s:
+            try:
+                s.bind(("0.0.0.0", port))  # what the client binds
+            except OSError as e:
+                raise RuntimeError(f"UDP {port} is taken: an earlier test client is still running and would get this one's commands") from e
         prof = profiles[i % len(profiles)]
         args = [str(STEAM_EXE), f"--url={url}", "--no-vr", f"--profile={prof}",
                 f"--osc={port}:127.0.0.1:{port + 1}", "--enable-debug-gui", "--enable-udon-debug-logging",

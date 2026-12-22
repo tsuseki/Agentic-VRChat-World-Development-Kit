@@ -5,11 +5,17 @@ Semantic versioning, one git tag `vX.Y.Z` per release; the current version is in
 ## Unreleased
 
 - **New hard rule 16: never two video players heard at once.** Rule 13, `AGENTS.md` and
-  playtest-reviewer accepted 3D falloff or mute, which AVPro ignores in the real client; they now
-  require `AudioSource.enabled = false` through the new template `VideoAudioZones`.
-- `VideoAudioGate` (agenttools 0.5.0) blocks the SDK build when a speaker is not covered.
-- E2E scenario `video_isolation.py` with `proc_audio.py`: records a real test client's own sound and
-  proves which video players are heard in each area; harness ops 21-23 (fault state as control).
+  playtest-reviewer accepted 3D falloff or mute; they now require `AudioSource.enabled = false`
+  through the new template `VideoAudioZones`.
+- **Fixed: the underwater kit broke video player sound.** Its installer put a disabled low-pass
+  filter on every AudioSource; on an AVPro speaker that makes the real client ignore distance falloff
+  and mute. Video speakers are now left out. Worlds that already have the underwater effect: remove
+  the `AudioLowPassFilter` from their video speakers.
+- `VideoAudioGate` (agenttools 0.5.0) blocks the SDK build when a speaker is not covered by a zone
+  script or carries an audio filter.
+- E2E scenarios `video_isolation.py` and `video_falloff.py` with `proc_audio.py`: record a real test
+  client's own sound and prove which video players are heard in each area, the distance fade and the
+  sound after switching off and on; harness ops 21-23. `launch()` refuses a taken OSC port.
 
 ## 0.12.0 — 2026-12-19
 

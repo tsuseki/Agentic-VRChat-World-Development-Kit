@@ -241,7 +241,7 @@ namespace AWDK.Underwater
             var srcs = new List<AudioSource>(); var filters = new List<AudioLowPassFilter>(); var skipped = new List<string>();
             foreach (var a in Object.FindObjectsOfType<AudioSource>(true))
             {
-                if (a.gameObject.scene != scene || a.transform.IsChildOf(root.transform)) continue;
+                if (a.gameObject.scene != scene || a.transform.IsChildOf(root.transform) || IsVideoSpeaker(a)) continue;
                 var lp = a.GetComponent<AudioLowPassFilter>();
                 if (lp != null && (lp.enabled || lp.cutoffFrequency < 21999f)) { skipped.Add(a.name); continue; } // the source's own filter
                 if (lp == null) lp = a.gameObject.AddComponent<AudioLowPassFilter>();
@@ -484,7 +484,7 @@ namespace AWDK.Underwater
             var srcs = new List<AudioSource>(); var filters = new List<AudioLowPassFilter>(); var skipped = new List<string>();
             foreach (var a in Object.FindObjectsOfType<AudioSource>(true))
             {
-                if (a.gameObject.scene != scene || a.transform.IsChildOf(root.transform)) continue;
+                if (a.gameObject.scene != scene || a.transform.IsChildOf(root.transform) || IsVideoSpeaker(a)) continue;
                 var lp = a.GetComponent<AudioLowPassFilter>();
                 bool ours = lp != null && fx.mutedFilters != null && System.Array.IndexOf(fx.mutedFilters, lp) >= 0;
                 if (lp != null && !ours && (lp.enabled || lp.cutoffFrequency < 21999f)) { skipped.Add(a.name); continue; }
@@ -500,6 +500,13 @@ namespace AWDK.Underwater
         }
 
         // ---- helpers ------------------------------------------------------------------------------------------------
+
+        // Never muffled: a low-pass filter on an AVPro speaker, even a disabled one, makes the real client play it at full
+        // volume at every distance and ignore mute (ClientSim doesn't show it). Its volume belongs to the video player.
+        static bool IsVideoSpeaker(AudioSource a)
+        {
+            return a.GetComponent<VRC.SDK3.Video.Components.AVPro.VRCAVProVideoSpeaker>() != null;
+        }
 
         // the far dome child of the root (created when missing): half-extent DomeSize m around the camera, inactive on land
         public static float DomeSize = 100f;

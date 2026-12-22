@@ -37,6 +37,7 @@ Rows marked `e2e` in a world's `Design/worlds/<World>/BUILD_AND_TEST.md` (writte
 | `.omp/scripts/e2e/ui/*.png` | Radial-menu page templates (1578x884 client area) |
 | `.omp/scripts/e2e/scenarios/personal_mirror.py` | Example scenario: personal mirror vs world camera settings |
 | `.omp/scripts/e2e/proc_audio.py` | Records the sound of one process only (WASAPI process loopback), dBFS levels, wav |
+| `.omp/scripts/e2e/scenarios/video_falloff.py` | Hard rule 16: distance fade against the speaker's curve, and sound after every switch off and on (config in its header) |
 | `.omp/scripts/e2e/scenarios/video_isolation.py` | Hard rule 16: which video players are really heard in each area, with positive controls (config in its header) |
 | `.omp/scripts/e2e/scenarios/mirror_presence.py` | Is a far-away player drawn in the observer's mirror? Present/absent diff with a positive control |
 
@@ -131,10 +132,14 @@ Add world-specific ops in the harness copy of that project, never in the shipped
   one process, and screenshot every step.
 - **What a player hears is measurable:** record the client's own output with `proc_audio.py`. A disabled
   speaker reads -140 dBFS; music about -50 to -60 at default volume, track intros down to -80. A
-  silent reading counts only if turning the isolation off at that same spot is heard right away.
-- **AVPro sound does not fade with distance** (measured: same level at 9 m and 85 m), and after a
-  player's root is switched off and on it often shows the picture with no sound (cave TV: 5 of 9
-  switch-ons without any zone script, 3 of 9 with it). Leaving the area and returning often brings it back.
+  silent reading counts only if a player is heard right before and right after it. The client can be
+  without sound output for minutes; one such gap ended with a Windows audio device change
+  (`OnAudioConfigurationChanged - devicesChanged = True` in its log). Harness op 22 can't serve as
+  that control: loops without Play On Awake stay stopped after `othersound 2`.
+- **AVPro sound that does not fade with distance or ignores mute = an audio filter component on the
+  speaker**, even a disabled one. Without it the custom rolloff and mute work in the client.
+- **A driver that crashes before `kill_all()` leaves its client on the OSC port**, and the next run's
+  commands go to that old client. `launch()` refuses to start while the port is taken.
 - Screenshots read the screen: a locked workstation (LogonUI running) or a covered window breaks
   them (`BitBlt failed` or black frames); the user's own input moves the real cursor into the
   client. Runs need the PC to themselves.

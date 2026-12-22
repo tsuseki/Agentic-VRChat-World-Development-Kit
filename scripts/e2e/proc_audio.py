@@ -2,7 +2,7 @@
 
 WASAPI process loopback (Windows 10 2004+). It only listens to the audio engine's output, like OBS'
 "application audio capture"; it doesn't touch the process. Used to prove in a real test client which
-video players are heard, which no component state can show (AVPro ignores mute and 3D distance).
+video players are heard and how loud, which component states and ClientSim do not show reliably.
 
   python proc_audio.py <pid> <seconds> out.wav      -> writes the wav, prints RMS / peak in dBFS
   from proc_audio import record, rms_db             -> float32 array [frames, 2] at 48 kHz

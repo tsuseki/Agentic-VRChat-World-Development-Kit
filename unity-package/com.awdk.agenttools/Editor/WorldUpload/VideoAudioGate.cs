@@ -14,7 +14,8 @@ namespace AWDK.AgentTools
     /// Blocks the SDK build (Build and Test, Build and Publish) of a world where several video players could be heard at the same time.
     /// With two or more AVPro video players in the open scenes, every speaker's AudioSource must be referenced by an active zone script:
     /// a component whose class name ends in "AudioZones" and whose source switches <c>.enabled</c> (kit template <c>VideoAudioZones</c>).
-    /// AVPro in the client ignores mute and 3D distance, and ClientSim hides that, so no falloff or mute set-up passes.
+    /// Also blocks, with any number of players, an audio filter component on a speaker's GameObject: with one there, even disabled,
+    /// the real client plays the speaker at full volume at every distance and ignores mute. ClientSim hides that.
     /// Bridge eval: <c>return AWDK.AgentTools.VideoAudioGate.Check();</c> (read-only, first word OK or FAIL).
     /// </summary>
     public sealed class VideoAudioGate : IVRCSDKBuildRequestedCallback
@@ -40,6 +41,11 @@ namespace AWDK.AgentTools
 
             var speakers = roots.SelectMany(r => r.GetComponentsInChildren<VRCAVProVideoSpeaker>(true))
                 .Where(s => s.VideoPlayer != null && !EditorOnly(s.transform)).ToList();
+            var filtered = speakers.Where(HasFilter).ToList();
+            if (filtered.Count > 0)
+                return "FAIL audio filter on a video speaker (no distance falloff and no mute in the client, even when the filter is disabled). Remove the filter component from:"
+                    + string.Concat(filtered.Select(s => "\n  " + Path(s.transform)));
+
             int players = speakers.Select(s => s.VideoPlayer).Distinct().Count();
             if (players < 2) return "OK " + players + " video player(s) with speakers: no zones needed";
 
@@ -76,6 +82,11 @@ namespace AWDK.AgentTools
             }
             return sb.ToString();
         }
+
+        // measured in the client with AudioLowPassFilter; the other built-in filters use the same mechanism and are blocked as well
+        static bool HasFilter(Component c) =>
+            c.GetComponent<AudioLowPassFilter>() || c.GetComponent<AudioHighPassFilter>() || c.GetComponent<AudioEchoFilter>() ||
+            c.GetComponent<AudioDistortionFilter>() || c.GetComponent<AudioReverbFilter>() || c.GetComponent<AudioChorusFilter>();
 
         static bool EditorOnly(Transform t)
         {

@@ -459,7 +459,8 @@ renderer, area, shader, volumes, volume_areas, corners_in, position`.
 ## VideoAudioGate: video players heard at once
 
 `Editor/WorldUpload/VideoAudioGate.cs` (same asmdef as WorldUploader). `VideoAudioGate.Check()` is
-read-only and returns `OK ...` or `FAIL ...` with the uncovered speakers. With two or more AVPro
+read-only and returns `OK ...` or `FAIL ...` with the speakers at fault. An audio filter component on
+any AVPro speaker fails, even a disabled one (no falloff and no mute in the client). With two or more AVPro
 players, every speaker must be referenced by an active `*AudioZones` script that switches
 `AudioSource.enabled` (template `.omp/templates/udon/VideoAudioZones.cs.txt`). It also runs on every
 SDK world build and blocks it on `FAIL`. It checks the wiring, not the zone boxes.

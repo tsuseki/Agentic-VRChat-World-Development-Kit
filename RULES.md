@@ -198,10 +198,11 @@ In force for the whole session. Details, numbers and procedures: `.omp/AGENTS.md
     - Each area has its own separate player (own queue, sync and switch). Every speaker outside the
       area the player stands in has **`AudioSource.enabled = false`**, set by `VideoAudioZones`
       (`.omp/templates/udon/`).
-    - **Mute, volume and 3D falloff do not silence AVPro in the real client**, and ClientSim shows
-      them working. Never use them for this, never accept them as proof.
+    - **No audio filter component on a video speaker, not even a disabled one**: it makes the real
+      client ignore mute and distance falloff, and ClientSim doesn't show it. Never rely on mute or
+      falloff for isolation, never accept them as proof.
     - Adding, moving or merging a video player = add its speakers to `VideoAudioZones` in the same
       change, then `VideoAudioGate.Check()` must say OK. The SDK build is blocked otherwise; never
-      bypass it. Heard-only-here is proven by recording a real test client
-      yourself (`.omp/scripts/e2e/scenarios/video_isolation.py`, skill `vrc-e2e-multiplayer`),
-      never by ClientSim and never handed to the user.
+      bypass it. Heard-only-here, falloff and sound after off/on are proven by recording a real test
+      client yourself (`video_isolation.py` and `video_falloff.py` in `.omp/scripts/e2e/scenarios/`,
+      skill `vrc-e2e-multiplayer`), never by ClientSim and never handed to the user.

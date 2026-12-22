@@ -5,9 +5,9 @@ using VRC.SDKBase;
 /// <summary>
 /// Local audio isolation for a world with several video players: the player hears only the video player of the area he is in.
 ///
-/// A silent speaker gets AudioSource.enabled = false. Never replace that with mute, volume or 3D falloff: in the real client AVPro feeds
-/// the speaker through its filter chain, which ignores mute and distance, so every player in the world is heard everywhere.
-/// ClientSim plays through another path and shows mute and falloff working, so only Build and Test proves this.
+/// A silent speaker gets AudioSource.enabled = false. Never replace that with mute, volume or 3D falloff: one audio filter component on
+/// the speaker's GameObject, even a disabled one, makes the real client ignore mute and distance, and then every player is heard everywhere.
+/// ClientSim shows mute and falloff working even then, so only Build and Test proves this.
 ///
 /// Zones are boxes around islands or rooms; zone -1 is everywhere outside them (the main area). The players keep running underneath, so a
 /// speaker comes back at once and in sync. The state is re-asserted on every check, because a video root that is switched on, or the video module,

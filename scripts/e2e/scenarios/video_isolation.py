@@ -1,10 +1,13 @@
 """Hard rule 16 in the real client: is only the video player of the player's own area HEARD?
 
 Records the test client's own sound output (proc_audio.py) with every other world sound off:
-  1. fault state (zone script off) with one speaker on at a time: every player must be heard (positive control);
-  2. zone script on, every player running: at each place record, then switch the area's own player off with its
-     real switch and record again. What is left is what leaks from other areas: it must be silence. Right after,
-     isolation off at the same spot must be heard, or the silence only meant that nothing was playing.
+  1. every player must be heard at its own first place (positive control: all are running);
+  2. at each place record, then switch the area's own player off with its real switch and record again. What is left is
+     what leaks from other areas: it must be silence. Right after, the own player is switched on again and must be heard
+     at the same spot (at a place without a player: the first place's player), or the silence only meant that the client
+     had no sound output;
+  3. every player is heard at its own place again (they were still running during the silences).
+Distance fade and switching off and on: video_falloff.py.
 
 Config <project>/E2E/video_areas.json:
   {"players": ["<switch target path suffix>", ...],            one per video player
@@ -26,7 +29,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import vrc_e2e as v
 from proc_audio import record, rms_db, save_wav
 
-HEARD, SILENT = -75.0, -100.0  # dBFS RMS; quiet track intros reach -70, a disabled speaker gives digital silence (-140)
+HEARD, SILENT = -95.0, -110.0  # dBFS RMS; music through the spatializer is about -60 at the screen, -76 far out; off = -140
 RESTART = 35  # s: a player switched on again reloads its URL and starts a new track, often with a quiet intro
 SECONDS = 10
 
@@ -77,8 +80,7 @@ def main() -> int:
         dropouts = 0
 
         def switch_on(p: int) -> None:
-            """Switch player p on and make sure it sounds: after a switch-on the client's AVPro sometimes plays the picture with
-            no sound at all (seen with and without a zone script), which would read as a failed place here."""
+            """Switch player p on and make sure it sounds, or the next place would read as failed. Repeats are counted."""
             nonlocal dropouts
             for _ in range(5):
                 c.interact(cfg["players"][p], man)
@@ -95,23 +97,14 @@ def main() -> int:
                 switch_on(p)
         print("speakers:", [s["name"] for s in speakers()], flush=True)
 
-        c.tp(cfg["places"][0]["wp"], man)
-        time.sleep(2)
-        for p in range(len(spk)):
-            c.cmd(21, 3 + spk[p])
-            time.sleep(1.5)
-            row(f"control: isolation off, at {cfg['places'][0]['wp']}, only player {p}", listen(f"ctl_solo{p}"), "heard")
-        c.cmd(21, 1)
-        time.sleep(1.5)
-        row("control: isolation off, all players (the reported bug)", listen("ctl_all"), "heard")
-        c.cmd(21, 2)
+        def all_running(when: str) -> None:
+            for p in range(len(spk)):
+                wp = next(q["wp"] for q in cfg["places"] if q["own"] == p)
+                c.tp(wp, man)
+                time.sleep(2.5)
+                row(f"control {when}: player {p} at {wp}", listen(f"ctl_{when}{p}"), "heard")
 
-        def prove_playing(wp: str) -> None:
-            c.cmd(21, 1)
-            time.sleep(1.5)
-            row(f"{wp}: control, isolation off at this moment", listen(wp + "_ctl"), "heard")
-            c.cmd(21, 2)
-            time.sleep(0.5)
+        all_running("before")
 
         for place in cfg["places"]:
             wp, own = place["wp"], place["own"]
@@ -119,21 +112,25 @@ def main() -> int:
             time.sleep(2.5)
             if own is None:
                 row(f"{wp}: all players running, none belongs here", listen(wp), "silent")
-                prove_playing(wp)
+                ref = cfg["places"][0]["wp"]
+                c.tp(ref, man)
+                time.sleep(2.5)
+                row(f"{wp}: control right after, at {ref}", listen(wp + "_ctl"), "heard")
                 continue
             row(f"{wp}: all players running", listen(wp), "heard")
             c.interact(cfg["players"][own], man)
             time.sleep(2)
             row(f"{wp}: own player switched off, the others running", listen(wp + "_residual"), "silent")
-            prove_playing(wp)
             switch_on(own)
+            row(f"{wp}: control right after, own player on again", listen(wp + "_ctl"), "heard")
+        all_running("after")
         c.cmd(22, 2)
     finally:
-        (out / "result.json").write_text(json.dumps(rows, indent=1), encoding="utf-8")
         if a.keep or a.attach:
             v.save([c])
         else:
             print("killed", v.kill_all())
+        (out / "result.json").write_text(json.dumps(rows, indent=1), encoding="utf-8")
     print(f"silent after a switch-on: {dropouts} time(s)")
     print("RESULT", "FAIL " + "; ".join(bad) if bad else "PASS")
     return 1 if bad else 0

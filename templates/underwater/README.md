@@ -8,7 +8,7 @@ water volume, the world shows:
 - underwater fog: the scene fog's colour and density are swapped and the fog mode is kept;
 - the water surface seen from below: a rippled bright underside (swell, fine chop and splash rings where players
   enter the water) with an approximated Snell window, mirror-dark towards grazing angles;
-- a light muffle of the world's own AudioSources (low-pass filter and −2 dB).
+- a light muffle of the world's own AudioSources (low-pass filter and −2 dB), video players excepted.
 
 When the head surfaces, every value goes back bit-exact. Nothing is synced and other players are not affected.
 There is no toggle, so nothing needs to persist. Player voices are never touched.
@@ -250,7 +250,8 @@ state arrays are allocated once in `Start`. Not measured yet: measure `perf` and
 - **Never switch the fog mode at runtime**, because builds strip unused fog modes (see "Fog modes").
 - **Audio:** voices are untouched by design. Only scene AudioSources present at install time are muffled, so
   re-run `Install` after adding ambience or video. Sources that already have their own active or tuned
-  low-pass filter are skipped. Not tested with AVPro video speakers.
+  low-pass filter are skipped. AVPro video speakers are never muffled: a filter component on one, even a
+  disabled one, makes the client ignore its distance falloff and mute.
 - **Not verified in a headset.** The shaders use the single-pass-instanced stereo macros, and the wobble depends
   on the screen row only, so both eyes get the same offset. Not tested either: VRChat mirrors and the VRChat
   camera, which render without Unity fog state and may draw the overlay into their own image.
