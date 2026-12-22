@@ -80,6 +80,11 @@
 #   flute=dict(n, amt, base, base_h, twist, vary) (opt-in, use sides[0] = 2 n): depth-0 stems fluted like fused root
 #       strands: ring vertices alternate ridge (+amt, each strand x 1 +- vary) / groove (-amt), ridges deeper by
 #       base x toward the ground over base_h m (buttresses), the ring turned twist rad per m up (spiralling strands).
+#       On a far level (--lods) whose stem has fewer sides than the tree's own, every ring vertex takes one radius, that
+#       of a regular polygon as wide on average as the outline of LOD0's ridges: with 4 sides the ridge / groove
+#       alternation leaves 2 ridges and 2 grooves, a fin that is a thin stick seen edge-on, and with 3 sides the flare
+#       stands on one side only (SwampCypress LOD1 at 69 m, SwampCypressGrand LOD1 / LOD2; model gate 2026-12-22).
+#       far="alternate" keeps the alternation there (never wanted so far).
 #   crown fill_under=dict(frac, size, mindepth, minz, out, down) (sprig, opt-in): frac x count of the cards (within
 #       count, like fill) go on the inner limbs pointing out and down, so the crown reads as a leaf mass from under it.
 #   crown (rosette) dead start=<m>, tilt_z=True (opt-in): dead fronds hang from `start` m under the head top (not
@@ -1671,7 +1676,7 @@ def flare_axis(br):
         if d0.z > 1e-4: sp = pts[0] - Vector((d0.x / d0.z * sk / sa, d0.y / d0.z * sk / sa, sk))
     return [sp] + pts, [radii[0]] + radii, sk, h
 
-def tube(bm, br, sides, lobe_amt, cap, phase=0.0):  # phase: ring start angle (far levels: `phase`, so two LODs in one file share no ring edges)
+def tube(bm, br, sides, lobe_amt, cap, phase=0.0, far=False):  # phase: ring start angle (far levels: `phase`, so two LODs in one file share no ring edges)
     rings = []; acc = 0.0; prev_n = None
     pts, radii, skirt, fh = flare_axis(br)
     ST = CFG.get("stem_tip") if br.depth == 0 else None  # opt-in (header): stem end ring narrowed, low end cap
@@ -1707,11 +1712,16 @@ def tube(bm, br, sides, lobe_amt, cap, phase=0.0):  # phase: ring start angle (f
             # strands), each strand its own size, ridges deeper toward the base (buttresses), the ring turned by twist
             # rad/m with height so the strands spiral
             amp = FL["amt"] * fade * (1.0 + FL.get("base", 0.0) * max(0.0, 1.0 - acc / FL.get("base_h", 1.5)))
+            even = None
+            nr = max(3, CFG.get("sides", (7, 5, 4))[0] // 2)
+            if far and sides < 2 * nr and FL.get("far", "even") == "even":  # too few sides for the flutes (header): the ring as wide on average as the nr-gon of LOD0's ridges
+                sm = sum(1.0 + FL.get("vary", 0.4) * (((k * 0.618034 + 0.31) % 1.0) * 2 - 1) for k in range(nr)) / nr
+                even = (1.0 + amp * sm) * (nr * math.sin(math.pi / nr)) / (sides * math.sin(math.pi / sides))
         for s in range(sides):
             if FL:
                 a = 2 * math.pi * s / sides + FL.get("twist", 0.0) * acc
                 k = s // 2; sz = 1.0 + FL.get("vary", 0.4) * (((k * 0.618034 + 0.31) % 1.0) * 2 - 1)
-                lobe = 1.0 + amp * (sz if s % 2 == 0 else -1.0)
+                lobe = even if even is not None else 1.0 + amp * (sz if s % 2 == 0 else -1.0)
             else:
                 a = 2 * math.pi * s / sides + phase
                 lobe = 1.0 + lb * math.sin(3 * a + ph)
@@ -3230,7 +3240,7 @@ def make_lod(name, seed, lod1, full_rings=frozenset(), base_over=None, base_roun
         carrier = (list(b.pts), list(b.radii))  # the axis the cards snap to (snap_cards_to_bark)
         if getattr(b, "stub", None) is not None: b.pts, b.radii = stub_axis(b.pts, b.radii, b.stub)  # opt-in (mesh only)
         f0 = len(bm.faces); v0 = len(bm.verts)
-        tube(bm, b, sides, CFG.get("lobe", 0.16), CFG.get("caps", False), lv.get("phase", 0.0) if lv is not None else 0.0)  # lobe: trunk cross-section wobble (lumpy base)
+        tube(bm, b, sides, CFG.get("lobe", 0.16), CFG.get("caps", False), lv.get("phase", 0.0) if lv is not None else 0.0, far=lv is not None)  # lobe: trunk cross-section wobble (lumpy base)
         if getattr(b, "bflare", None) and getattr(b, "bflare_prof", None): flare_stretch(bm, v0, b.bflare_prof)  # along
         # (a stub keeps its whole axis here: its cards sit exactly where the meshed cane would have put them)
         spans.append((bi, f0, len(bm.faces))); meshed[bi] = carrier
