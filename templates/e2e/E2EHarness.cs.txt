@@ -16,6 +16,9 @@
 //             MirrorReflection) + occlusion on, then log; 18 screen camera far clip a metres, then log;
 //          19 restore the screen camera settings captured at start, then log;
 //          20 screen camera far clip a*10 metres (up to 980 m), then log.
+//          21 video sound isolation: 1 = OFF (zone scripts inactive, every video speaker on: the fault state,
+//             positive control), 2 = back ON, 3+k = OFF with only video speaker k on;
+//          22 all other sounds of the world: 1 = off, 2 = back; 23 log every video speaker.
 // Every result is a "[E2E]" line in the client's output_log, read by .omp/scripts/e2e/.
 using UdonSharp;
 using UnityEngine;
@@ -31,6 +34,10 @@ public class E2EHarness : UdonSharpBehaviour
     public string[] waypointNames;
     public UdonBehaviour[] targets;
     public string[] targetNames;
+    public AudioSource[] videoSpeakers;
+    public string[] videoSpeakerNames;
+    public AudioSource[] otherSources;
+    public GameObject[] audioZoneScripts;
     public float stateInterval = 2f;
 
     private const string Tag = "[E2E] ";
@@ -44,6 +51,8 @@ public class E2EHarness : UdonSharpBehaviour
     private int page;
     private float startFar;
     private bool startOccl;
+    private bool[] otherWasOn;
+    private int isolationArg = 2;
 
     private void Start()
     {
@@ -170,7 +179,58 @@ public class E2EHarness : UdonSharpBehaviour
             c.UseOcclusionCulling = startOccl;
             LogCameras("restore");
         }
+        else if (op == 21)
+        {
+            for (int z = 0; z < audioZoneScripts.Length; z++) audioZoneScripts[z].SetActive(a == 2);
+            isolationArg = a;
+            // The zone script can still run once in the frame it is switched off and would undo this.
+            if (a != 2) SendCustomEventDelayedFrames(nameof(_ForceSpeakers), 3);
+            Debug.Log(Tag + "isolation " + a);
+        }
+        else if (op == 22)
+        {
+            if (a == 1 && otherWasOn == null)
+            {
+                otherWasOn = new bool[otherSources.Length];
+                for (int s = 0; s < otherSources.Length; s++)
+                {
+                    if (otherSources[s] == null) continue;
+                    otherWasOn[s] = otherSources[s].enabled;
+                    otherSources[s].enabled = false;
+                }
+            }
+            else if (a == 2 && otherWasOn != null)
+            {
+                for (int s = 0; s < otherSources.Length; s++) if (otherSources[s] != null) otherSources[s].enabled = otherWasOn[s];
+                otherWasOn = null;
+            }
+            Debug.Log(Tag + "othersound " + a);
+        }
+        else if (op == 23) LogSpeakers();
         else Debug.Log(Tag + "err op=" + op + " arg=" + a);
+    }
+
+    public void _ForceSpeakers()
+    {
+        if (isolationArg == 2) return;
+        for (int s = 0; s < videoSpeakers.Length; s++)
+        {
+            videoSpeakers[s].mute = false;
+            videoSpeakers[s].enabled = isolationArg == 1 || s == isolationArg - 3;
+        }
+    }
+
+    private void LogSpeakers()
+    {
+        Vector3 me = Networking.LocalPlayer.GetPosition();
+        string line = Tag + "speakers";
+        for (int s = 0; s < videoSpeakers.Length; s++)
+        {
+            AudioSource v = videoSpeakers[s];
+            line += " | " + s + " " + videoSpeakerNames[s] + " active=" + v.gameObject.activeInHierarchy + " enabled=" + v.enabled
+                + " mute=" + v.mute + " vol=" + v.volume.ToString("F2") + " dist=" + Vector3.Distance(me, v.transform.position).ToString("F0");
+        }
+        Debug.Log(line);
     }
 
     private void LogCameras(string why)

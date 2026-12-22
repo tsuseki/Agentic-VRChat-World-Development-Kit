@@ -36,6 +36,8 @@ Rows marked `e2e` in a world's `Design/worlds/<World>/BUILD_AND_TEST.md` (writte
 | `.omp/scripts/e2e/vrc_e2e.py` | Driver + CLI: launch/tile/kill clients, OSC movement, harness commands, logs, screenshots, clicks, keys, Action Menu, personal mirror |
 | `.omp/scripts/e2e/ui/*.png` | Radial-menu page templates (1578x884 client area) |
 | `.omp/scripts/e2e/scenarios/personal_mirror.py` | Example scenario: personal mirror vs world camera settings |
+| `.omp/scripts/e2e/proc_audio.py` | Records the sound of one process only (WASAPI process loopback), dBFS levels, wav |
+| `.omp/scripts/e2e/scenarios/video_isolation.py` | Hard rule 16: which video players are really heard in each area, with positive controls (config in its header) |
 | `.omp/scripts/e2e/scenarios/mirror_presence.py` | Is a far-away player drawn in the observer's mirror? Present/absent diff with a positive control |
 
 ## Install in a project (once)
@@ -90,6 +92,9 @@ The client remaps OSC movement axes through a 0.1 deadzone before Udon sees them
 | 18 | screen camera far clip arg m |
 | 19 | restore screen camera settings |
 | 20 | screen camera far clip arg*10 m |
+| 21 | video sound isolation: 1 = off with every video speaker on (the fault, positive control), 2 = back on, 3+k = off with only speaker k on |
+| 22 | all other world sounds: 1 = off, 2 = back |
+| 23 | log every video speaker (active, enabled, mute, volume, distance) |
 
 Add world-specific ops in the harness copy of that project, never in the shipped scene.
 
@@ -124,6 +129,12 @@ Add world-specific ops in the harness copy of that project, never in the shipped
   Move, Mirror Snap, Calibration Mirror, Border, Show other users, Show World, Show UI. Re-focusing
   the client (a new driver process calls `focus()`) closes an open menu: do a whole menu path in
   one process, and screenshot every step.
+- **What a player hears is measurable:** record the client's own output with `proc_audio.py`. A disabled
+  speaker reads -140 dBFS; music about -50 to -60 at default volume, track intros down to -80. A
+  silent reading counts only if turning the isolation off at that same spot is heard right away.
+- **AVPro sound does not fade with distance** (measured: same level at 9 m and 85 m), and after a
+  player's root is switched off and on it often shows the picture with no sound (cave TV: 5 of 9
+  switch-ons without any zone script, 3 of 9 with it). Leaving the area and returning often brings it back.
 - Screenshots read the screen: a locked workstation (LogonUI running) or a covered window breaks
   them (`BitBlt failed` or black frames); the user's own input moves the real cursor into the
   client. Runs need the PC to themselves.

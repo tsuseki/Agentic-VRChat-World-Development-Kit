@@ -114,6 +114,20 @@ namespace AWDK.E2E
             h.publicVariables.TryAddVariable(new VRC.Udon.Common.UdonVariable<UdonBehaviour[]>("targets", tgt.ToArray()));
             h.publicVariables.TryAddVariable(new VRC.Udon.Common.UdonVariable<string[]>("targetNames", tgtN.ToArray()));
 
+            // Video sound isolation test (ops 21-23): speakers by component type name, so the kit needs no SDK video reference.
+            var speakers = new List<AudioSource>(); var speakerN = new List<string>(); var others = new List<AudioSource>();
+            foreach (var a in scene.GetRootGameObjects().SelectMany(g => g.GetComponentsInChildren<AudioSource>(true)))
+            {
+                if (a.GetComponents<Component>().Any(c => c != null && c.GetType().Name == "VRCAVProVideoSpeaker")) { speakers.Add(a); speakerN.Add(PathOf(a.transform)); }
+                else others.Add(a);
+            }
+            var zones = scene.GetRootGameObjects().SelectMany(g => g.GetComponentsInChildren<UdonBehaviour>(true))
+                .Where(u => u.programSource != null && u.programSource.name.Contains("AudioZones")).Select(u => u.gameObject).ToArray();
+            h.publicVariables.TryAddVariable(new VRC.Udon.Common.UdonVariable<AudioSource[]>("videoSpeakers", speakers.ToArray()));
+            h.publicVariables.TryAddVariable(new VRC.Udon.Common.UdonVariable<string[]>("videoSpeakerNames", speakerN.ToArray()));
+            h.publicVariables.TryAddVariable(new VRC.Udon.Common.UdonVariable<AudioSource[]>("otherSources", others.ToArray()));
+            h.publicVariables.TryAddVariable(new VRC.Udon.Common.UdonVariable<GameObject[]>("audioZoneScripts", zones));
+
             var sb = new StringBuilder("{\n  \"scene\": \"" + Esc(scene.path) + "\",\n  \"built\": \"" + DateTime.Now.ToString("s", Inv) + "\",\n  \"waypoints\": [");
             for (int i = 0; i < wpT.Count; i++)
             {
@@ -124,7 +138,8 @@ namespace AWDK.E2E
             sb.Append("\n  ],\n  \"targets\": [");
             for (int i = 0; i < tgt.Count; i++)
                 sb.Append(i == 0 ? "\n" : ",\n").Append(string.Format(Inv, "    {{\"index\": {0}, \"path\": \"{1}\"}}", i + 1, Esc(tgtN[i])));
-            sb.Append("\n  ]\n}\n");
+            sb.Append("\n  ],\n  \"videoSpeakers\": [").Append(string.Join(", ", speakerN.Select(n => "\"" + Esc(n) + "\""))).Append("],\n  \"audioZoneScripts\": ")
+                .Append(zones.Length).Append("\n}\n");
             Directory.CreateDirectory(Path.GetDirectoryName(ManifestPath));
             File.WriteAllText(ManifestPath, sb.ToString());
             Debug.Log(string.Format(Inv, "[E2EBuild] injected harness: {0} waypoints, {1} targets -> {2}", wpT.Count, tgt.Count, ManifestPath));

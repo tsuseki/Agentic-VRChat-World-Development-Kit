@@ -202,4 +202,6 @@ In force for the whole session. Details, numbers and procedures: `.omp/AGENTS.md
       them working. Never use them for this, never accept them as proof.
     - Adding, moving or merging a video player = add its speakers to `VideoAudioZones` in the same
       change, then `VideoAudioGate.Check()` must say OK. The SDK build is blocked otherwise; never
-      bypass it. Heard-only-here is proven in Build & Test, not ClientSim.
+      bypass it. Heard-only-here is proven by recording a real test client
+      yourself (`.omp/scripts/e2e/scenarios/video_isolation.py`, skill `vrc-e2e-multiplayer`),
+      never by ClientSim and never handed to the user.

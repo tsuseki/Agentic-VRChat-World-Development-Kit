@@ -8,6 +8,8 @@ Semantic versioning, one git tag `vX.Y.Z` per release; the current version is in
   playtest-reviewer accepted 3D falloff or mute, which AVPro ignores in the real client; they now
   require `AudioSource.enabled = false` through the new template `VideoAudioZones`.
 - `VideoAudioGate` (agenttools 0.5.0) blocks the SDK build when a speaker is not covered.
+- E2E scenario `video_isolation.py` with `proc_audio.py`: records a real test client's own sound and
+  proves which video players are heard in each area; harness ops 21-23 (fault state as control).
 
 ## 0.12.0 — 2026-12-19
 
