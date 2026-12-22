@@ -5,8 +5,8 @@ tags: [underwater, water, fog, fog stripping, FogMode, VRCShader, _Udon globals,
 summary: A head-in-water screen effect needs an asymmetric switch (on at depth > 0, off ~3 cm above), the world's own fog mode with per-mode density (Exp 5.54/d, ExpSq 2.355/d), _Udon-prefixed shader globals, no depth texture, and play-mode proof renders.
 ---
 Context: a local UdonSharp effect (head position against axis-aligned water boxes) that turns on a
-full-screen GrabPass overlay, swaps the scene fog, shows an underside quad of the water surface and
-muffles world AudioSources. The kit version is `.omp/templates/underwater/` (README has the full proof list).
+full-screen GrabPass overlay, swaps the scene fog and shows an underside quad of the water surface.
+The kit version is `.omp/templates/underwater/` (README has the full proof list).
 
 **Symptom 1, dry band:** with the head 0–3 cm under the surface the player saw a "drained pond": a dry,
 sunlit bed, clear sky straight up, no water surface, no fog.

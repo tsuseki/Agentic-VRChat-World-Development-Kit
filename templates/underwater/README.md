@@ -7,11 +7,10 @@ water volume, the world shows:
   up through the surface bent by its ripples and, on Strong only, fake caustic lines on the bed;
 - underwater fog: the scene fog's colour and density are swapped and the fog mode is kept;
 - the water surface seen from below: a rippled bright underside (swell, fine chop and splash rings where players
-  enter the water) with an approximated Snell window, mirror-dark towards grazing angles;
-- a light muffle of the world's own AudioSources (low-pass filter and −2 dB), video players excepted.
+  enter the water) with an approximated Snell window, mirror-dark towards grazing angles.
 
 When the head surfaces, every value goes back bit-exact. Nothing is synced and other players are not affected.
-There is no toggle, so nothing needs to persist. Player voices are never touched.
+There is no toggle, so nothing needs to persist. Sound is never touched.
 
 It is a world default, like jumping: every body of water players can enter gets it (world-pipeline C.2;
 `.omp/agents/world-builder.md` "Interactions & playability").
@@ -20,13 +19,13 @@ It is a world default, like jumping: every body of water players can enter gets 
 
 | Template | Copy to | What it is |
 |---|---|---|
-| `UnderwaterFX.cs.txt` | `<folder>/UnderwaterFX.cs` | UdonSharp runtime, sync None: head-vs-volume test, fades, fog swap, muffle, exact restore, splash-ring tracking of all players |
+| `UnderwaterFX.cs.txt` | `<folder>/UnderwaterFX.cs` | UdonSharp runtime, sync None: head-vs-volume test, fades, fog swap, exact restore, splash-ring tracking of all players |
 | `UnderwaterOverlay.shader.txt` | `<folder>/Shaders/UnderwaterOverlay.shader` | `World/UnderwaterOverlay`: one full-screen draw with a GrabPass, stereo-instanced safe |
 | `UnderwaterDome.shader.txt` | `<folder>/Shaders/UnderwaterDome.shader` | `World/UnderwaterDome`: camera-following cube in the fog colour that fills what no geometry covers (far-clip gap, sky below the horizon) |
 | `UnderwaterSurface.shader.txt` | `<folder>/Shaders/UnderwaterSurface.shader` | `World/UnderwaterSurface`: underside quad, `Cull Front`, unlit, alpha-blended, fogged |
 | `UnderwaterRipples.cginc.txt` | `<folder>/Shaders/UnderwaterRipples.cginc` | the surface slope (swell, chop, rings) both shaders share; a world's own water shader may include it |
 | `UnderwaterKit.cs.txt` | `<folder>/Editor/UnderwaterKit.cs` | installer `AWDK.Underwater.UnderwaterKit`, menu `Tools/AWDK/Underwater` |
-| `UnderwaterShots.cs.txt` | `<folder>/Editor/UnderwaterShots.cs` | play-mode proof jobs `AWDK.Underwater.UnderwaterShots` (sweep, bob, dive, splash, shots, perf, audio) |
+| `UnderwaterShots.cs.txt` | `<folder>/Editor/UnderwaterShots.cs` | play-mode proof jobs `AWDK.Underwater.UnderwaterShots` (sweep, bob, dive, splash, shots, perf) |
 
 `<folder>` is `Assets/<World>/Underwater/`, or a shared folder such as `Assets/_World/Shared/Underwater/`
 when several worlds in one project use it. Copy each template once per project; two copies of
@@ -59,8 +58,7 @@ sits inside an assembly definition, the `Editor/` scripts need an Editor-only as
 
    - The first call on a fresh project creates the assets and the program asset and returns `PREPARED ...`.
      Wait for the UdonSharp compile, then call it again.
-   - `OK ...` lists the volumes, the measured bed heights (`bedY`, the caustics' plane), the muffled AudioSources,
-     the fog mode and `fogEnd`, and warnings. Save the scene.
+   - `OK ...` lists the volumes, the measured bed heights (`bedY`, the caustics' plane), the fog mode and `fogEnd`, and warnings. Save the scene.
    - The optional fifth argument `undersideMargin` (metres per side) grows the underside quads. Use it for seas
      whose surface is visible beyond the volume from inside the water.
    - For flat water planes, `Tools/AWDK/Underwater/Install On Selected Water` (or
@@ -94,7 +92,7 @@ sits inside an assembly definition, the `Editor/` scripts need an Editor-only as
    | `SetBedY(volume, y)` | caustics plane of one body (the median bed of beds shallower than `CausticsMaxDepth` 6 m is used by default) |
    | `SetRings(gainSubtle, gainStrong, glowSubtle, glowStrong)` | per-preset splash ring look (defaults 1.5 / 2 and 0.35 / 1): Subtle's ring reads for ~2-3 s of its 3 s life, Strong's bold; re-syncs the Udon program |
    | `ScanTransparents()` | lists renderers whose material queue is above 3050 (they would draw over the underside) and counts the world-space canvases |
-   | `RefreshAudio()` | re-collect the scene's AudioSources into the muffle list after ambience/video was added to a scene that already has its `UnderwaterFX` |
+   | `RemoveMuffleFilters()` | once per world that had the old sound muffle: deletes the disabled low-pass filters it left on the AudioSources |
 
    Only the underside quad of the volume the head is in is shown, so bodies at several heights (sea + pools) do not float each other's undersides in the air. `Install` measures beds on a grid of at most ~200 steps per side, so a call on a km-wide sea stays short. For seas set `UnderwaterShots.MaxDepth` (e.g. 2.2) and `UnderwaterShots.TestRegion` (xMin, xMax, zMin, zMax) before `Start(..)`, so the proof's "deepest point" is a wading-depth shelf near a shore and not the deep. Extra proof jobs: `jump` (poses with `dropX`, `dropZ`, `dropH`: hand jump-ins seen from below), `udon` / `udonmove` (Udon cost of `_update`; spawn a crowd first with `VRC.SDK3.ClientSim.ClientSimMain.SpawnRemotePlayer()`; ClientSim remote players are moved by their transforms, not by `TeleportTo`).
 
@@ -108,7 +106,6 @@ sits inside an assembly definition, the `Editor/` scripts need an Editor-only as
 | Murk colour / strength | (0.10, 0.28, 0.28) / 0.25 | (0.03, 0.14, 0.14) / 0.55 |
 | Wobble amplitude / speed | 0.003 screen heights / 1.0 | 0.0085 / 1.5 |
 | Caustics | off | 0.35 |
-| Muffle | low-pass 5000 Hz, −2 dB | 4000 Hz, −2 dB |
 | Ripple tilt (swell + chop) / swell scale / speed | 0.45 / 0.8 per m / 0.6 | 0.7 / 0.8 / 0.8 |
 | Refraction looking up (screen shift per unit slope) | 0.03 | 0.05 |
 | Extra wobble next to a fresh ring | +1.0× the wobble | +0.5× |
@@ -169,9 +166,6 @@ The rings are tracked even while the local head is dry. A world's own top-surfac
 normal's x and z (the underside reads the same slope with the normal pointing down). Not built into any world
 water shader here.
 
-A world sound control that changes the muffled sources' volumes calls `_CaptureBaseVolumes` on `UnderwaterFX`
-afterwards, so surfacing restores the player's level and not the one at Start.
-
 ## Proof (play mode, ClientSim)
 
 Run every check in **play mode**. Edit-mode renders can draw the water flat black after a scene reopen: the
@@ -190,7 +184,6 @@ return AWDK.Underwater.UnderwaterShots.Start("sweep", @"C:\Temp\underwater");   
 | `dive` (walk-in from the nearest shore to the deepest point and back, crouch eye height) | `flipsOn=1 flipsOff=1`, `amountDirectionReversals=1`, `EXACT_RESTORE=True`, `overlayActive=False`; `ringsPushed` rises (one step-in ring plus wake rings while wading) |
 | `splash` (`Start("splash", dir, 1600, 900)`: the local player drops in from 1.2 m above the deepest point, then its head goes under 2 m away) | `ringsPushed` +1 within ~1 s, `rings global length=8`, newest ring at the drop point with amplitude ≥ 0.9; frames `splash_0.4s` … `splash_2.4s` show a bright ring spreading over the underside and bending the window, `splash_4.5s` is calm again; `ringBoost` > 0 in the first frames and 0 at 4.5 s |
 | `shots` (`Start("shots", dir, 1600, 900)`; optional `posesJson`) | per pose `_0_above` (the camera 1 m above the water, head dry: the water looks as it did before install, overlay and underside inactive), `_1_subtle`, `_2_strong`. Default poses at the deepest point: across, up at the surface (Snell window), toward the shore, down at the bed. Make one contact sheet (rows = poses, columns = above / Subtle / Strong) for the user's strength pick |
-| `audio` | submerged: filter on at the preset cutoff, volume ×0.794 (−2 dB); surfaced: filter off, volume exactly as before. A scene without AudioSources reports 0 |
 | `perf` | overlay + underside on vs off at the first pose; record both medians |
 
 `sweep` and `bob` must log `ringsPushed total=0` (the feet never cross the surface), so the ripple code adds no
@@ -248,10 +241,11 @@ state arrays are allocated once in `Start`. Not measured yet: measure `perf` and
   several footprints. Wave-displaced water leaves a band of the wave height.
 - **Only `_Udon`-prefixed shader globals can be set from Udon** (`VRCShader.SetGlobal*`), hence `_UdonUW_*`.
 - **Never switch the fog mode at runtime**, because builds strip unused fog modes (see "Fog modes").
-- **Audio:** voices are untouched by design. Only scene AudioSources present at install time are muffled, so
-  re-run `Install` after adding ambience or video. Sources that already have their own active or tuned
-  low-pass filter are skipped. AVPro video speakers are never muffled: a filter component on one, even a
-  disabled one, makes the client ignore its distance falloff and mute.
+- **No sound muffle.** Earlier versions muffled the world's AudioSources with a low-pass filter each. Removed: on
+  an AVPro video speaker the filter, even disabled, makes the client ignore distance falloff and mute, and a
+  volume change while surfacing stored the lowered volume as the normal one. Don't add it back.
+  Upgrading a world: update the scripts, delete the `_CaptureBaseVolumes` call from its sound control, run
+  `RemoveMuffleFilters()`, and check the prefabs for left-over filters.
 - **Not verified in a headset.** The shaders use the single-pass-instanced stereo macros, and the wobble depends
   on the screen row only, so both eyes get the same offset. Not tested either: VRChat mirrors and the VRChat
   camera, which render without Unity fog state and may draw the overlay into their own image.

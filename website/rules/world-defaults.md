@@ -130,8 +130,9 @@ head is below the surface, that player gets:
 
 - a full-screen overlay: tint, slight desaturation, murk at the screen edges, a gentle wobble,
 - underwater fog, made by swapping the scene fog's colour and density while its mode is kept,
-- the water surface seen from below, rippled, with splash rings where players enter the water,
-- the world's own sound sources muffled by a low-pass filter and turned down 2 dB. Player voices are never touched.
+- the water surface seen from below, rippled, with splash rings where players enter the water.
+
+Sound is never changed under water.
 
 | Setting | Value |
 |---|---|

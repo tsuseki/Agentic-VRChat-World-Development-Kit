@@ -19,9 +19,7 @@ namespace AWDK.Underwater
     /// Install creates what it needs on first use (two quad meshes, two materials, the U# program asset) under the
     /// folder of UnderwaterFX.cs or AssetFolder. When it had to create the program asset it returns PREPARED: wait for
     /// the UdonSharp compile, then call Install again.
-    /// Every AudioSource of the scene gets a disabled AudioLowPassFilter and joins the muffle list (sources that already
-    /// carry their own active or tuned low-pass filter are skipped and reported).
-    /// New objects only: nothing existing is touched except those AudioLowPassFilter components.
+    /// New objects only: nothing existing is touched. Sound is never touched.
     /// All entry points are static and return a plain-text report (call them from bridge eval).
     /// </summary>
     public static class UnderwaterKit
@@ -237,22 +235,10 @@ namespace AWDK.Underwater
                 surfaces.Add(s);
             }
 
-            // scene audio sources: a disabled low-pass filter each, listed for the script (voices are not scene sources)
-            var srcs = new List<AudioSource>(); var filters = new List<AudioLowPassFilter>(); var skipped = new List<string>();
-            foreach (var a in Object.FindObjectsOfType<AudioSource>(true))
-            {
-                if (a.gameObject.scene != scene || a.transform.IsChildOf(root.transform) || IsVideoSpeaker(a)) continue;
-                var lp = a.GetComponent<AudioLowPassFilter>();
-                if (lp != null && (lp.enabled || lp.cutoffFrequency < 21999f)) { skipped.Add(a.name); continue; } // the source's own filter
-                if (lp == null) lp = a.gameObject.AddComponent<AudioLowPassFilter>();
-                lp.enabled = false; lp.cutoffFrequency = 22000f;
-                srcs.Add(a); filters.Add(lp);
-            }
-
             bool created = fx == null;
             if (created) fx = root.AddUdonSharpComponent<UnderwaterFX>();
             fx.volumes = volumes.ToArray(); fx.surfaces = surfaces.ToArray(); fx.overlay = root.transform.Find("Overlay").gameObject; fx.dome = EnsureDome(root);
-            fx.mutedSources = srcs.ToArray(); fx.mutedFilters = filters.ToArray(); fx.bedY = bed.ToArray(); fx.volumeRipple = ripple.ToArray();
+            fx.bedY = bed.ToArray(); fx.volumeRipple = ripple.ToArray();
             var fogNote = "";
             if (created)
             {
@@ -269,11 +255,10 @@ namespace AWDK.Underwater
 
             EditorSceneManager.MarkSceneDirty(scene);
             var sb = new StringBuilder("OK volumes=" + volumes.Count + " (+" + footprints.Length + ") surfaces=" + surfaces.Count);
-            sb.Append(" audioSources=" + srcs.Count + " surfaceY=" + surfaceY.ToString("F3", Inv) + " bottomY=" + bottomY.ToString("F3", Inv));
+            sb.Append(" surfaceY=" + surfaceY.ToString("F3", Inv) + " bottomY=" + bottomY.ToString("F3", Inv));
             sb.Append(" bedY=");
             for (int i = 0; i < bed.Count; i++) sb.Append((i > 0 ? "," : "") + bed[i].ToString("F2", Inv));
             sb.Append(" fogMode=" + RenderSettings.fogMode + " fogEnd=" + fx.fogEnd[0].ToString("F1", Inv) + "/" + fx.fogEnd[1].ToString("F1", Inv) + fogNote);
-            if (skipped.Count > 0) sb.Append(" skippedAudio(own low-pass)=" + string.Join(",", skipped));
             if (!RenderSettings.fog) sb.Append(" WARNING: scene fog is OFF; builds then contain no fog variants and the underwater fog will not render: turn fog on (any mode) first");
             sb.Append(" | " + ScanTransparents());
             sb.Append(" | save the scene");
@@ -471,42 +456,26 @@ namespace AWDK.Underwater
         }
 
         /// <summary>
-        /// Re-collects the scene's AudioSources into the muffle list without rebuilding anything (run it after ambience, waves or video
-        /// were added to a scene that already has its UnderwaterFX). Same rules as Install: a disabled low-pass filter per source;
-        /// sources with their own active or tuned low-pass filter are skipped and reported.
+        /// Cleans a scene that had the old underwater sound muffle: deletes every disabled, untuned AudioLowPassFilter that muffle
+        /// left on the AudioSources (on an AVPro video speaker it makes the client ignore distance falloff and mute). Active or
+        /// tuned filters are someone's own: kept and reported.
         /// </summary>
-        public static string RefreshAudio()
+        public static string RemoveMuffleFilters()
         {
             var fx = FindFx();
-            if (fx == null) return "ERROR no " + RootName + " in the open scene: Install first";
+            if (fx == null) return "ERROR no " + RootName + " in the open scene";
             var scene = EditorSceneManager.GetActiveScene();
-            var root = fx.gameObject;
-            var srcs = new List<AudioSource>(); var filters = new List<AudioLowPassFilter>(); var skipped = new List<string>();
-            foreach (var a in Object.FindObjectsOfType<AudioSource>(true))
+            int removed = 0; var kept = new List<string>();
+            foreach (var lp in Object.FindObjectsOfType<AudioLowPassFilter>(true))
             {
-                if (a.gameObject.scene != scene || a.transform.IsChildOf(root.transform) || IsVideoSpeaker(a)) continue;
-                var lp = a.GetComponent<AudioLowPassFilter>();
-                bool ours = lp != null && fx.mutedFilters != null && System.Array.IndexOf(fx.mutedFilters, lp) >= 0;
-                if (lp != null && !ours && (lp.enabled || lp.cutoffFrequency < 21999f)) { skipped.Add(a.name); continue; }
-                if (lp == null) lp = a.gameObject.AddComponent<AudioLowPassFilter>();
-                lp.enabled = false; lp.cutoffFrequency = 22000f;
-                srcs.Add(a); filters.Add(lp);
+                if (lp.gameObject.scene != scene) continue;
+                if (lp.enabled || lp.cutoffFrequency < 21999f) { kept.Add(lp.name); continue; }
+                Object.DestroyImmediate(lp); removed++;
             }
-            fx.mutedSources = srcs.ToArray(); fx.mutedFilters = filters.ToArray();
-            var sb = new StringBuilder("OK audioSources=" + srcs.Count + ":");
-            foreach (var s in srcs) sb.Append(" " + s.name);
-            if (skipped.Count > 0) sb.Append(" skippedAudio(own low-pass)=" + string.Join(",", skipped));
-            return Commit(fx, sb.ToString());
+            return Commit(fx, "OK removed=" + removed + (kept.Count > 0 ? " kept(own low-pass)=" + string.Join(",", kept) : ""));
         }
 
         // ---- helpers ------------------------------------------------------------------------------------------------
-
-        // Never muffled: a low-pass filter on an AVPro speaker, even a disabled one, makes the real client play it at full
-        // volume at every distance and ignore mute (ClientSim doesn't show it). Its volume belongs to the video player.
-        static bool IsVideoSpeaker(AudioSource a)
-        {
-            return a.GetComponent<VRC.SDK3.Video.Components.AVPro.VRCAVProVideoSpeaker>() != null;
-        }
 
         // the far dome child of the root (created when missing): half-extent DomeSize m around the camera, inactive on land
         public static float DomeSize = 100f;

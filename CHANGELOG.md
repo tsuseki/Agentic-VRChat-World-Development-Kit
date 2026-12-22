@@ -9,8 +9,8 @@ Semantic versioning, one git tag `vX.Y.Z` per release; the current version is in
   through the new template `VideoAudioZones`.
 - **Fixed: the underwater kit broke video player sound.** Its installer put a disabled low-pass
   filter on every AudioSource; on an AVPro speaker that makes the real client ignore distance falloff
-  and mute. Video speakers are now left out. Worlds that already have the underwater effect: remove
-  the `AudioLowPassFilter` from their video speakers.
+  and mute. **The underwater sound muffle is removed altogether**; the look is unchanged. Worlds that
+  already have the effect: upgrade steps in `templates/underwater/README.md` ("No sound muffle").
 - `VideoAudioGate` (agenttools 0.5.0) blocks the SDK build when a speaker is not covered by a zone
   script or carries an audio filter.
 - E2E scenarios `video_isolation.py` and `video_falloff.py` with `proc_audio.py`: record a real test

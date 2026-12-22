@@ -22,7 +22,6 @@ namespace AWDK.Underwater
     ///                           fog restored bit-exact (EXACT_RESTORE=True), overlay inactive after surfacing
     ///   Start("shots", outDir, w, h)  above-water reference + Subtle + Strong frames per pose (PNG in outDir)
     ///   Start("perf", outDir, w, h)   render cost with the overlay and underside on vs off (editor numbers)
-    ///   Start("audio", outDir)  every muffled source: filter and volume surfaced / submerged / surfaced
     ///   Start("splash", outDir, w, h) the local player drops into the water from 1.2 m: one splash ring (ringsPushed +1,
     ///                           amplitude near 1), then the head goes under next to it and frames look up at the ring
     ///                           as it spreads (_splash_<age>.png) plus a calm frame; logs the ring globals
@@ -91,13 +90,12 @@ namespace AWDK.Underwater
             if (mode == "shots") job = ShotsJob(outDir, w, h);
             else if (mode == "dive") job = DiveJob();
             else if (mode == "perf") job = PerfJob(w, h);
-            else if (mode == "audio") job = AudioJob();
             else if (mode == "bob") job = BobJob();
             else if (mode == "sweep") job = SweepJob();
             else if (mode == "splash") job = SplashJob(outDir, w, h);
             else if (mode == "jump") job = JumpJob(outDir, w, h);
             else if (mode == "udon" || mode == "udonmove") job = UdonCostJob(mode == "udonmove");
-            else return "ERROR unknown mode " + mode + " (sweep, bob, dive, shots, perf, audio, splash, jump, udon, udonmove)";
+            else return "ERROR unknown mode " + mode + " (sweep, bob, dive, shots, perf, splash, jump, udon, udonmove)";
 
             Log.Clear(); _name = mode; _running = true;
             Say("volume=" + _vol + " surface=" + F(_surface) + " deepest bed=" + F(_deepBed) + " at (" + F(_deep.x, "F2") + ", " + F(_deep.y, "F2") + ")"
@@ -595,30 +593,6 @@ namespace AWDK.Underwater
             }
             yield return Surface();
             Say("restore exact=" + (before == Fog()) + " before " + before + " after " + Fog());
-        }
-
-        // muffle check: every scene AudioSource with a low-pass filter, surfaced / submerged / surfaced
-        static IEnumerator AudioJob()
-        {
-            var p = _poses[0];
-            Say("audio sources with a filter: " + System.Array.FindAll(Object.FindObjectsOfType<AudioSource>(), s => s.GetComponent<AudioLowPassFilter>() != null).Length);
-            yield return Surface();
-            AudioReport("surfaced before");
-            PlaceHead(p.x, p.z, p.headY, p.yaw);
-            { int g = 0; while (g++ < 900 && Var("amount") < 0.999f) yield return WaitFrames(1); }
-            yield return WaitFrames(5);
-            AudioReport("submerged");
-            yield return Surface();
-            AudioReport("surfaced after");
-        }
-
-        static void AudioReport(string tag)
-        {
-            foreach (var s in Object.FindObjectsOfType<AudioSource>())
-            {
-                var lp = s.GetComponent<AudioLowPassFilter>(); if (lp == null) continue;
-                Say(tag + ": " + s.name + " filterEnabled=" + lp.enabled + " cutoff=" + lp.cutoffFrequency.ToString("R", Inv) + " volume=" + s.volume.ToString("R", Inv));
-            }
         }
     }
 }

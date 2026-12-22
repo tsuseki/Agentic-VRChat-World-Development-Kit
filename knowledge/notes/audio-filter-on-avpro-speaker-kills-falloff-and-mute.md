@@ -17,7 +17,7 @@ sources: in-house
 
 The spatializer setting makes no difference to this. `isPlaying=False` on an audible speaker is the tell-tale. Only the low-pass filter was measured; the other built-in filters are assumed to do the same.
 
-**Fix:** remove the filter component (disabling it is not enough) and leave video speakers out of the muffle list. After that, in the real world: level follows the custom rolloff within 3 dB from 60 to 110 m, silence past the end.
+**Fix:** remove the filter component (disabling it is not enough). The kit's underwater effect no longer touches sound at all. After the removal, in the real world: level follows the custom rolloff within 3 dB from 60 to 110 m, silence past the end.
 
 **Still use `AudioSource.enabled = false` for isolation** (hard rule 16): it held even with the filter present, while mute and falloff fail silently as soon as any tool adds a filter.
 
