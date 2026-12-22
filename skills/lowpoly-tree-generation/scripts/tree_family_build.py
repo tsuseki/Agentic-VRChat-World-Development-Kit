@@ -169,6 +169,9 @@
 #       metres on every axis (rad + m), so the allowed overhang is the same in metres on the long faces and on the ends
 #       (a relative clamp 0.3 let the end sprays of a 3 m hedge section stand 0.45 m past its end planes: loose end
 #       tufts, Park C1-park-pass4 YHC1). No draws: off = identical builds.
+#       clamp_m=(x, y, z) (opt-in): per-axis metres, e.g. a hedge section whose cane shell (rad x) reaches the half
+#       pitch of a run, so the outer face sprays of butted sections meet at the joint, while its ends are still held
+#       to a small overhang (Park YHC2 / PHC2 round 4). A number = unchanged.
 #   crown surface inner=dict(inset=0.15, size=0.7, step=0.4, cells=[...], jitter=35, seed=8053) (opt-in; K-C clipped
 #       box/ellipsoid shells): after every other card, a shell of large cards just inside the clip surface: the shell
 #       (c, rad - inset; inset a number or per-axis (x, y, z) m) is gridded at about `step` m over its long faces, ends
@@ -186,6 +189,11 @@
 #       (corners to 0.985 / 0.96 / 0.93 / 0.9 x the fit half-axes, never up off the ground), keeping its size, and is
 #       shrunk only if that fails: the end columns reach the end planes at full size, so the inner shells of
 #       neighbouring sections in a run overlap at the joint (Park YHC2/PHC2). Prints `slid`. Off = identical builds.
+#       inner ends=dict(inset=0.05, size=<crown size>, step=<inner step>, cells=<crown cells>) (opt-in): after the
+#       inner cards (same random sequence, so they are unchanged) a layer of crown sprays on both end planes, gridded
+#       at `step` on the shell (rad - inset; a number or per-axis), turned by end_yaw and fitted like the inner end
+#       cards: the square ends of a hedge section whose canes all climb its long faces (so that butted sections meet
+#       at the joints) stay leafy, not a panel of the dark inner cards (Park YHC2 round 4). Off = identical builds.
 #       inner fit_m=<m> | (x, y, z) (opt-in): the inner cards fit against the clip surface grown by these metres
 #       instead of clamp_m (e.g. x 0.2 with clamp_m 0.1: the transparent margin of an end-column card may pass the end
 #       plane, so its leaves reach the outer sprays' envelope and overlap the next section's). Off = identical builds.
@@ -469,6 +477,9 @@
 #       cards shrink/skip to stay above it); proxy="cone"; proxy="dome" (opt-in, ground mounds): ellipsoid normals
 #       centred at 0.35 of the leaf height with an up bias (tree_normals DOME_C / DOME_UP), so the side and back
 #       cards of a mound shade grey, not black; other proxies unchanged
+#   proxy="slab" (opt-in; clipped hedge sections that butt into a run, Park YHC2 / PHC2): ellipsoid normals whose
+#       long-axis component fades to 0 toward the long faces and the top (tree_normals SLAB), so every face shades
+#       alike along the whole section and a run shows no light/dark step at its joints; other proxies unchanged
 #   bend (0.0)   upward pull per stem segment (a leaning palm trunk curving up), stem_segs (6) segments per stem
 #   stem_curve=dict(keys=[(f, deg), ...], foot_split=2)   opt-in, replaces `bend` for the stems: each stem's tilt from
 #       vertical follows the keys (f = arc fraction 0..1, smoothstep between keys), scaled per stem by its drawn lean
@@ -646,6 +657,11 @@ def shell_grad(q, R, S):
     p = S.get("p", 2.0)
     f = lambda v, r: math.copysign(abs(v / r) ** (p - 1) / r, v)  # noqa: E731
     return Vector((f(q.x, R[0]), f(q.y, R[1]), f(q.z, R[2])))
+
+def clamp_m3(SF):
+    """crown surface clamp_m as (x, y, z) metres (a number = the same on every axis)."""
+    m = SF["clamp_m"]
+    return tuple(m) if isinstance(m, (tuple, list)) else (m, m, m)
 
 def end_yaw_q(A, EY):
     """crown surface end_yaw=(lo, hi): the turn about the vertical through a card's root A on an end face, lo..hi deg
@@ -1168,7 +1184,19 @@ def stem_layout_points(SL, cnt, seed):
     distance from the origin, so stem 0 (the full-size one) stands in the middle. Also read by build_skeleton: `rim`
     (m, default 1) = distance at which a stem reaches its full lean, `lean_min` (0.3) = lean share at the centre;
     opt-in `axis_out` (m): stems lean out from the centre segment x in [-axis_out, axis_out] (y = 0) instead of the
-    centre point, so a strip fans to both sides along its whole length (no bare middle); off = identical builds."""
+    centre point, so a strip fans to both sides along its whole length (no bare middle); off = identical builds.
+    opt-in `fixed`=[(x, y, az_deg[, length_m[, lean]]), ...] (build_skeleton): the last len(fixed) stems (the outermost
+    bases) stand on these bases instead and lean toward az (that long, and with that lean = tan of the angle off
+    vertical, when given), every random draw still taken: e.g. one cane on each long face at each end of a clipped
+    hedge section, so the outer sprays of butted sections meet at the joints whatever the seed (Park YHC2 / PHC2
+    round 4). A cane that leans out past the `hug` level is pulled back onto it radially, i.e. away from the end
+    (0.15 m on the clipped yew, more on a thinner shell): to hold a cane at its x, stand it just inside the level
+    with a small lean. Off = identical builds.
+    opt-in `stub`=dict(x=<m>, m=<m>) (build_skeleton, make_lod): of every stem whose base stands |x| >= x from the
+    centre only the first m metres of bark are meshed (stub_axis; tapered to a tip); its cards stay exactly where
+    the whole stem puts them (the attach report still measures them against that axis): the end canes of a hedge
+    section are card carriers whose bark would show as the same bare canes at every joint of a run (Park Y-n1).
+    Off = identical builds."""
     rng = random.Random(seed * 101 + 7); pts = []; gap = SL.get("gap", 0.12); kind = SL.get("kind", "disc")
     for _ in range(cnt * 400):
         if len(pts) == cnt: break
@@ -1188,6 +1216,8 @@ def build_skeleton(seed):
     parents = []
     SL = CFG.get("stem_layout")  # opt-in (bamboo groves, screens): stem bases scattered over an area, not on a ring
     if SL: SLP = stem_layout_points(SL, cnt, seed)
+    FX = (SL or {}).get("fixed") or []  # opt-in (stem_layout_points): the outermost stems on given bases / headings
+    for j, f in enumerate(FX): SLP[cnt - len(FX) + j] = Vector((f[0], f[1], 0.0))
     for k in range(cnt):
         if "lean_dir" in CFG:  # all stems lean one way, fanned around that azimuth
             az = CFG["lean_dir"] + (k - (cnt - 1) / 2) * CFG.get("lean_fan", 0.5) + rng.uniform(-0.15, 0.15)
@@ -1204,7 +1234,9 @@ def build_skeleton(seed):
             if SL.get("axis_out") is not None:  # opt-in: out from the centre segment, not the centre point
                 rad.x -= max(-SL["axis_out"], min(SL["axis_out"], base.x))
             if "lean_dir" not in CFG and rad.length > 1e-3: az = math.atan2(rad.y, rad.x) + (az - 2 * math.pi * k / cnt)
+            if k >= cnt - len(FX): az = math.radians(FX[k - (cnt - len(FX))][2])
             le *= SL.get("lean_min", 0.3) + (1.0 - SL.get("lean_min", 0.3)) * min(1.0, rad.length / rim)
+            if k >= cnt - len(FX) and len(FX[k - (cnt - len(FX))]) > 4: le = FX[k - (cnt - len(FX))][4]
             d = Vector((math.cos(az) * le, math.sin(az) * le, 1.0))
         sc = 1.0 if k == 0 or cnt < 4 else rng.uniform(0.7, 1.0)
         SC = CFG.get("stem_curve")
@@ -1214,6 +1246,7 @@ def build_skeleton(seed):
                                       CFG.get("stem_segs", 6), out, gn, seed + k, SC))
         else:
             Ld = rng.uniform(*L) * sc   # (drawn here, as the argument was: the same draw order)
+            if SL and k >= cnt - len(FX) and len(FX[k - (cnt - len(FX))]) > 3: Ld = FX[k - (cnt - len(FX))][3]
             def mk_stem(dd):
                 tmp = []
                 b0 = grow(base, dd, Ld, r0 * sc, r1 * sc, CFG.get("stem_segs", 6), 0, tmp, gn, CFG.get("bend", 0.0),
@@ -1236,6 +1269,8 @@ def build_skeleton(seed):
                 if best[0] > 1e-9: AVOID_STATS["stems_unresolved"] = AVOID_STATS.get("stems_unresolved", 0) + 1
                 sb, tmp = best[2], best[3]
             out.extend(tmp); parents.append(sb)
+        if SL and SL.get("stub") and abs(base.x) >= SL["stub"]["x"] and parents[-1] is not None:
+            parents[-1].stub = SL["stub"]["m"]  # opt-in stem_layout stub: bark meshed that far only
         SP = CFG.get("stem_profile")
         if SP and parents[-1] is not None:  # opt-in: radius x a smoothstep profile over the arc fraction (palm swellings)
             st = parents[-1]; seg = [(st.pts[i + 1] - st.pts[i]).length for i in range(len(st.pts) - 1)]
@@ -2134,7 +2169,7 @@ def sprig_crown(bm, uvl, branches, rng, count, size, fold, lod1=False, keep=None
         if SF and SF.get("end_yaw") and g.length > 1e-9 and abs(g.x) > 0.7 * g.length:  # opt-in (header: crown surface
             q_ = end_yaw_q(A, SF["end_yaw"]); d, roll = q_ @ d, q_ @ roll  # end_yaw): an end-face card turned off its plane
         if SF and (SF.get("clamp") is not None or SF.get("clamp_m") is not None):  # opt-in: every corner inside the
-            CRd = [x + SF["clamp_m"] for x in SF["rad"]] if SF.get("clamp_m") is not None else SF["rad"]  # shell (shell_rho):
+            CRd = [x + m_ for x, m_ in zip(SF["rad"], clamp_m3(SF))] if SF.get("clamp_m") is not None else SF["rad"]  # shell (shell_rho):
             CTl = 0.0 if SF.get("clamp_m") is not None else SF["clamp"]  # 1 + clamp, or the shell grown by clamp_m m
             def _fit(dd, rr, s):  # clipped face and its edges stay crisp; no draws
                 return max(shell_rho(x - c0, CRd, SF) for x in sprig_card(bm, uvl, A, dd, rr, s, fold, cell, dry=True)) <= 1.0 + CTl
@@ -2471,14 +2506,14 @@ def sprig_crown(bm, uvl, branches, rng, count, size, fold, lod1=False, keep=None
     SI = (C.get("surface") or {}).get("inner") if C["mode"] == "sprig" else None
     if SI and probe is None:  # opt-in (header: crown surface inner): large cards on a shell just inside the clip surface
         SF = C["surface"]; c0 = Vector(SF["c"]); R = SF["rad"]; ins = SI.get("inset", 0.15)
-        Rf = [x + SF["clamp_m"] for x in R] if SF.get("clamp_m") is not None else R  # the fit shell (outer cards' clamp)
+        Rf = [x + m_ for x, m_ in zip(R, clamp_m3(SF))] if SF.get("clamp_m") is not None else R  # the fit shell (outer cards' clamp)
         if SI.get("fit_m") is not None:  # opt-in inner fit_m: the inner cards' own fit shell (m, or per axis (x, y, z))
             fm = SI["fit_m"] if isinstance(SI["fit_m"], (tuple, list)) else (SI["fit_m"],) * 3
             Rf = [R[i] + fm[i] for i in range(3)]
         ins = tuple(ins) if isinstance(ins, (tuple, list)) else (ins, ins, ins)
         Ri = [max(0.02, R[i] - ins[i]) for i in range(3)]; st = SI.get("step", 0.4); jit = SI.get("jitter", 35.0)
         icells = [cells[i] for i in SI.get("cells", range(len(cells)))]; irng = random.Random(SI.get("seed", 8053))
-        def igrid(a, b):  # cell centres over [-a, a] x [-b, b], about `st` apart
+        def igrid(a, b, st=st):  # cell centres over [-a, a] x [-b, b], about `st` apart
             na, nb = max(1, round(2 * a / st)), max(1, round(2 * b / st))
             return [(-a + (i + 0.5) * 2 * a / na, -b + (j + 0.5) * 2 * b / nb) for i in range(na) for j in range(nb)]
         ipts = []
@@ -2493,15 +2528,23 @@ def sprig_crown(bm, uvl, branches, rng, count, size, fold, lod1=False, keep=None
                 ipts += [Vector((sx * (Ri[0] - e), s * Ri[1], v)) for sx in (1, -1) for v in vs]
                 ipts += [Vector((u, s * Ri[1], Ri[2] - e)) for u in us]
         imade, ishrunk, iskip, islid = 0, 0, 0, 0; gnd = C.get("ground", 0.0) or 0.0
-        for q in ipts:
-            q = q / max(1e-9, shell_rho(q, Ri, SF)); n = shell_grad(q, Ri, SF).normalized()  # onto the inner level surface
+        ijobs = [(q, Ri, SI.get("size", 0.7), icells) for q in ipts]
+        EN = SI.get("ends")
+        if EN:  # opt-in inner ends (header): a layer of crown sprays on both end planes, drawn after the inner cards
+            ei = EN.get("inset", 0.05); ei = tuple(ei) if isinstance(ei, (tuple, list)) else (ei, ei, ei)
+            Re = [max(0.02, R[i] - ei[i]) for i in range(3)]
+            ecells = [cells[i] for i in EN.get("cells", C.get("cells", range(len(cells))))]
+            ijobs += [(Vector((s * Re[0], u, v)), Re, EN.get("size", C.get("size", 0.6)), ecells)
+                      for s in (1, -1) for u, v in igrid(Re[1], Re[2], EN.get("step", st))]
+        for q, Ri_, isz, icl in ijobs:
+            q = q / max(1e-9, shell_rho(q, Ri_, SF)); n = shell_grad(q, Ri_, SF).normalized()  # onto the inner level surface
             ax = UP if abs(n.z) < 0.7 else Vector((1.0, 0.0, 0.0)); tv = (ax - n * ax.dot(n)).normalized()
             aj = math.radians(irng.uniform(-jit, jit)); fl = irng.random() < 0.5  # inner up: a side card never flipped
             a = aj + (math.pi if fl and not (SI.get("up") and abs(n.z) < 0.7) else 0.0)  # (its painted twig base down)
             d = (tv * math.cos(a) + n.cross(tv) * math.sin(a)).normalized()
             if SF.get("end_yaw") and abs(n.x) > 0.7:  # opt-in surface end_yaw: the end cards turned off the end plane
                 q_ = end_yaw_q(c0 + q, SF["end_yaw"]); d, n = q_ @ d, q_ @ n
-            sz = SI.get("size", 0.7) * irng.uniform(0.9, 1.1); cell = irng.choice(icells); mir = irng.random() < 0.5
+            sz = isz * irng.uniform(0.9, 1.1); cell = irng.choice(icl); mir = irng.random() < 0.5
             P = c0 + q
             for k in range(5):  # the card's centre (not its painted twig base: cells attach anywhere) on the point
                 Q = sprig_card(bm, uvl, P, d, n, sz, 0.0, cell, dry=True, mirror=mir)
@@ -2522,7 +2565,7 @@ def sprig_crown(bm, uvl, branches, rng, count, size, fold, lod1=False, keep=None
             else:
                 iskip += 1; continue
             sprig_card(bm, uvl, A, d, n, sz, 0.0, cell, mirror=mir); imade += 1
-        print(f"STAT inner {'lod1' if lod1 else 'lod0'} points {len(ipts)} cards {imade} shrunk {ishrunk} slid {islid} "
+        print(f"STAT inner {'lod1' if lod1 else 'lod0'} points {len(ipts)} ends {len(ijobs) - len(ipts)} cards {imade} shrunk {ishrunk} slid {islid} "
               f"skipped {iskip} inner rad {[round(x, 3) for x in Ri]}")
     if C.get("floor_base") and probe is None: print(f"STAT floor_base {'lod1' if lod1 else 'lod0'} levelled {FBN[0]}")
     if MD and probe is None:
@@ -2912,6 +2955,17 @@ def crown(bm, uvl, branches, rng, count, size, fold, lod1=False, keep=None):
             if low < C["ground"]: p = p + UP * (C["ground"] - low)
         card(bm, uvl, p, d, nrm, s, fold, cl)
 
+def stub_axis(pts, radii, L):
+    """stem_layout fixed stub_m: the axis cut L m from its base (the end point interpolated, tapered to TIP_R)."""
+    P, R, acc = [pts[0]], [radii[0]], 0.0
+    for i in range(1, len(pts)):
+        s = (pts[i] - pts[i - 1]).length
+        if acc + s >= L or i == len(pts) - 1:
+            t = min(1.0, (L - acc) / max(s, 1e-9))
+            P.append(pts[i - 1].lerp(pts[i], t)); R.append(min(TIP_R, radii[i - 1])); break
+        P.append(pts[i]); R.append(radii[i]); acc += s
+    return P, R
+
 def base_axis(pts, radii, ov):
     """Mesh-only axis of a child limb the base fix touched (the skeleton, cards and grandchildren stay put): ov["P"] puts
     the base on the parent's meshed axis (a limb floating off its branch), ov["rb"] narrows the base ring to rb and widens
@@ -3136,10 +3190,13 @@ def make_lod(name, seed, lod1, full_rings=frozenset(), base_over=None, base_roun
         if getattr(b, "collar", None): b.pts, b.radii = collar_axis(b, b.collar)  # opt-in collar (mesh only)
         if getattr(b, "bflare", None): b.pts, b.radii = base_flare_axis(b, b.bflare)  # opt-in flared socket (mesh only)
         if bi in base_over: b.pts, b.radii = base_axis(b.pts, b.radii, base_over[bi])  # base fix (mesh only)
+        carrier = (list(b.pts), list(b.radii))  # the axis the cards snap to (snap_cards_to_bark)
+        if getattr(b, "stub", None) is not None: b.pts, b.radii = stub_axis(b.pts, b.radii, b.stub)  # opt-in (mesh only)
         f0 = len(bm.faces); v0 = len(bm.verts)
         tube(bm, b, sides, CFG.get("lobe", 0.16), CFG.get("caps", False), lv.get("phase", 0.0) if lv is not None else 0.0)  # lobe: trunk cross-section wobble (lumpy base)
         if getattr(b, "bflare", None) and getattr(b, "bflare_prof", None): flare_stretch(bm, v0, b.bflare_prof)  # along
-        spans.append((bi, f0, len(bm.faces))); meshed[bi] = (list(b.pts), list(b.radii))
+        # (a stub keeps its whole axis here: its cards sit exactly where the meshed cane would have put them)
+        spans.append((bi, f0, len(bm.faces))); meshed[bi] = carrier
         vspans.append((bi, v0, len(bm.verts)))
         b.pts, b.radii = full
     if sub and len(full_rings) < len(spans):

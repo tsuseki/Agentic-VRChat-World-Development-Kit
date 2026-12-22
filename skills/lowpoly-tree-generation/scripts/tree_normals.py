@@ -9,12 +9,16 @@ Proxy kinds:
                 (conifers: spruce, fir, sugi, hinoki)
   'hull'      : icosphere shrink-wrapped onto the convex hull of the leaf vertices, then smoothed
                 (clumpy, irregular crowns)
+  'slab'      : opt-in, clipped hedge sections that butt into a run: the ellipsoid normal whose component along
+                the section's long axis fades out toward the long faces and the top (SLAB), so every long face and
+                the top shade alike along the whole length and two butted sections show no step at the joint
 The Data Transfer modifier is applied, so the custom split normals live in the mesh and are written
 by the FBX exporter; Unity must import them with ModelImporter normals = Import.
 """
 import bpy, bmesh
 from mathutils import Vector
 DOME_C, DOME_UP = 0.35, 0.35  # proxy "dome": ellipsoid centre height share of the leaf bounds, up bias of the normals
+SLAB = (0.25, 0.55)  # proxy "slab": the long-axis normal component fades from 1 to 0 over this |offset| / half-extent
 
 
 def _leaf_points(ob):
@@ -214,6 +218,29 @@ def _transfer_crown_normals(ob, kind, inflate=1.05, cluster=None, crown_mix=0.35
             d = q - c; g = Vector((d.x / r.x ** 2, d.y / r.y ** 2, d.z / r.z ** 2))
             n = g.normalized() if g.length > 1e-9 else Vector((0.0, 0.0, 1.0))
             return (n + Vector((0.0, 0.0, DOME_UP))).normalized()
+        align_card_winding(ob, None, nf)
+        return _analytic(ob, nf, cluster, crown_mix, tuple(round(2 * x, 2) for x in r))
+    if kind == "slab":  # opt-in (Park K-C clipped hedge sections, C1-park-pass4 YHC2 / PHC2): analytic, no proxy mesh
+        # the ellipsoid normal leans toward the ends over the last third of a 3 m section (14 deg on the long faces,
+        # 25 deg on the top, 30-70 deg on the end cards turned to the faces), so with the sun 30 deg off the face
+        # normal one side of every joint of a run shaded 25-30 % darker than the other: a dark column per joint.
+        # Here the long-axis component is scaled by 1 - max(sf, st): sf = smoothstep(SLAB) of |offset across| /
+        # half-depth, st = the same of the height above the centre / half-height: the long faces (inner shell
+        # included) and the top carry no long-axis lean; only the core of each end face still faces the end.
+        vids, pts = _leaf_points(ref or ob)
+        lo = Vector((min(q.x for q in pts), min(q.y for q in pts), min(q.z for q in pts)))
+        hi = Vector((max(q.x for q in pts), max(q.y for q in pts), max(q.z for q in pts)))
+        c, r = (lo + hi) / 2, (hi - lo) / 2
+        r = Vector((max(r.x, 1e-3), max(r.y, 1e-3), max(r.z, 1e-3)))
+        la, sa = (0, 1) if r.x >= r.y else (1, 0)
+
+        def _ss(v):
+            t = min(1.0, max(0.0, (v - SLAB[0]) / (SLAB[1] - SLAB[0]))); return t * t * (3.0 - 2.0 * t)
+
+        def nf(q):
+            d = q - c; g = Vector((d.x / r.x ** 2, d.y / r.y ** 2, d.z / r.z ** 2))
+            g[la] *= 1.0 - max(_ss(abs(d[sa]) / r[sa]), _ss(d.z / r.z))
+            return g.normalized() if g.length > 1e-9 else Vector((0.0, 0.0, 1.0))
         align_card_winding(ob, None, nf)
         return _analytic(ob, nf, cluster, crown_mix, tuple(round(2 * x, 2) for x in r))
     proxy = make_proxy(ob, kind, inflate, ref)
