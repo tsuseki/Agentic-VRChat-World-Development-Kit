@@ -439,6 +439,8 @@
 #   limbs=[dict(root, tip, r=(r0, r1), gnarl, children, arch, epiphytes)]   explicit limbs (tree-local, root on the
 #       trunk at root.z; arch m upward bow; epiphytes = hanging cards along it)
 #       that ignore the keep-out volumes and keep their end radius (e.g. a limb carrying a hanging pod)
+#       leafy=dict(t=(lo, hi), w=1.0) (opt-in, with children=False): the limb itself carries crown cards over t of its
+#       length like a twig (w x its length in the draw), so one tube makes a whole leaf pad where the crown has a bay
 #   screens=[dict(centre, size=(w, h, d), facing (deg, local), count, card, twigs, r)]   a dense foliage mass hung
 #       from two short limbs over the box (hanging twigs packed with cards), LOD0 only
 #   fork=dict(n, ang, len, r, tip, gnarl, up)   decurrent crown: a leader continues the trunk, n-1 major limbs leave
@@ -1366,7 +1368,7 @@ def build_skeleton(seed):
                     n = len(c.pts) - 1
                     for i in range(1, n):  # gentle upward arch, ends stay put
                         t = i / n; c.pts[i].z += X.get("arch", 0.0) * 4 * t * (1 - t)
-                    c.epi = X.get("epiphytes", 0)
+                    c.epi = X.get("epiphytes", 0); c.leafy = X.get("leafy")
                     if X.get("children", True): nxt_extra.append(c)
             for k, Sc in enumerate(CFG.get("screens", ())):
                 c0 = Vector(Sc["centre"]); w, h, dd = Sc["size"]; az = math.radians(Sc["facing"])
@@ -2043,8 +2045,9 @@ def sprig_crown(bm, uvl, branches, rng, count, size, fold, lod1=False, keep=None
     cells = json.load(open(TEX + f"{TEXN}_Leaves_Cards.json"))["cells"]
     md = C["mindepth"]
     if lod1 and CFG.get("lod1_mindepth") is not None: md = CFG["lod1_mindepth"]
-    twigs = [b for b in branches if b.depth >= md and not getattr(b, "sides", None)]
-    lens = [sum((b.pts[i + 1] - b.pts[i]).length for i in range(len(b.pts) - 1)) for b in twigs]
+    twigs = [b for b in branches if (b.depth >= md or getattr(b, "leafy", None)) and not getattr(b, "sides", None)]
+    lens = [sum((b.pts[i + 1] - b.pts[i]).length for i in range(len(b.pts) - 1))
+            * ((getattr(b, "leafy", None) or {}).get("w", 1.0)) for b in twigs]
     cards = []  # every placed card (counts drive the loops below); dropped subset cards have first = None
     krng = random.Random(7919)  # own sequence: the subset choice never shifts the placement draws
     trng = random.Random(6007)  # own sequence for roll_tilt: card positions/directions stay those of the plain build
@@ -2333,6 +2336,8 @@ def sprig_crown(bm, uvl, branches, rng, count, size, fold, lod1=False, keep=None
         tries += 1
         b = rng.choices(twigs, lens)[0]
         t = rng.uniform(0.2, 0.97)
+        if getattr(b, "leafy", None):  # opt-in (limbs leafy): the same draw over the limb's own leaf range
+            lo, hi = b.leafy.get("t", (0.2, 0.97)); t = lo + (t - 0.2) / 0.77 * (hi - lo)
         if NS and b.depth == 0:  # snap to the stem's tier heights; each stem's tiers shifted by its own golden-ratio phase
             k = twigs.index(b); Lb = lens[k]; ph = (k * 0.618034 % 1.0) * NS
             t = max(0.2, min(0.97, (round((t * Lb - ph) / NS) * NS + ph) / Lb))
