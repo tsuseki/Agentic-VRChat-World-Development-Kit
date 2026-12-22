@@ -457,8 +457,8 @@ namespace AWDK.Underwater
 
         /// <summary>
         /// Cleans a scene that had the old underwater sound muffle: deletes every disabled, untuned AudioLowPassFilter that muffle
-        /// left on the AudioSources (on an AVPro video speaker it makes the client ignore distance falloff and mute). Active or
-        /// tuned filters are someone's own: kept and reported.
+        /// left on the AudioSources (on an AVPro video speaker it makes the client ignore distance falloff and mute), and its
+        /// variables saved in the Udon behaviour. Active or tuned filters are someone's own: kept and reported.
         /// </summary>
         public static string RemoveMuffleFilters()
         {
@@ -472,6 +472,8 @@ namespace AWDK.Underwater
                 if (lp.enabled || lp.cutoffFrequency < 21999f) { kept.Add(lp.name); continue; }
                 Object.DestroyImmediate(lp); removed++;
             }
+            var vars = UdonSharpEditorUtility.GetBackingUdonBehaviour(fx).publicVariables;
+            foreach (var v in new[] { "mutedSources", "mutedFilters", "lowpassHz", "gainDb" }) vars.RemoveVariable(v);
             return Commit(fx, "OK removed=" + removed + (kept.Count > 0 ? " kept(own low-pass)=" + string.Join(",", kept) : ""));
         }
 
