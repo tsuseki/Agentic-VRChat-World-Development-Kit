@@ -290,6 +290,14 @@
 #   crown fill up=0.6, minz=<crown minz>, t=(0.35, 0.97) (opt-in): the fill cards' up lean (d*0.4 + to_axis*inward +
 #       UP*up; < 0 leans them down over the limbs), the lowest fill root and the arc-fraction range along each limb (a
 #       wide fork's bare limb roots: BanyanGrove t 0.15). Defaults = the old fixed values: off = identical builds.
+#   low_tips bare=dict(run=3.0, step=1.2, share=0.5, zmax=None) (opt-in): a low limb that carries its cards on its
+#       twigs and at its tip only stands bare for metres (LondonPlaneGrand, model gate 2026-12-22: "two low limbs stay
+#       bare for 4-6 m with thin tufts at the end"). On the outer `share` of every terminal limb chain, each stretch
+#       longer than `run` m without a card rooted on the chain itself gets a card every `step` m (evenly spaced), built
+#       like the low_tips cards (their size, ground and `out`); zmax: only roots at or below that height (the limbs
+#       under the crown: above it the crown's own cards hide the limb). Placed after the low_tips cards with its own
+#       random sequence (7949), the low sequence goes on as it was: no other card moves. Prints STAT low_tips bare.
+#       Off = identical builds.
 #   low_tips out=(lo, hi) (opt-in): each low_tips card is re-aimed tip-out: heading = radial from the trunk + its own
 #       drawn heading, elevation lo..hi deg (own random sequence 7937), so no low card hangs vertically (an edge-on
 #       hanging card reads as a stippled vertical stripe). Off = identical builds.
@@ -431,6 +439,8 @@
 #   limbs=[dict(root, tip, r=(r0, r1), gnarl, children, arch, epiphytes)]   explicit limbs (tree-local, root on the
 #       trunk at root.z; arch m upward bow; epiphytes = hanging cards along it)
 #       that ignore the keep-out volumes and keep their end radius (e.g. a limb carrying a hanging pod)
+#       leafy=dict(t=(lo, hi), w=1.0) (opt-in, with children=False): the limb itself carries crown cards over t of its
+#       length like a twig (w x its length in the draw), so one tube makes a whole leaf pad where the crown has a bay
 #   screens=[dict(centre, size=(w, h, d), facing (deg, local), count, card, twigs, r)]   a dense foliage mass hung
 #       from two short limbs over the box (hanging twigs packed with cards), LOD0 only
 #   fork=dict(n, ang, len, r, tip, gnarl, up)   decurrent crown: a leader continues the trunk, n-1 major limbs leave
@@ -1358,7 +1368,7 @@ def build_skeleton(seed):
                     n = len(c.pts) - 1
                     for i in range(1, n):  # gentle upward arch, ends stay put
                         t = i / n; c.pts[i].z += X.get("arch", 0.0) * 4 * t * (1 - t)
-                    c.epi = X.get("epiphytes", 0)
+                    c.epi = X.get("epiphytes", 0); c.leafy = X.get("leafy")
                     if X.get("children", True): nxt_extra.append(c)
             for k, Sc in enumerate(CFG.get("screens", ())):
                 c0 = Vector(Sc["centre"]); w, h, dd = Sc["size"]; az = math.radians(Sc["facing"])
@@ -2035,8 +2045,9 @@ def sprig_crown(bm, uvl, branches, rng, count, size, fold, lod1=False, keep=None
     cells = json.load(open(TEX + f"{TEXN}_Leaves_Cards.json"))["cells"]
     md = C["mindepth"]
     if lod1 and CFG.get("lod1_mindepth") is not None: md = CFG["lod1_mindepth"]
-    twigs = [b for b in branches if b.depth >= md and not getattr(b, "sides", None)]
-    lens = [sum((b.pts[i + 1] - b.pts[i]).length for i in range(len(b.pts) - 1)) for b in twigs]
+    twigs = [b for b in branches if (b.depth >= md or getattr(b, "leafy", None)) and not getattr(b, "sides", None)]
+    lens = [sum((b.pts[i + 1] - b.pts[i]).length for i in range(len(b.pts) - 1))
+            * ((getattr(b, "leafy", None) or {}).get("w", 1.0)) for b in twigs]
     cards = []  # every placed card (counts drive the loops below); dropped subset cards have first = None
     krng = random.Random(7919)  # own sequence: the subset choice never shifts the placement draws
     trng = random.Random(6007)  # own sequence for roll_tilt: card positions/directions stay those of the plain build
@@ -2325,6 +2336,8 @@ def sprig_crown(bm, uvl, branches, rng, count, size, fold, lod1=False, keep=None
         tries += 1
         b = rng.choices(twigs, lens)[0]
         t = rng.uniform(0.2, 0.97)
+        if getattr(b, "leafy", None):  # opt-in (limbs leafy): the same draw over the limb's own leaf range
+            lo, hi = b.leafy.get("t", (0.2, 0.97)); t = lo + (t - 0.2) / 0.77 * (hi - lo)
         if NS and b.depth == 0:  # snap to the stem's tier heights; each stem's tiers shifted by its own golden-ratio phase
             k = twigs.index(b); Lb = lens[k]; ph = (k * 0.618034 % 1.0) * NS
             t = max(0.2, min(0.97, (round((t * Lb - ph) / NS) * NS + ph) / Lb))
@@ -2395,6 +2408,30 @@ def sprig_crown(bm, uvl, branches, rng, count, size, fold, lod1=False, keep=None
                     s -= L
                 t = max(0.05, min(tt, 1.0 - s / max(L, 1e-6)))
                 _, _, d = point_at(x, t); place(x, t, d, aim=aim)
+        BR = LT.get("bare")
+        if BR:  # opt-in (header: low_tips bare): cards along the bare outer part of a low limb
+            lrng, rng = rng, random.Random(7949)  # own sequence; the low sequence goes on unchanged below (crest)
+            nb = 0
+            for b in terminal_ends(branches):
+                ch = limb_chain(branches, b)
+                if id(ch[0]) in cut: continue
+                boff, s = {}, 0.0  # member -> (arc position of its start on the chain, its length)
+                for x in ch: boff[id(x)] = (s, blen(x)); s += blen(x)
+                bat = sorted(boff[id(c[3])][0] + c[4] * boff[id(c[3])][1] for c in cards if id(c[3]) in boff)
+                bed = [s * (1.0 - BR.get("share", 0.5))]
+                bed += [q for q in bat if q > bed[0]] + [s]
+                for b0, b1 in zip(bed, bed[1:]):
+                    if b1 - b0 <= BR["run"]: continue
+                    bn = int((b1 - b0) / BR["step"])
+                    for bi in range(1, bn + 1):
+                        ba = b0 + (b1 - b0) * bi / (bn + 1)
+                        x = next((y for y in ch if boff[id(y)][0] <= ba <= sum(boff[id(y)])), ch[-1])
+                        t = max(0.05, min(0.97, (ba - boff[id(x)][0]) / max(boff[id(x)][1], 1e-6)))
+                        bA, _, d = point_at(x, t)
+                        if BR.get("zmax") is not None and bA.z > BR["zmax"]: continue
+                        bn0 = len(cards); place(x, t, d, aim=aim); nb += len(cards) - bn0
+            rng = lrng
+            print("STAT low_tips bare cards", nb, flush=True)
         C["ground"] = g0
         if g0 is None: del C["ground"]
         size = base
