@@ -13,6 +13,8 @@ Semantic versioning, one git tag `vX.Y.Z` per release; the current version is in
   already have the effect: upgrade steps in `templates/underwater/README.md` ("No sound muffle").
 - `VideoAudioGate` (agenttools 0.5.0) blocks the SDK build when a speaker is not covered by a zone
   script or carries an audio filter.
+- **Fixed: Bakery's progress window still popped over other apps during the scene export.**
+  `EditorQuiet` now stops the window from opening instead of closing it afterwards.
 - E2E scenarios `video_isolation.py` and `video_falloff.py` with `proc_audio.py`: record a real test
   client's own sound and prove which video players are heard in each area, the distance fade and the
   sound after switching off and on; harness ops 21-23. `launch()` refuses a taken OSC port.
