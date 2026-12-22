@@ -70,6 +70,7 @@ def _ring_chain(apex, apexes):
             if len(c) != 1: return rings
             nxt.append(c[0])
         if any(w.index in apexes for w in nxt): return rings
+        nxt = list(dict.fromkeys(nxt))   # UV strip boundaries that merge into one ring vertex (flare_grain.py) reach it more than once
         before = cur_set; cur_set = set(w.index for w in nxt); rings.append(nxt)
         if len(rings) > 600: return None
 
