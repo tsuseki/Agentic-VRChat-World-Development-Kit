@@ -4,6 +4,9 @@ Semantic versioning, one git tag `vX.Y.Z` per release; the current version is in
 
 ## Unreleased
 
+- **Trees are planned for sloped ground.** The tree skill and its review checklist now require every
+  ground-rooted stem to run below the pivot by 0.7 x the root flare's radius (at least 0.3 m) in every LOD, checked on
+  a 20 and a 35 degree slope.
 - **New hard rule 16: never two video players heard at once.** Rule 13, `AGENTS.md` and
   playtest-reviewer accepted 3D falloff or mute; they now require `AudioSource.enabled = false`
   through the new template `VideoAudioZones`.
