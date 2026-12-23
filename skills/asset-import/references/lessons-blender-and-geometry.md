@@ -53,5 +53,6 @@ Distilled from the knowledge notes for this topic; grep .omp/knowledge/notes/ fo
 
 ## Shape, LODs and shells
 - **Apply the per-prop triangle floor inside the LOD loop for every level, and check which LOD is on screen before judging a rebuild** — ratios multiply through a floor applied only to LOD0, and a small prop's LOD0 stops rendering a few metres out.
+- **Before overwriting an FBX that is already placed, match the original's axis settings, unit scale and node transforms per file, and compare a snapshot of every instance after the swap** — instances keep their old rotation override, so a changed root rotation tips over every placed copy, and a geometry gate can't see it.
 - **To tilt a prop with a wide base plate, hinge the vertices above a joint (with a collar over the cut), or deliver a different variant** — rotating the whole object sinks a plate corner about 3 cm per degree at any angle.
 - **Gate photoscan fragments on volume ÷ surface area (or bbox fill), then thicken them to 8–12 cm or swap them for closed proxies** — they are open shells, and a curled shell has a chunky bounding box that passes aspect tests (see SKILL.md §6).

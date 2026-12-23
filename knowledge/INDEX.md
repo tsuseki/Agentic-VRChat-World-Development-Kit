@@ -8,7 +8,7 @@ One lesson per file in `notes/`. Each has front matter (`title`, `topic`, `tags`
 - [probes-reflection-and-light](#probes-reflection-and-light) (30)
 - [materials-textures-shaders](#materials-textures-shaders) (50)
 - [geometry-meshes-uvs](#geometry-meshes-uvs) (34)
-- [import-fbx-prefabs](#import-fbx-prefabs) (16)
+- [import-fbx-prefabs](#import-fbx-prefabs) (17)
 - [placement-layout-design](#placement-layout-design) (53)
 - [colliders-physics](#colliders-physics) (13)
 - [udonsharp-networking](#udonsharp-networking) (13)
@@ -240,6 +240,7 @@ One lesson per file in `notes/`. Each has front matter (`title`, `topic`, `tags`
 ## import-fbx-prefabs
 
 - [A furniture pack does not share one front axis](notes/prefab-front-axis-varies-within-a-pack.md) — Which local axis a prefab front faces varies per prefab even inside one asset pack, so a solver that aims a fixed local axis at the room shows some pieces back-to-front as plain slabs.
+- [A repaired FBX swapped in place must keep the original's root axes, units and child transforms](notes/reexport-over-placed-fbx-must-keep-original-root-axes.md) — Overwriting a placed FBX with a re-export from another exporter changes the imported root rotation while scene instances keep their old rotation override, so every placed copy tips over; match axes, units and node transforms per file before the swap.
 - [An imported FBX's unit scale and axis rotation live on the prefab root transform](notes/fbx-root-transform-carries-unit-scale-and-rotation.md) — Assigning localScale or rotation absolutely on an instantiated FBX wipes the importer's unit conversion (often x100) and axis fix, and the prop silently becomes about 1 cm tall.
 - [Assigning rotation on an FBX prefab instance wipes its Z-up correction](notes/compose-fbx-root-rotation-never-assign.md) — Z-up FBX prefabs carry a -90 degree X rotation on their root, so a scripted placement or tilt that assigns rotation outright lays every prop on its side; compose yaw and tilt with the source rotation and scale along the model's local axes.
 - [Black faces on modular kit pieces are usually the hidden side, not a broken material](notes/modular-kit-black-faces-are-hidden-sides.md) — Many modular environment kits UV-map never-seen faces to a solid-black atlas patch, so a black render means you are looking at the outside/buried side.
