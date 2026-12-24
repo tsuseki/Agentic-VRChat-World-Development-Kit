@@ -181,6 +181,32 @@ def lift_bark_normals(ob):
     return k
 
 
+def own_leaf_normals(ob, mode, centres=(), up=0.6, floor=0.05):
+    """CFG leaf_normals (opt-in): leaf normals that don't come from one dome over the whole crown; bark lifted as always.
+    mode "heads": a tree of separate rosette heads (Joshua tree): every leaf corner points out of the nearest of `centres`,
+    + `up` x UP, so each head shades as its own ball. mode "solid": closed leaves with a real underside (rosette `solid`):
+    the smooth geometric normal of each surface + `up` x UP. Both: the up part never below `floor` (SoftCrown lights the
+    mesh normal on both faces: a normal pointing down is black from every side)."""
+    me = ob.data
+    if me.has_custom_normals: me.normals_split_custom_set([(0.0, 0.0, 0.0)] * len(me.loops))
+    def lifted(n):
+        n = (n + Vector((0.0, 0.0, up))).normalized()
+        if n.z >= floor: return n
+        h = Vector((n.x, n.y, 0.0)); h = h.normalized() if h.length > 1e-6 else Vector((1.0, 0.0, 0.0))
+        return (h * (1.0 - floor * floor) ** 0.5 + Vector((0.0, 0.0, floor))).normalized()
+    def out(q):
+        d = q - min(centres, key=lambda c: (q - c).length_squared); return lifted(d.normalized() if d.length > 1e-6 else Vector((0.0, 0.0, 1.0)))
+    if mode == "heads": align_card_winding(ob, None, out)
+    for p in me.polygons: p.use_smooth = True
+    me.update(); loops = [n.vector.copy() for n in me.corner_normals]
+    for p in me.polygons:
+        if p.material_index != 1: continue
+        for li in p.loop_indices:
+            loops[li] = out(me.vertices[me.loops[li].vertex_index].co) if mode == "heads" else lifted(loops[li])
+    me.normals_split_custom_set(loops); lift_bark_normals(ob)
+    return mode, len(centres)
+
+
 def transfer_crown_normals(ob, kind, inflate=1.05, cluster=None, crown_mix=0.35, ref=None):
     """Crown-proxy normals on the leaf cards (_transfer_crown_normals), then lift_bark_normals on the bark."""
     dims = _transfer_crown_normals(ob, kind, inflate, cluster, crown_mix, ref)

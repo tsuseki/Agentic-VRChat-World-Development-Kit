@@ -124,6 +124,20 @@
 #       across a neighbouring branch or cane tip carries leaf wind weights there (tremble G, raised bend A) the bark
 #       lacks, so in the wind it slides out of it (TreeLODs wind pass-through base slip; Pandanus limbs, Cordyline
 #       canes). A clashing frond is turned 10 / 20 / 30 deg about its stem either way, else dropped. Prints STAT.
+#   crown (rosette) solid=dict(prof=[(s, w), ...], channel=0.12, thick=0.14, under=<cell>) (opt-in, use with fold > 0; agaves,
+#       aloes): thick succulent leaves instead of single cards. The frond strip becomes a trough (edges `channel` x width
+#       ABOVE the midrib, not hanging below it), its width x the piecewise-linear profile w(s) (its UVs cropped alike, so
+#       the picture is not squeezed), and an underside with a keel `thick` x width under the midrib is added, joined to the
+#       top along both edges and showing atlas cell `under` (default: the leaf's own). The teeth stay alpha cut-outs of the
+#       rim. The edges share positions, not vertices (own normals per side). 8 tris a segment. Use leaf_normals "solid".
+#       Far levels: lods fold > 0 keeps the solid leaf at `segs` segments. Off = identical builds.
+#   leaf_normals=dict(mode="heads" | "solid", up=0.6, floor=0.05) (opt-in, replaces the `proxy` normals of the leaves):
+#       "heads": every rosette head shades as its own ball (Joshua tree: 20 heads far apart; one dome over the crown gives
+#       the low heads down-facing normals); centre=(x, y, z) = one ball about that point instead (cane shrubs: ocotillo);
+#       "solid": geometric normals of the solid leaves + an up bias. No normal's up falls below floor. See
+#       tree_normals.own_leaf_normals. Off = identical builds.
+#   bloom=dict(kind="panicle" | "spike", ...) (opt-in, tree_flowers.py): the 3D flowers of a _Bloom version (agave flower stalk,
+#       ocotillo spikes), built after the crown in every level, so the plant under them is the base version. Off = identical.
 #   vines=dict(count, size, z=(lo,hi)[, cells=[i,...]][, shrink=True])   hanging sprig cards under depth>=1 branches
 #       (epiphytes / draped foliage); cells (opt-in): the hanging cards draw only these atlas cells (strands under a
 #       crown of sprays); shrink (opt-in): hosts under one card length are kept, their cards shrunk to crown `ground`
@@ -456,6 +470,12 @@
 #   side=[dict(..., grow=True)]   trunk limbs at absolute heights that get the next levels' children (real branches)
 #   crown per_tip (k), tip_from (0.55)   k cards on the outer part of every leaf-bearing branch: dense clusters with
 #       gaps between them (count is then the result, not a target)
+#   crown mode "cane" (tree_flowers.cane_strips): unbranched leafy canes (ocotillo): on every meshed ring segment of a ground
+#       stem two crossed quads along the segment show one whole cane cell, so the leaves follow the cane however it weaves.
+#       cells, w (m, width of the quads, the same in every level), start (m above ground), seed. count 0.
+#   crown tip_even=True (opt-in, with per_tip): one card per equal share of the leafy length instead of free random places
+#       (ocotillo canes: leafy strips end to end, no bare stretch), up to `tip_to` (0.98; with `tip_t` = 1 - card / cane
+#       length no strip runs on past the cane). Same single draw per card; off = identical builds.
 #   crown stem_tip=dict(n, len=1.0, rise=0.4, to=0.98) (opt-in)   n cards on the top `len` m (up to arc fraction `to`; the
 #       first card exactly at `to`) of every stem (depth 0) whose top is
 #       above minz, spread out round the leader (random heading, `rise` up per 1 out; the stem's own up direction would
@@ -526,9 +546,9 @@ OUT = os.path.abspath(_opt("--out", ".")) + "/"
 SRC = os.path.abspath(_opt("--blend", OUT)) + "/"
 os.makedirs(SRC, exist_ok=True); os.makedirs(OUT, exist_ok=True)
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from tree_normals import transfer_crown_normals, leaf_normal_spread
+from tree_normals import transfer_crown_normals, leaf_normal_spread, own_leaf_normals
 from tree_checks import floating_bark_components, floating_islands
-import base_cones
+import base_cones, tree_flowers
 BASE_TARGET0 = base_cones.TARGET  # default clamp depth (m, shipped scale); CFG base_target_mm overrides
 from tree_uv import cylinder_uvs, stretch_stats
 import lightmap_uv
@@ -2340,7 +2360,9 @@ def sprig_crown(bm, uvl, branches, rng, count, size, fold, lod1=False, keep=None
         for b in twigs:
             if b.pts[-1].z < C["minz"]: continue
             for i in range(k):
-                t = rng.uniform(C.get("tip_from", 0.55), 0.98); _, _, d = point_at(b, t); place(b, t, d)
+                t = rng.uniform(C.get("tip_from", 0.55), 0.98)
+                if C.get("tip_even"): t = C.get("tip_from", 0.55) + (i + (t - C.get("tip_from", 0.55))) / k * (C.get("tip_to", 0.98) - C.get("tip_from", 0.55))
+                _, _, d = point_at(b, t); place(b, t, d)
         count = len(cards)
     tries = 0
     NS = C.get("node_step")  # opt-in (bamboo): cards on ground stems cluster at node heights every NS m (leaf tiers)
@@ -2644,16 +2666,26 @@ def frond(bm, uvl, A, axis, rad, L, tilt, droop, twist, fold, cell, C, lod=None,
     asp = C["unsqueeze"] / cell["squeeze"] * C.get("width_mul", 1.0) if C.get("unsqueeze") and cell.get("squeeze") else C.get("aspect", 1.0)
     W = L / max(1.0 - av, 1e-3) * (u1 - u0) / (v1 - v0) * crop * asp
     side0 = axis.cross(rad).normalized(); dp = C.get("droop_pow", 1.5); rad0, droop0 = rad, droop
+    SO = C.get("solid"); keel = []
+    def prof(x):
+        P = SO.get("prof", [(0, 1), (1, 1)])
+        for (a, wa), (b, wb) in zip(P, P[1:]):
+            if x <= b: return wa + (wb - wa) * max(0.0, x - a) / max(b - a, 1e-9)
+        return P[-1][1]
     def strip(droop, fo=fold):
         pts, dirs = [A.copy()], []
         for i in range(segs):
             e = math.radians(tilt - droop * ((i + 0.5) / segs) ** dp)
             dirs.append(rad * math.cos(e) + axis * math.sin(e)); pts.append(pts[-1] + dirs[-1] * (L / segs))
-        rows = []
+        rows = []; keel.clear()
         for k, p in enumerate(pts):
             t = (dirs[max(0, k - 1)] + dirs[min(segs - 1, k)]).normalized()
             sd = (side0 - t * side0.dot(t)).normalized(); sd.rotate(Quaternion(t, math.radians(twist) * k / segs))
             nv = t.cross(sd); hang = nv * fo * W
+            if SO:  # opt-in solid leaf (header): a trough with a keeled underside, its width following the profile
+                w = W * prof(k / segs); e = nv * SO.get("channel", 0.12) * w  # nv = the leaf's upper side
+                keel.append(p - nv * SO.get("thick", 0.14) * w)
+                rows.append((p - sd * w / 2 + e, p, p + sd * w / 2 + e)); continue
             rows.append((p - sd * W / 2 - hang, p, p + sd * W / 2 - hang))
         if BL:  # one row behind A in the blade plane of row 0 (same side / hang offsets)
             p = A - dirs[0] * (L * av / max(1.0 - av, 1e-3)); r0 = rows[0]
@@ -2689,6 +2721,10 @@ def frond(bm, uvl, A, axis, rad, L, tilt, droop, twist, fold, cell, C, lod=None,
     if lod is not None:
         n, g, fo, bw = lod["segs"], lod.get("grow", 1.0), lod.get("fold", 0.0), lod.get("base", 1.0)
         flat = strip(droop, fo)[1]  # the relaxed LOD0 arc, with the level's fold
+        if SO:
+            K0 = list(keel); keel.clear()
+            for k in range(n + 1):
+                x = k / n * segs; i = min(int(x), segs - 1); keel.append(K0[i].lerp(K0[i + 1], x - i))
         def at(f):
             x = f * segs; i = min(int(x), segs - 1); t = x - i
             return [a.lerp(b, t) for a, b in zip(flat[BL + i], flat[BL + i + 1])]
@@ -2706,12 +2742,22 @@ def frond(bm, uvl, A, axis, rad, L, tilt, droop, twist, fold, cell, C, lod=None,
     def uv(j, kk):
         k = kk - BL
         if k < 0: return (u0 + (au + (lus[j] - 0.5) * crop) * (u1 - u0), v0)  # below row: the cell bottom
+        if SO: return (u0 + (au + (lus[j] - 0.5) * crop * prof(k / segs)) * (u1 - u0), v0 + (av + (1 - av) * k / segs) * (v1 - v0))
         return (u0 + (au + (lus[j] - 0.5) * crop * (bw if k == 0 else 1.0)) * (u1 - u0), v0 + (av + (1 - av) * k / segs) * (v1 - v0))
     for k in range(segs + BL):
         for j in range(len(lus) - 1):
             q = ((j, k), (j + 1, k), (j + 1, k + 1), (j, k + 1))
             f = bm.faces.new([vv[b][a] for a, b in q]); f.material_index = 1
             for loop, (a, b) in zip(f.loops, q): loop[uvl].uv = uv(a, b)
+    if SO and fold > 0:  # the underside: own vertices along the rim, the keel row under the midrib, wound the other way
+        cu = C["_cells"][SO["under"]]["rect"] if SO.get("under") is not None else cell["rect"]
+        ku, kv = (cu[2] - cu[0]) / (u1 - u0), (cu[3] - cu[1]) / (v1 - v0)
+        lo = [[bm.verts.new(r[0]), bm.verts.new(q), bm.verts.new(r[2])] for r, q in zip(rows[BL:], keel)]
+        for k in range(segs):
+            for j in (0, 1):
+                q = ((j, k), (j, k + 1), (j + 1, k + 1), (j + 1, k)); f = bm.faces.new([lo[b][a] for a, b in q]); f.material_index = 1
+                for loop, (a, b) in zip(f.loops, q):
+                    x, y = uv(a, b + BL); loop[uvl].uv = (cu[0] + (x - u0) * ku, cu[1] + (y - v0) * kv)
     return first, grid, (0.5, 1.0 if BL else 0.0)
 
 def rosette_crown(bm, uvl, branches, rng, fold, lod=None):
@@ -2722,6 +2768,7 @@ def rosette_crown(bm, uvl, branches, rng, fold, lod=None):
     C = CFG["crown"]
     cells = json.load(open(TEX + f"{TEXN}_Leaves_Cards.json"))["cells"]
     live = [cells[i] for i in C.get("cells", range(len(cells)))]
+    if C.get("solid"): C = dict(C, _cells=cells)
     blen = lambda b: sum((b.pts[i + 1] - b.pts[i]).length for i in range(len(b.pts) - 1))
     heads = [b for b in terminal_ends(branches) if b.pts[-1].z >= C.get("minz", 0.0) * 0.8]
     Lmax = max(blen(b) for b in heads); cards = []
@@ -2792,6 +2839,7 @@ def rosette_crown(bm, uvl, branches, rng, fold, lod=None):
             cell = cells[S["cell"]] if kind != "live" and S.get("cell") is not None else rng.choice(live)
             if CR and kind == "live": cell = rank_cell(rank[id(b)], cell)
             CC = dict(C, aspect=C.get("aspect", 1.0) * S["width"], width_mul=S["width"]) if kind != "live" and S.get("width") else C  # narrow spears
+            if kind == "dead" and C.get("solid"): CC = dict(CC, solid=dict(C["solid"], under=None))  # a dry leaf is dry on both sides
             bk = None if BK is None else tuple(BK) + (1.5 * point_at(b, max(0.0, min(1.0, z / Lb)))[1] + 0.1,)
             r = frond(bm, uvl, A, axis, rad, L, tilt, droop, tw, fold, cell, CC, lod, bk)
             ndrop[0] += 1; ndrop[1] += r is None
@@ -2926,6 +2974,8 @@ def crown(bm, uvl, branches, rng, count, size, fold, lod1=False, keep=None):
                           if r0[i].startswith("out") and not roles[i].startswith("out"))
             print(f"STAT crown roles bare {R['bare']} {'lod1' if lod1 else 'lod0'} turned full {len(kept)} (bare m, root xyz) {kept}")
         return sprig_crown(bm, uvl, branches, rng, count, size, fold, lod1, keep, roles=roles)
+    if mode == "cane":  # strips on the axes of the tubes just meshed (make_lod set MESHED for this level last)
+        return tree_flowers.cane_strips(bm, uvl, branches, list(MESHED.values())[-1], C, json.load(open(TEX + f"{TEXN}_Leaves_Cards.json"))["cells"], keep)
     if mode == "rosette":  # lod1_subset (keep): fronds identical to LOD0 (unfolding moves the edges by fold x width);
         # a far level (keep with segs, make_lod lv): the same fronds resampled to fewer segments, width x grow, lv fold
         lod = dict(segs=keep["segs"], grow=keep.get("grow", 1.0), fold=keep.get("fold", 0.0), base=keep.get("base", 1.0)) \
@@ -3293,6 +3343,10 @@ def make_lod(name, seed, lod1, full_rings=frozenset(), base_over=None, base_roun
                         record=UNSTACK_ROLLS if (lod1 and lv is None) else None,
                         replay=UNSTACK_ROLLS if (lv is not None and UNSTACK_ROLLS) else None)
         print("STAT", name, "unstack", json.dumps(st))
+    if CFG.get("bloom"):  # opt-in: 3D flowers of a _Bloom version (tree_flowers.py)
+        nf = tree_flowers.add(bm, uvl, branches, CFG["bloom"], json.load(open(TEX + f"{TEXN}_Leaves_Cards.json"))["cells"], tube,
+                              int(name.rsplit("_LOD", 1)[1]), C.get("minz", 0.0))
+        print("STAT", name, "bloom faces", nf)
     bm.to_mesh(me); bm.free()
     ob = bpy.data.objects.new(name, me); bpy.context.collection.objects.link(ob)
     cylinder_uvs(ob)
@@ -3447,7 +3501,11 @@ for o in LODS:
               "max cm", round(100 * sh[-1], 1))
 for o in LODS:
     before = leaf_normal_spread(o)
-    dims = transfer_crown_normals(o, CFG["proxy"], cluster=CFG.get("leaf_cluster"), crown_mix=CFG.get("leaf_crown_mix", 0.35),
+    LN = CFG.get("leaf_normals")  # opt-in (header)
+    if LN:
+        dn = [point_at(b, 1.0) for b in terminal_ends(SKELETONS[o.name][0]) if b.pts[-1].z >= CFG["crown"].get("minz", 0.0) * 0.8]
+        dims = own_leaf_normals(o, LN["mode"], [Vector(LN["centre"])] if LN.get("centre") else [p - d * LN.get("drop", 0.0) for p, _, d in dn], LN.get("up", 0.6), LN.get("floor", 0.05))
+    else: dims = transfer_crown_normals(o, CFG["proxy"], cluster=CFG.get("leaf_cluster"), crown_mix=CFG.get("leaf_crown_mix", 0.35),
                                   ref=LODS[1] if o.name[-1:] in "23456789" and "_LOD" in o.name else None)
     print("STAT", o.name, "proxy", CFG["proxy"], dims, "leaf normal |dot| before", before, "after", leaf_normal_spread(o))
 for o in LODS:  # bark islands not connected to the ground-rooted bark (buried base cones count as connected)
