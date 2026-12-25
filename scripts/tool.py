@@ -712,10 +712,29 @@ def _blender_slot() -> Path:
     A slot is a lock file holding the owning tool.py pid; files of dead pids are reclaimed."""
     d = Path(tempfile.gettempdir()) / "awdk_blender_slots"
     d.mkdir(exist_ok=True)
+    ticket = d / f"{time.time_ns():020d}-{os.getpid()}.wait"  # first come, first served
+    ticket.touch()
+    try:
+        return _next_blender_slot(d, ticket)
+    finally:
+        ticket.unlink(missing_ok=True)
+
+
+def _first_in_line(d: Path, ticket: Path) -> bool:
+    for t in sorted(d.glob("*.wait")):
+        if t == ticket:
+            return True
+        if _pid_alive(int(t.stem.split("-")[1])):
+            return False
+        t.unlink(missing_ok=True)
+    return True
+
+
+def _next_blender_slot(d: Path, ticket: Path) -> Path:
     waited = False
     while True:
         limit = _blender_limit()
-        for i in range(limit):
+        for i in range(limit if _first_in_line(d, ticket) else 0):
             p = d / f"slot{i}.lock"
             try:
                 fd = os.open(p, os.O_CREAT | os.O_EXCL | os.O_WRONLY)
