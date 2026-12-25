@@ -159,7 +159,9 @@ on a subscription) and saves it to `output`.
 
 `{"path": "<blender executable>"}`. The tool runs
 `blender -b --factory-startup [file.blend] --python <script> -- <args>`: background mode, no
-window, third-party add-ons off. Every Blender step in the kit runs this way. The Blender MCP
+window, third-party add-ons off. Every Blender step in the kit runs this way. Cycles pictures render
+and denoise on the graphics card, except while a bake or VRChat is running (`"gpu_previews": false`
+turns this off). The Blender MCP
 add-on is optional, for live sessions the user drives.
 
 ## Lightmapper

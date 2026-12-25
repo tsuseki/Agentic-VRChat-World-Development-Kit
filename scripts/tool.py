@@ -735,6 +735,12 @@ def _blender_slot() -> Path:
         time.sleep(3)
 
 
+def _gpu_free_for_previews() -> bool:
+    """Preview renders stay off the graphics card while a bake holds it or the owner is in VRChat."""
+    import gpu_bake_gate as gate
+    return not gate.lock_state() and not gate.running(gate.BAKE_PROCS + gate.GAME_PROCS)
+
+
 def run_blender(args, extra: list[str]) -> int:
     slot = _blender_slot()
     cfg = load_config()  # after the wait: thread count as configured now, not when the run was queued
@@ -746,6 +752,8 @@ def run_blender(args, extra: list[str]) -> int:
         argv += ["-t", str(threads)]  # render/compute threads; 0 = all cores
     if args.blend:
         argv.append(args.blend)
+    if bcfg.get("gpu_previews", True) and _gpu_free_for_previews():
+        argv += ["--python", str(Path(__file__).with_name("blender_gpu.py"))]
     argv += ["--python", args.script, "--", *extra]
     log("running: " + " ".join(argv))
     # below-normal priority so batch runs never starve the owner's desktop and editors

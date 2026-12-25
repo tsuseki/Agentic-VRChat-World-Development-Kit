@@ -4,6 +4,9 @@ Semantic versioning, one git tag `vX.Y.Z` per release; the current version is in
 
 ## Unreleased
 
+- **Preview pictures from Blender render about seven times faster.** `tool.py blender` now renders and
+  denoises Cycles pictures on the graphics card; on a busy processor the denoising alone took 14 of 15
+  seconds. It stays on the processor while a bake or VRChat is running.
 - **Trees are planned for sloped ground.** The tree skill and its review checklist now require every
   ground-rooted stem to run below the pivot by 0.7 x the root flare's radius (at least 0.3 m) in every LOD, checked on
   a 20 and a 35 degree slope.
