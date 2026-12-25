@@ -124,13 +124,23 @@
 #       across a neighbouring branch or cane tip carries leaf wind weights there (tremble G, raised bend A) the bark
 #       lacks, so in the wind it slides out of it (TreeLODs wind pass-through base slip; Pandanus limbs, Cordyline
 #       canes). A clashing frond is turned 10 / 20 / 30 deg about its stem either way, else dropped. Prints STAT.
-#   crown (rosette) solid=dict(prof=[(s, w), ...], channel=0.12, thick=0.14, under=<cell>) (opt-in, use with fold > 0; agaves,
-#       aloes): thick succulent leaves instead of single cards. The frond strip becomes a trough (edges `channel` x width
-#       ABOVE the midrib, not hanging below it), its width x the piecewise-linear profile w(s) (its UVs cropped alike, so
-#       the picture is not squeezed), and an underside with a keel `thick` x width under the midrib is added, joined to the
-#       top along both edges and showing atlas cell `under` (default: the leaf's own). The teeth stay alpha cut-outs of the
-#       rim. The edges share positions, not vertices (own normals per side). 8 tris a segment. Use leaf_normals "solid".
-#       Far levels: lods fold > 0 keeps the solid leaf at `segs` segments. Off = identical builds.
+#   crown (rosette) solid=dict(at=(0, .42, .66, .875, 1), far=(0, .42, .875, 1), w={cell: (w0, ...)}, channel=0.12, thick=0.14,
+#       under=<cell>) (opt-in; agaves, aloes): thick succulent leaves instead of single cards. at = the rows (arc fractions),
+#       w = the painted leaf's width at each of them (share of the cell; the widest row must be in `far` too). The upper side
+#       is a trough (edges `channel` x width above the midrib); the underside (cell `under`, default the leaf's own) has a
+#       keel `thick` x width under it and ends at the last row but one, where it closes onto the upper side: the painted
+#       spine past it is one sheet. Both sheets carry their own painted outline on the common rim, so the cut-out edges meet.
+#       Faces wound outward; rims share positions, not vertices (own normals per side). Use leaf_normals "solid".
+#       Far levels take the rows of `far` (lods segs only switches the level on; grow widens). Off = identical builds.
+#   crown (rosette) bud=dict(len, r, cell, w) (opt-in): a closed pointed bud of furled leaves on every stem top
+#       (tree_flowers.leaf_bud): no stem end shows in the heart. Own shape, no draws.
+#   crown (rosette) head_cone=<m> (opt-in): a limb that ends in a head narrows to a point over its last m metres, inside the
+#       leaves, instead of a blunt log end showing in the middle of the head. Same tris. Off = identical builds.
+#   crown (rosette) twist_flat=True (opt-in): the drawn `twist` turns the whole frond about its spine instead of growing toward the
+#       tip. One-segment fans: a twisted quad folds along its diagonal and breaks the painted blades. Off = identical builds.
+#   crown dead flat=<segs> (opt-in, with solid): the dry leaves are single folded sheets of that many segments, faces up.
+#   crown dead out=<k> (opt-in): rooted k x the stem radius off the axis, so steep dry leaves hang over the stem, not inside it.
+#   crown dead clear=<m>, mid_floor=<m> (opt-in): the two ground limits for the dead fronds alone (a skirt that runs into the soil).
 #   leaf_normals=dict(mode="heads" | "solid", up=0.6, floor=0.05) (opt-in, replaces the `proxy` normals of the leaves):
 #       "heads": every rosette head shades as its own ball (Joshua tree: 20 heads far apart; one dome over the crown gives
 #       the low heads down-facing normals); centre=(x, y, z) = one ball about that point instead (cane shrubs: ocotillo);
@@ -1779,7 +1789,7 @@ def tube(bm, br, sides, lobe_amt, cap, phase=0.0, far=False):  # phase: ring sta
         k = 0.35 if (br.depth == 0 and CFG.get("fork")) else (SD["k"] if isinstance(SD, dict) else SD) \
             if (br.depth == 0 and SD) else 1.0 if rosette else 2.5
         BL = CFG.get("blunt")  # opt-in blunt ends: a low dome (cap x the end radius), not a 2 cm spear
-        apex = bm.verts.new(br.pts[-1] + t * (max(br.radii[-1] * BL.get("cap", 0.6), 0.004) if BL and br.depth > 0
+        apex = bm.verts.new(br.pts[-1] + t * (br.cap_h if getattr(br, "cap_h", None) else max(br.radii[-1] * BL.get("cap", 0.6), 0.004) if BL and br.depth > 0
                                               else ST["cap"] if ST and ST.get("cap") is not None
                                               else max(br.radii[-1] * k, 0.02)))
         for s in range(sides):
@@ -2666,26 +2676,18 @@ def frond(bm, uvl, A, axis, rad, L, tilt, droop, twist, fold, cell, C, lod=None,
     asp = C["unsqueeze"] / cell["squeeze"] * C.get("width_mul", 1.0) if C.get("unsqueeze") and cell.get("squeeze") else C.get("aspect", 1.0)
     W = L / max(1.0 - av, 1e-3) * (u1 - u0) / (v1 - v0) * crop * asp
     side0 = axis.cross(rad).normalized(); dp = C.get("droop_pow", 1.5); rad0, droop0 = rad, droop
-    SO = C.get("solid"); keel = []
-    def prof(x):
-        P = SO.get("prof", [(0, 1), (1, 1)])
-        for (a, wa), (b, wb) in zip(P, P[1:]):
-            if x <= b: return wa + (wb - wa) * max(0.0, x - a) / max(b - a, 1e-9)
-        return P[-1][1]
+    SO = C.get("solid"); frames = []
     def strip(droop, fo=fold):
         pts, dirs = [A.copy()], []
         for i in range(segs):
             e = math.radians(tilt - droop * ((i + 0.5) / segs) ** dp)
             dirs.append(rad * math.cos(e) + axis * math.sin(e)); pts.append(pts[-1] + dirs[-1] * (L / segs))
-        rows = []; keel.clear()
+        rows = []; frames.clear()
         for k, p in enumerate(pts):
             t = (dirs[max(0, k - 1)] + dirs[min(segs - 1, k)]).normalized()
-            sd = (side0 - t * side0.dot(t)).normalized(); sd.rotate(Quaternion(t, math.radians(twist) * k / segs))
+            sd = (side0 - t * side0.dot(t)).normalized(); sd.rotate(Quaternion(t, math.radians(twist) * (1.0 if C.get("twist_flat") else k / segs)))
             nv = t.cross(sd); hang = nv * fo * W
-            if SO:  # opt-in solid leaf (header): a trough with a keeled underside, its width following the profile
-                w = W * prof(k / segs); e = nv * SO.get("channel", 0.12) * w  # nv = the leaf's upper side
-                keel.append(p - nv * SO.get("thick", 0.14) * w)
-                rows.append((p - sd * w / 2 + e, p, p + sd * w / 2 + e)); continue
+            if SO: frames.append((p, sd, nv)); hang = -nv * SO.get("channel", 0.12) * W
             rows.append((p - sd * W / 2 - hang, p, p + sd * W / 2 - hang))
         if BL:  # one row behind A in the blade plane of row 0 (same side / hang offsets)
             p = A - dirs[0] * (L * av / max(1.0 - av, 1e-3)); r0 = rows[0]
@@ -2717,14 +2719,11 @@ def frond(bm, uvl, A, axis, rad, L, tilt, droop, twist, fold, cell, C, lod=None,
         if bark is None or not clash(rows): break
     else:
         return None
+    if SO: return solid_leaf(bm, uvl, frames, W * (lod.get("grow", 1.0) if lod else 1.0), cell, C, lod is not None)
     bw = 1.0  # base row width share (lod base)
     if lod is not None:
         n, g, fo, bw = lod["segs"], lod.get("grow", 1.0), lod.get("fold", 0.0), lod.get("base", 1.0)
         flat = strip(droop, fo)[1]  # the relaxed LOD0 arc, with the level's fold
-        if SO:
-            K0 = list(keel); keel.clear()
-            for k in range(n + 1):
-                x = k / n * segs; i = min(int(x), segs - 1); keel.append(K0[i].lerp(K0[i + 1], x - i))
         def at(f):
             x = f * segs; i = min(int(x), segs - 1); t = x - i
             return [a.lerp(b, t) for a, b in zip(flat[BL + i], flat[BL + i + 1])]
@@ -2742,23 +2741,38 @@ def frond(bm, uvl, A, axis, rad, L, tilt, droop, twist, fold, cell, C, lod=None,
     def uv(j, kk):
         k = kk - BL
         if k < 0: return (u0 + (au + (lus[j] - 0.5) * crop) * (u1 - u0), v0)  # below row: the cell bottom
-        if SO: return (u0 + (au + (lus[j] - 0.5) * crop * prof(k / segs)) * (u1 - u0), v0 + (av + (1 - av) * k / segs) * (v1 - v0))
         return (u0 + (au + (lus[j] - 0.5) * crop * (bw if k == 0 else 1.0)) * (u1 - u0), v0 + (av + (1 - av) * k / segs) * (v1 - v0))
     for k in range(segs + BL):
         for j in range(len(lus) - 1):
             q = ((j, k), (j + 1, k), (j + 1, k + 1), (j, k + 1))
+            if C.get("_face_up"): q = q[::-1]
             f = bm.faces.new([vv[b][a] for a, b in q]); f.material_index = 1
             for loop, (a, b) in zip(f.loops, q): loop[uvl].uv = uv(a, b)
-    if SO and fold > 0:  # the underside: own vertices along the rim, the keel row under the midrib, wound the other way
-        cu = C["_cells"][SO["under"]]["rect"] if SO.get("under") is not None else cell["rect"]
-        ku, kv = (cu[2] - cu[0]) / (u1 - u0), (cu[3] - cu[1]) / (v1 - v0)
-        lo = [[bm.verts.new(r[0]), bm.verts.new(q), bm.verts.new(r[2])] for r, q in zip(rows[BL:], keel)]
-        for k in range(segs):
-            for j in (0, 1):
-                q = ((j, k), (j, k + 1), (j + 1, k + 1), (j + 1, k)); f = bm.faces.new([lo[b][a] for a, b in q]); f.material_index = 1
-                for loop, (a, b) in zip(f.loops, q):
-                    x, y = uv(a, b + BL); loop[uvl].uv = (cu[0] + (x - u0) * ku, cu[1] + (y - v0) * kv)
     return first, grid, (0.5, 1.0 if BL else 0.0)
+
+def solid_leaf(bm, uvl, frames, W, cell, C, far):
+    """the closed leaf of crown `solid` (header) on a relaxed frond's frames [(midrib point, side, up), ...]; returns as frond()"""
+    SO = C["solid"]; cells = C["_cells"]; ci = cells.index(cell); cu = SO["under"] if SO.get("under") is not None else ci
+    at = SO["at"]; st = SO["far"] if far else at; n = len(st) - 1; wd = lambda c, s: SO["w"][c][at.index(s)]
+    up, low = [], []
+    for k, s in enumerate(st):
+        x = s * (len(frames) - 1); i = min(int(x), len(frames) - 2); (p0, s0, n0), (p1, s1, n1) = frames[i], frames[i + 1]; t = x - i
+        p = p0.lerp(p1, t); sd = s0.lerp(s1, t).normalized(); nv = n0.lerp(n1, t).normalized(); w = W * wd(ci, s); e = nv * SO.get("channel", 0.12) * w
+        row = (p - sd * w / 2 + e, p, p + sd * w / 2 + e); up.append(row)
+        if k < n: low.append((row[0], p if k == n - 1 else p - nv * SO.get("thick", 0.14) * w, row[2]))
+    first = len(bm.verts)
+    def sheet(rows, c, order):
+        r = cells[c]["rect"]; vv = []
+        for k, row in enumerate(rows):  # row 1 made backwards: rows 0 and 1 in grid order (attach_report reads the first quad by it)
+            js = (2, 1, 0) if k == 1 else (0, 1, 2); made = {j: bm.verts.new(row[j]) for j in js}; vv.append([made[j] for j in range(3)])
+        for k in range(len(rows) - 1):
+            for j in (0, 1):
+                q = [((j, k), (j + 1, k), (j + 1, k + 1), (j, k + 1))[i] for i in order]
+                f = bm.faces.new([vv[b][a] for a, b in q]); f.material_index = 1
+                for l, (a, b) in zip(f.loops, q):
+                    l[uvl].uv = ((r[0] + r[2]) / 2 + (a - 1) / 2 * wd(c, st[b]) * (r[2] - r[0]), r[1] + st[b] * (r[3] - r[1]))
+    sheet(up, ci, (0, 3, 2, 1)); sheet(low, cu, (0, 1, 2, 3))
+    return first, ((0, 0), (.5, 0), (1, 0), (1, 1), (.5, 1), (0, 1)), (0.5, 0.0)
 
 def rosette_crown(bm, uvl, branches, rng, fold, lod=None):
     """Palm / tree fern / banana: fronds radiating from every stem top (terminal end above minz). Per head: `count`
@@ -2835,15 +2849,19 @@ def rosette_crown(bm, uvl, branches, rng, fold, lod=None):
                 if D.get("tilt_z"):  # opt-in: the top dead fronds splay out (tilt hi), the lowest hang (lo): a flared skirt
                     tilt = hi + (lo - hi) * dz / max(D.get("zone", 0.4), 1e-6) + (tilt - lo)  # (tilt - lo) = its jitter
             if kind == "young": tilt = rng.uniform(lo, hi)
-            A = point_at(b, max(0.0, min(1.0, z / Lb)))[0]
+            A, rA = point_at(b, max(0.0, min(1.0, z / Lb)))[:2]
+            if kind == "dead" and D.get("out"): A = A + rad * (rA * D["out"])
             cell = cells[S["cell"]] if kind != "live" and S.get("cell") is not None else rng.choice(live)
             if CR and kind == "live": cell = rank_cell(rank[id(b)], cell)
             CC = dict(C, aspect=C.get("aspect", 1.0) * S["width"], width_mul=S["width"]) if kind != "live" and S.get("width") else C  # narrow spears
             if kind == "dead" and C.get("solid"): CC = dict(CC, solid=dict(C["solid"], under=None))  # a dry leaf is dry on both sides
+            if kind == "dead" and D.get("flat"): CC = dict(CC, solid=None, segs=D["flat"], _face_up=True)
+            if kind == "dead" and D.get("clear") is not None: CC = dict(CC, clear=D["clear"], mid_floor=D.get("mid_floor", D["clear"]))
             bk = None if BK is None else tuple(BK) + (1.5 * point_at(b, max(0.0, min(1.0, z / Lb)))[1] + 0.1,)
             r = frond(bm, uvl, A, axis, rad, L, tilt, droop, tw, fold, cell, CC, lod, bk)
             ndrop[0] += 1; ndrop[1] += r is None
             if r: cards.append(r + (b, 1.0))
+        if C.get("bud"): tree_flowers.leaf_bud(bm, uvl, b.pts[-1], axis, b.radii[-1], C["bud"], cells)
     if BK is not None: print(f"STAT crown clear_bark {C['clear_bark']} {'far' if lod else 'lod0/1'} fronds {ndrop[0]} dropped {ndrop[1]}")
     return cards
 
@@ -3296,6 +3314,10 @@ def make_lod(name, seed, lod1, full_rings=frozenset(), base_over=None, base_roun
         if bi in base_over: b.pts, b.radii = base_axis(b.pts, b.radii, base_over[bi])  # base fix (mesh only)
         carrier = (list(b.pts), list(b.radii))  # the axis the cards snap to (snap_cards_to_bark)
         if getattr(b, "stub", None) is not None: b.pts, b.radii = stub_axis(b.pts, b.radii, b.stub)  # opt-in (mesh only)
+        hc = CFG["crown"].get("head_cone")  # opt-in (header), mesh only
+        if hc and any((b.pts[-1] - x.pts[-1]).length < 1e-3 for x in terminal_ends(branches)):
+            sl = (b.pts[-1] - b.pts[-2]).length; c = min(hc, 0.7 * sl); f = c / sl; b.cap_h = c
+            b.pts = list(b.pts[:-1]) + [b.pts[-1].lerp(b.pts[-2], f)]; b.radii = list(b.radii[:-1]) + [b.radii[-1] + (b.radii[-2] - b.radii[-1]) * f]
         f0 = len(bm.faces); v0 = len(bm.verts)
         tube(bm, b, sides, CFG.get("lobe", 0.16), CFG.get("caps", False), lv.get("phase", 0.0) if lv is not None else 0.0, far=lv is not None)  # lobe: trunk cross-section wobble (lumpy base)
         if getattr(b, "bflare", None) and getattr(b, "bflare_prof", None): flare_stretch(bm, v0, b.bflare_prof)  # along

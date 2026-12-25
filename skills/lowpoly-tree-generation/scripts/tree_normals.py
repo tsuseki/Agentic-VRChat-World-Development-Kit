@@ -94,6 +94,7 @@ def align_card_winding(ob, proxy, nfun=None):
                 for h in e.link_faces:
                     if h.material_index == 1 and h.index not in seen:
                         seen.add(h.index); stack.append(h)
+        if all(len(e.link_faces) == 2 for g in island for e in g.edges): continue  # a closed body (3D flower) is wound outward already
         n = sum((g.normal * g.calc_area() for g in island), Vector())
         c = sum((g.calc_center_median() for g in island), Vector()) / len(island)
         pn = nfun(c) if nfun is not None else tree.find_nearest(c)[1]
