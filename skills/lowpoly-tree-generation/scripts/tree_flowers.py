@@ -1,13 +1,12 @@
 """CFG bloom=dict(kind="panicle" | "spike", ...) (tree_family_build.py, opt-in): 3D flowers for the _Bloom versions of desert
 rosettes and canes. All levels are built from the same draws.
-  kind "panicle" (agave): one flower stalk out of the rosette with flower heads on short side branches. A head is a closed lumpy
-      core with an opaque atlas cell (a painted flower mass) and flower tufts (cut-out) standing out of it.
+  kind "panicle" (agave): one flower stalk out of the rosette with flower heads on short side branches. A head is a dense flat-topped
+      cushion of single modelled flowers (3-sided spindles, no cards) round a small dark core.
       base=0.31 (m, foot of the stalk, inside the rosette; >= 0.3 or the packer takes it for a trunk), h (top, m), r=(foot, top),
       lean, n heads, start (share of the stalk where they begin), len=(lowest, topmost side branch), rad=(lowest, topmost head
-      radius), flat=0.42 (height / radius), tufts, patch = opaque cell, patch_m = real width it shows, fringe = tuft cell
-      under=<cell>: rounder heads: a smaller core of `sides` sides whose underside shows that (dark) cell, `low` branchlet sprigs
-      from the stalk's end out under it, and rim_n single 3D flowers and buds (cells rim=(open, bud), rim_rows per cell, rim_len,
-      rim_fat) round the rim and below, so the lower outline is flowers and not a facet edge; the far levels build every second one
+      radius), vary=(lo, hi) x radius, flat (height / radius), rows and top (see cushion()), flower (length, m), width (x
+      length), looks=[(cell, foot, ring, half width, tip), ...] (see spindle()), low_looks = the greener ones of the two lowest rows, core = opaque cell, core_m = real width it shows,
+      core_r (x radius), far={level: [(every, x width) per row, last = top]}: which flowers a far level keeps, how much wider
   kind "spike" (ocotillo): on the cane tips a thin stalk with separate 3D flowers, buds toward the top: share of the canes, len=(lo,
       hi) of the stalk, lean, n=(lo, hi) flowers, buds=(lo, hi) share, size (m, height of one flower cell), fat, bud_len, cells
       open=[..], bud, stalk, and their profiles open_rows (one per cell), bud_rows, stalk_rows (see piece()); far={level:
@@ -25,12 +24,11 @@ def frame(d):
     a = d.orthogonal().normalized(); return a, d.cross(a)
 
 
-def body(bm, uvl, c, d, rings, n, rect, m, rng, lump=0.0, low=None):
+def body(bm, uvl, c, d, rings, n, rect, m, rng, lump=0.0):
     """closed body about d: rings [(along, radius), ...], the first and last with radius 0. Each face shows its own patch of the
     cell, unstretched (projected onto the face), upright, at true size (m = metres across the cell's width). n even. lump: every
-    ring point moved in and out by up to that share of its radius (a lumpy flower head, no polygon outline). low = (cell, count): the
-    lowest rings of faces show that cell instead (the shaded underside)"""
-    a, b = frame(d); ph = rng.uniform(0, 6.28); top = rect; vs = []; R = max(r for _, r in rings)
+    ring point moved in and out by up to that share of its radius (no polygon outline)"""
+    a, b = frame(d); ph = rng.uniform(0, 6.28); W, H = rect[2] - rect[0], rect[3] - rect[1]; mh = m * H / W; vs = []; R = max(r for _, r in rings)
     for i, (t, r) in enumerate(rings):
         if r <= 0: vs.append([bm.verts.new(c + d * t)] * n); continue
         row = []
@@ -38,8 +36,8 @@ def body(bm, uvl, c, d, rings, n, rect, m, rng, lump=0.0, low=None):
             z = ph + 2 * math.pi * (k + 0.5 * (i % 2 if lump else 0)) / n; q = r * (1 + rng.uniform(-lump, lump)) if lump else r
             row.append(bm.verts.new(c + d * (t + (rng.uniform(-lump, lump) * R * 0.45 if lump else 0)) + (a * math.cos(z) + b * math.sin(z)) * q))
         vs.append(row)
-    for i, ((_, r0), (_, r1), v0, v1) in enumerate(zip(rings, rings[1:], vs, vs[1:])):
-        tip = r0 <= 0 or r1 <= 0; rect = low[0] if low and i < low[1] else top; W, H = rect[2] - rect[0], rect[3] - rect[1]; mh = m * H / W
+    for (_, r0), (_, r1), v0, v1 in zip(rings, rings[1:], vs, vs[1:]):
+        tip = r0 <= 0 or r1 <= 0
         for k in range(0, n, 2 if tip else 1):  # tips: two faces of the fan in one quad (the far-level cull takes quads only)
             j, l = (k + 1) % n, (k + 2) % n
             q = [v0[k], v1[l], v1[j], v1[k]] if r0 <= 0 else [v0[k], v0[j], v0[l], v1[k]] if r1 <= 0 else [v0[k], v0[j], v1[j], v1[k]]
@@ -80,18 +78,37 @@ def piece(bm, uvl, p, d, L, rect, rows, roll=0.0, sides=(0, 1, 2), fat=1.0):
             for l, (x, y) in zip(f.loops, ((0.5 - h0, t0), (0.5 + h0, t0), (0.5 + h1, t1), (0.5 - h1, t1))): l[uvl].uv = (rect[0] + x * W, rect[1] + y * H)
 
 
-def tufts(bm, uvl, c, d, R, h, n, rect, rng, v=(0.50, 1.0)):
-    """the open flowers standing out of a flower head (R, height h): n separate tufts rooted inside it, over half of them leaning far
-    out past the rim, the rest nearly upright from the dome, each with its own piece of the flower-tuft cell"""
-    k = (n + 1) // 2 + n // 8  # of them round the rim
-    a, b = frame(d); ph = rng.uniform(0, 6.28); W, H = rect[2] - rect[0], rect[3] - rect[1]
-    for i in range(n):
-        rim = i < k; z = ph + 2 * math.pi * (i + rng.uniform(-0.25, 0.25)) / (k if rim else n - k); o = a * math.cos(z) + b * math.sin(z); s = d.cross(o)
-        g = (o * rng.uniform(1.0, 1.3) + d * rng.uniform(0.0, 0.5)).normalized() if rim else (d + o * rng.uniform(0.15, 0.5)).normalized()
-        s = (s + g.cross(s) * rng.uniform(-0.3, 0.3)).normalized(); L = R * rng.uniform(0.62, 0.78); w = R * rng.uniform(0.85, 1.05)
-        p = c + o * (R * (0.50 if rim else 0.30)) + d * (h * (rng.uniform(0.25, 0.6) if rim else 0.72)); x0 = rng.uniform(0.08, 0.44)
-        f = bm.faces.new([bm.verts.new(x) for x in (p - s * w * 0.4, p + s * w * 0.4, p + g * L + s * w * 0.6, p + g * L - s * w * 0.6)]); f.material_index = 1
-        for l, (x, y) in zip(f.loops, ((x0 + 0.08, v[0]), (x0 + 0.40, v[0]), (x0 + 0.48, v[1]), (x0, v[1]))): l[uvl].uv = (rect[0] + x * W, rect[1] + y * H)
+def spindle(bm, uvl, foot, d, L, w, rect, look, inward, turn):
+    """one small modelled flower or bud: a 3-sided spindle from `foot` along d, L long, w wide at its ring. The side toward `inward` (the
+    middle of the head) is left out, nobody sees it: 4 triangles. Each side is one quad that folds along its short diagonal, the
+    ring edge (its first corner). turn = roll (rad). look = (foot, ring, half width, tip) in the cell: inside the painted flower,
+    so nothing is cut out and the colour runs from its green foot to its yellow tip"""
+    a, b = frame(d); t0, t1, h, t2 = look; W, H = rect[2] - rect[0], rect[3] - rect[1]; o = foot + d * (L * (t1 - t0) / (t2 - t0)); r = w / math.sqrt(3)
+    roll = math.atan2(inward.dot(b), inward.dot(a)) - 5.236 + turn; ring = [bm.verts.new(o + (a * math.cos(roll + 2.0944 * k) + b * math.sin(roll + 2.0944 * k)) * r) for k in range(3)]
+    tip, low = bm.verts.new(foot + d * L), bm.verts.new(foot)
+    for k in (0, 1):
+        f = bm.faces.new((ring[k + 1], tip, ring[k], low)); f.material_index = 1
+        for l, (x, y) in zip(f.loops, ((0.5 + h, t1), (0.5, t2), (0.5 - h, t1), (0.5, t0))): l[uvl].uv = (rect[0] + x * W, rect[1] + y * H)
+
+
+def cushion(bm, uvl, c, d, R, F, cells, rng, far):
+    """one flower head (agave): a dense, flat-topped cushion of single modelled flowers over a small dark core. c = the end of its side
+    branch, d = its axis, R = its radius. `rows` = (count, tip radius x R, tip height x the head's, degrees above level, x width) from the
+    branch end up round the bowl, each row's feet behind the tips of the row below; then `top` flowers in a sunflower
+    spiral over the nearly level top. All tips lie on one smooth outline"""
+    a, b = frame(d); H = R * F["flat"]; l = F["flower"]; ph = rng.uniform(0, 6.28); S = []
+    body(bm, uvl, c, d, [(0.0, 0), (H * 0.38, R * F["core_r"]), (H - l * 0.50, 0)], 6, cells[F["core"]]["rect"], F["core_m"], rng)
+    for r, (n, q, y, e, x) in enumerate(F["rows"]): S += [(r, k, ph + 1.7 * r + 2 * math.pi * k / n, 0.8 / n, q, y, e, x) for k in range(n)]
+    for k in range(F["top"]):
+        f = math.sqrt((k + 0.5) / F["top"]); S.append((-1, k, ph + 2.39996 * k, 0.12, 0.72 * f, 1.03 - 0.07 * f ** 3, 90 - 18 * f, 1.0))
+    for r, k, z, dz, q, y, e, x in S:
+        look = rng.choice(F["low_looks"] if r in (0, 1) else F["looks"]); L = l * rng.uniform(0.92, 1.08); w = l * F["width"] * x * rng.uniform(0.88, 1.12); turn = rng.uniform(-0.35, 0.35); u = rng.uniform(-1, 1); v = rng.uniform(-1, 1)
+        if far:
+            every, wider = far[r]
+            if k % every: continue
+            w *= wider
+        z += dz * u; e = math.radians(e + 5 * v); o = a * math.cos(z) + b * math.sin(z); g = (o * math.cos(e) + d * math.sin(e)).normalized()
+        spindle(bm, uvl, c + o * (R * q * (1 + 0.03 * v)) + d * (H * y * (1 + 0.025 * u)) - g * L, g, L, w, cells[look[0]]["rect"], look[1:], d * math.cos(e) - o * math.sin(e), turn)
 
 
 def cane_strips(bm, uvl, branches, meshed, C, cells, keep=None):
@@ -141,7 +158,7 @@ def add(bm, uvl, branches, F, cells, tube, level, minz=0.0):
     rng = random.Random(F.get("seed", 9001)); n0 = len(bm.faces); near = level < 2
     if F["kind"] == "spike": spikes(bm, uvl, [b for b in branches if b.depth == 0 and b.pts[-1].z > minz], F, cells, level, rng)
     else:
-        P = cells[F["patch"]]["rect"]; Q = cells[F["fringe"]]["rect"]; m = F["patch_m"]
+        far = F.get("far", {}).get(level)
         z0, h = F.get("base", 0.31), F["h"]; segs = 6 if near else 3 if level == 2 else 2; az = rng.uniform(0, 6.28); lean = F.get("lean", 0.05); r0, r1 = F["r"]
         ax = lambda t: Vector((math.cos(az), math.sin(az), 0.0)) * (lean * h * t * t) + UP * (z0 + (h - z0) * t)
         rad = lambda t: r0 + (r1 - r0) * t
@@ -150,29 +167,10 @@ def add(bm, uvl, branches, F, cells, tube, level, minz=0.0):
         for i in range(n):
             pr = random.Random(rng.random()); f = i / (n - 1); t = F["start"] + (1.0 - F["start"]) * f ** 0.9
             L = F["len"][0] + (F["len"][1] - F["len"][0]) * f; R = (F["rad"][0] + (F["rad"][1] - F["rad"][0]) * f) * pr.uniform(0.88, 1.12); z = az + 2.39996 * i
-            o = Vector((math.cos(z), math.sin(z), 0.0)); p = ax(t); top = i == n - 1
-            e = p if top else p + o * L + UP * L * 0.42; d = UP if top else (UP + o * 0.22).normalized(); fl = F.get("flat", 0.42)
+            o = Vector((math.cos(z), math.sin(z), 0.0)); p = ax(t); top = i == n - 1; tz = pr.uniform(0, 6.28); R *= pr.uniform(*F.get("vary", (1.0, 1.0)))
+            e = p if top else p + o * L + UP * L * 0.42; d = (UP + o * (0.0 if top else pr.uniform(0.05, 0.40)) + Vector((math.cos(tz), math.sin(tz), 0.0)) * pr.uniform(0.0, 0.18)).normalized()
             if not top:
                 mid = p + o * L * 0.55 + UP * L * 0.18
                 tube(bm, SimpleNamespace(depth=2, pts=[p, mid, e] if near else [p, e], radii=[r1 * 0.75, r1 * 0.6, r1 * 0.5] if near else [r1 * 0.75, r1 * 0.5]), 3, 0.0, False)
-            c = e - d * R * 0.12; U = F.get("under"); fw = pr.uniform(0.0, 6.28)
-            if U is None:
-                prof = [(0, 0), (fl * 0.45, 0.72), (fl * 1.0, 0.98), (fl * 1.7, 0.60), (fl * 1.95, 0)]
-                body(bm, uvl, c, d, [(x * R, y * R * 0.86) for x, y in prof], 6, P, m, pr, 0.16)  # the tufts make the outline
-            else:  # a smaller, rounder core with a dark underside; real single flowers and buds round the rim and below make the outline
-                prof = [(0.04, 0), (fl * 0.50, 0.46), (fl * 1.05, 0.72), (fl * 1.65, 0.54), (fl * 1.9, 0)]
-                body(bm, uvl, c, d, [(x * R, y * R * 0.86) for x, y in prof], F.get("sides", 8), P, m, pr, 0.16, (cells[U]["rect"], 2))
-                a, b = frame(d); k = F.get("rim_n", 11); l = R * F.get("rim_len", 0.80); W, H = Q[2] - Q[0], Q[3] - Q[1]
-                for j in range(F.get("low", 9)):  # branchlets with buds from the stalk's end out under the core, each its own cut-out sprig
-                    y = fw + 6.2832 * (j + pr.uniform(-0.25, 0.25)) / F.get("low", 9); s = a * math.cos(y) + b * math.sin(y); g = (s + d * pr.uniform(0.05, 0.50)).normalized()
-                    t = d.cross(s); t = (t + g.cross(t) * pr.uniform(-0.35, 0.35)).normalized(); w = R * pr.uniform(0.80, 1.0); x0 = pr.uniform(0.04, 0.46); q = c + s * (R * 0.08) - d * (R * 0.02); sl = R * pr.uniform(0.74, 0.92)
-                    f_ = bm.faces.new([bm.verts.new(x) for x in (q - t * w * 0.14, q + t * w * 0.14, q + g * sl + t * w * 0.5, q + g * sl - t * w * 0.5)]); f_.material_index = 1
-                    for lp, (x, v) in zip(f_.loops, ((x0 + 0.17, 0.44), (x0 + 0.33, 0.44), (x0 + 0.50, 1.0), (x0, 1.0))): lp[uvl].uv = (Q[0] + x * W, Q[1] + v * H)
-                for j in range(k):
-                    y = fw + 2.39996 * j + pr.uniform(-0.2, 0.2); s = a * math.cos(y) + b * math.sin(y); low = j % 3 == 2  # every third hangs lower
-                    g = (s + d * (pr.uniform(-0.30, 0.0) if low else pr.uniform(0.05, 0.45))).normalized(); w = 1 if low or pr.random() < 0.35 else 0
-                    ll = l * pr.uniform(0.85, 1.15) * (0.8 if w else 1.0); roll = pr.uniform(0, 6.28)
-                    if not near and j % 2: continue
-                    piece(bm, uvl, c + d * (R * fl * (0.45 if low else 0.8)) + s * (R * (0.22 if low else 0.36)), g, ll, cells[F["rim"][w]]["rect"], F["rim_rows"][w], roll, (0, 1, 2), F.get("rim_fat", 1.5))
-            tufts(bm, uvl, c, d, R, R * fl * 1.95, F.get("tufts", 8), Q, pr)
+            cushion(bm, uvl, e, d, R, F, cells, pr, far)
     return len(bm.faces) - n0
