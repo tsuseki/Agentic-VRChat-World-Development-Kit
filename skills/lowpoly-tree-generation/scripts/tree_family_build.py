@@ -145,7 +145,8 @@
 #       "heads": every rosette head shades as its own ball (Joshua tree: 20 heads far apart; one dome over the crown gives
 #       the low heads down-facing normals); centre=(x, y, z) = one ball about that point instead (cane shrubs: ocotillo);
 #       "solid": geometric normals of the solid leaves + an up bias. No normal's up falls below floor. See
-#       tree_normals.own_leaf_normals. Off = identical builds.
+#       tree_normals.own_leaf_normals. own=[cell, ...], own_up=0.35 (with heads): faces showing those cells (3D flowers) shade by
+#       their own shape instead. Off = identical builds.
 #   bloom=dict(kind="panicle" | "spike", ...) (opt-in, tree_flowers.py): the 3D flowers of a _Bloom version (agave flower stalk,
 #       ocotillo spikes), built after the crown in every level, so the plant under them is the base version. Off = identical.
 #   vines=dict(count, size, z=(lo,hi)[, cells=[i,...]][, shrink=True])   hanging sprig cards under depth>=1 branches
@@ -3526,7 +3527,8 @@ for o in LODS:
     LN = CFG.get("leaf_normals")  # opt-in (header)
     if LN:
         dn = [point_at(b, 1.0) for b in terminal_ends(SKELETONS[o.name][0]) if b.pts[-1].z >= CFG["crown"].get("minz", 0.0) * 0.8]
-        dims = own_leaf_normals(o, LN["mode"], [Vector(LN["centre"])] if LN.get("centre") else [p - d * LN.get("drop", 0.0) for p, _, d in dn], LN.get("up", 0.6), LN.get("floor", 0.05))
+        dims = own_leaf_normals(o, LN["mode"], [Vector(LN["centre"])] if LN.get("centre") else [p - d * LN.get("drop", 0.0) for p, _, d in dn], LN.get("up", 0.6), LN.get("floor", 0.05),
+                               [json.load(open(TEX + f"{TEXN}_Leaves_Cards.json"))["cells"][i]["rect"] for i in LN.get("own", ())], LN.get("own_up", 0.35))
     else: dims = transfer_crown_normals(o, CFG["proxy"], cluster=CFG.get("leaf_cluster"), crown_mix=CFG.get("leaf_crown_mix", 0.35),
                                   ref=LODS[1] if o.name[-1:] in "23456789" and "_LOD" in o.name else None)
     print("STAT", o.name, "proxy", CFG["proxy"], dims, "leaf normal |dot| before", before, "after", leaf_normal_spread(o))

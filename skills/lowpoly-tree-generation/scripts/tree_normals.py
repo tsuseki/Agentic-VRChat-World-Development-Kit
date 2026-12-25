@@ -75,18 +75,18 @@ def _apply_all(o):
     o.select_set(False)
 
 
-def align_card_winding(ob, proxy, nfun=None):
+def align_card_winding(ob, proxy, nfun=None, skip=()):
     """Flip every leaf card whose front face points into the crown, so its geometric front agrees with
     the transferred (outward) normal. Otherwise renderers that flip the shading normal on back faces
     (Cycles; a VFACE-flipping two-sided foliage shader) turn half the cards' volume normals inward
     and the crown renders near-black. Cards are the connected islands of leaf faces (1-2 quads).
-    nfun(point) -> outward normal replaces the proxy mesh lookup (analytic proxies such as the cone)."""
+    nfun(point) -> outward normal replaces the proxy mesh lookup (analytic proxies such as the cone). skip: face indices left alone."""
     from mathutils.bvhtree import BVHTree
     tree = BVHTree.FromObject(proxy, bpy.context.evaluated_depsgraph_get()) if nfun is None else None
     bm = bmesh.new(); bm.from_mesh(ob.data); bm.faces.ensure_lookup_table()
     seen, flip = set(), []
     for f in bm.faces:
-        if f.material_index != 1 or f.index in seen: continue
+        if f.material_index != 1 or f.index in seen or f.index in skip: continue
         island, stack = [], [f]; seen.add(f.index)
         while stack:
             g = stack.pop(); island.append(g)
@@ -182,28 +182,31 @@ def lift_bark_normals(ob):
     return k
 
 
-def own_leaf_normals(ob, mode, centres=(), up=0.6, floor=0.05):
+def own_leaf_normals(ob, mode, centres=(), up=0.6, floor=0.05, own=(), own_up=0.35):
     """CFG leaf_normals (opt-in): leaf normals that don't come from one dome over the whole crown; bark lifted as always.
     mode "heads": a tree of separate rosette heads (Joshua tree): every leaf corner points out of the nearest of `centres`,
     + `up` x UP, so each head shades as its own ball. mode "solid": closed leaves with a real underside (rosette `solid`):
     the smooth geometric normal of each surface + `up` x UP. Both: the up part never below `floor` (SoftCrown lights the
-    mesh normal on both faces: a normal pointing down is black from every side)."""
-    me = ob.data
+    mesh normal on both faces: a normal pointing down is black from every side).
+    own: atlas rects (u0, v0, u1, v1); in mode "heads" faces showing them keep their own geometric normal + own_up x UP (3D flowers)."""
+    me = ob.data; uv = me.uv_layers[0].data
+    mid = lambda p: [sum(uv[l].uv[i] for l in p.loop_indices) / p.loop_total for i in (0, 1)]
+    mine = {p.index for p in me.polygons if p.material_index == 1 for m in [mid(p)] if any(r[0] <= m[0] <= r[2] and r[1] <= m[1] <= r[3] for r in own)} if own else set()
     if me.has_custom_normals: me.normals_split_custom_set([(0.0, 0.0, 0.0)] * len(me.loops))
-    def lifted(n):
+    def lifted(n, up=up):
         n = (n + Vector((0.0, 0.0, up))).normalized()
         if n.z >= floor: return n
         h = Vector((n.x, n.y, 0.0)); h = h.normalized() if h.length > 1e-6 else Vector((1.0, 0.0, 0.0))
         return (h * (1.0 - floor * floor) ** 0.5 + Vector((0.0, 0.0, floor))).normalized()
     def out(q):
         d = q - min(centres, key=lambda c: (q - c).length_squared); return lifted(d.normalized() if d.length > 1e-6 else Vector((0.0, 0.0, 1.0)))
-    if mode == "heads": align_card_winding(ob, None, out)
+    if mode == "heads": align_card_winding(ob, None, out, mine)
     for p in me.polygons: p.use_smooth = True
     me.update(); loops = [n.vector.copy() for n in me.corner_normals]
     for p in me.polygons:
         if p.material_index != 1: continue
         for li in p.loop_indices:
-            loops[li] = out(me.vertices[me.loops[li].vertex_index].co) if mode == "heads" else lifted(loops[li])
+            loops[li] = lifted(loops[li], own_up) if p.index in mine else out(me.vertices[me.loops[li].vertex_index].co) if mode == "heads" else lifted(loops[li])
     me.normals_split_custom_set(loops); lift_bark_normals(ob)
     return mode, len(centres)
 
