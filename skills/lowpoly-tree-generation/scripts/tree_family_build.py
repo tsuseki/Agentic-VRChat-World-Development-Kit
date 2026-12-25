@@ -327,6 +327,8 @@
 #       like the low_tips cards (their size, ground and `out`); zmax: only roots at or below that height (the limbs
 #       under the crown: above it the crown's own cards hide the limb). Placed after the low_tips cards with its own
 #       random sequence (7949), the low sequence goes on as it was: no other card moves. Prints STAT low_tips bare.
+#       out=(lo, hi) in it: these cards alone are re-aimed tip-out as below, and a bare end gets one more at its very tip
+#       (RiverRedGumOld, 2026-12-25: hanging cards left the limb end standing out above them); size: their own card size.
 #       Off = identical builds.
 #   low_tips out=(lo, hi) (opt-in): each low_tips card is re-aimed tip-out: heading = radial from the trunk + its own
 #       drawn heading, elevation lo..hi deg (own random sequence 7937), so no low card hangs vertically (an edge-on
@@ -2433,14 +2435,16 @@ def sprig_crown(bm, uvl, branches, rng, count, size, fold, lod1=False, keep=None
         cut = {id(branches[i]) for i in low_cut(branches)}
         blen = lambda x: sum((x.pts[i + 1] - x.pts[i]).length for i in range(len(x.pts) - 1))
         aim = None
-        if LT.get("out"):  # opt-in: low cards tip-out (radial + own heading) at lo..hi deg elevation, never hanging
-            orng = random.Random(7937)
+        def aimer(out, orng):
             def aim(A, d):
                 rad = Vector((A.x, A.y, 0.0)); h = Vector((d.x, d.y, 0.0))
                 h = (rad.normalized() if rad.length > 1e-6 else Vector()) + (h.normalized() * 0.5 if h.length > 1e-6 else Vector())
                 h = h.normalized() if h.length > 1e-6 else Vector((1.0, 0.0, 0.0))
-                e = math.radians(orng.uniform(*LT["out"]))
+                e = math.radians(orng.uniform(*out))
                 return (h * math.cos(e) + UP * math.sin(e)).normalized()
+            return aim
+        if LT.get("out"):  # opt-in: low cards tip-out (radial + own heading) at lo..hi deg elevation, never hanging
+            aim = aimer(LT["out"], random.Random(7937))
         tt = LT.get("tip_t", 0.97)  # the tip card's place on the tip member (header: low_tips tip_t)
         for b in terminal_ends(branches):
             ch = limb_chain(branches, b); ids = {id(x) for x in ch}
@@ -2455,8 +2459,8 @@ def sprig_crown(bm, uvl, branches, rng, count, size, fold, lod1=False, keep=None
                 _, _, d = point_at(x, t); place(x, t, d, aim=aim)
         BR = LT.get("bare")
         if BR:  # opt-in (header: low_tips bare): cards along the bare outer part of a low limb
-            lrng, rng = rng, random.Random(7949)  # own sequence; the low sequence goes on unchanged below (crest)
-            nb = 0
+            lrng, rng = rng, random.Random(7949); lsize, size = size, BR.get("size", size)  # own sequence; the low sequence goes on unchanged below (crest)
+            nb = 0; baim = aimer(BR["out"], random.Random(7951)) if BR.get("out") else aim
             for b in terminal_ends(branches):
                 ch = limb_chain(branches, b)
                 if id(ch[0]) in cut: continue
@@ -2467,15 +2471,15 @@ def sprig_crown(bm, uvl, branches, rng, count, size, fold, lod1=False, keep=None
                 bed += [q for q in bat if q > bed[0]] + [s]
                 for b0, b1 in zip(bed, bed[1:]):
                     if b1 - b0 <= BR["run"]: continue
-                    bn = int((b1 - b0) / BR["step"])
-                    for bi in range(1, bn + 1):
-                        ba = b0 + (b1 - b0) * bi / (bn + 1)
+                    bn = int((b1 - b0) / BR["step"]); bps = [b0 + (b1 - b0) * bi / (bn + 1) for bi in range(1, bn + 1)]
+                    if BR.get("out") and b1 >= s - BR["run"]: bps.append(s * 0.995)
+                    for ba in bps:
                         x = next((y for y in ch if boff[id(y)][0] <= ba <= sum(boff[id(y)])), ch[-1])
                         t = max(0.05, min(0.97, (ba - boff[id(x)][0]) / max(boff[id(x)][1], 1e-6)))
                         bA, _, d = point_at(x, t)
                         if BR.get("zmax") is not None and bA.z > BR["zmax"]: continue
-                        bn0 = len(cards); place(x, t, d, aim=aim); nb += len(cards) - bn0
-            rng = lrng
+                        bn0 = len(cards); place(x, t, d, aim=baim); nb += len(cards) - bn0
+            rng = lrng; size = lsize
             print("STAT low_tips bare cards", nb, flush=True)
         C["ground"] = g0
         if g0 is None: del C["ground"]
