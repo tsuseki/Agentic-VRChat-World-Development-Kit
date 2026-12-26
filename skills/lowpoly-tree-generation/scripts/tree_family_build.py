@@ -136,6 +136,9 @@
 #       (tree_flowers.leaf_bud): no stem end shows in the heart. Own shape, no draws.
 #   crown (rosette) head_cone=<m> (opt-in): a limb that ends in a head narrows to a point over its last m metres, inside the
 #       leaves, instead of a blunt log end showing in the middle of the head. Same tris. Off = identical builds.
+#   crown (rosette) head_exact=True (opt-in, with head_cone; far levels only): the ring under that point and the point itself lie
+#       where the shipped near level has them, also when the ring thinning made the last segment longer, and the base clamp cannot take the
+#       point for a base and close it flat (it did on limbs with a narrowed base: heads floated 17-34 cm above bare stubs).
 #   crown (rosette) twist_flat=True (opt-in): the drawn `twist` turns the whole frond about its spine instead of growing toward the
 #       tip. One-segment fans: a twisted quad folds along its diagonal and breaks the painted blades. Off = identical builds.
 #   crown dead flat=<segs> (opt-in, with solid): the dry leaves are single folded sheets of that many segments, faces up.
@@ -1786,7 +1789,7 @@ def tube(bm, br, sides, lobe_amt, cap, phase=0.0, far=False):  # phase: ring sta
             f = bm.faces.new((ring[(s + 1) % sides], ring[s], apex)); f.material_index = 0
     if cap:  # pointed cone closes the branch end (no open ring / flat disc)
         ring = rings[-1][0]
-        t = (br.pts[-1] - br.pts[-2]).normalized()
+        t = getattr(br, "cap_d", None) or (br.pts[-1] - br.pts[-2]).normalized()
         # forked trunk: a low crotch dome, not a spear; palm stem / sucker under a rosette: a blunt cone in the frond bases
         SD = CFG.get("stem_dome") if not getattr(br, "stem_cont", False) else None  # stem_cont: a limb's spear tip
         k = 0.35 if (br.depth == 0 and CFG.get("fork")) else (SD["k"] if isinstance(SD, dict) else SD) \
@@ -1797,6 +1800,7 @@ def tube(bm, br, sides, lobe_amt, cap, phase=0.0, far=False):  # phase: ring sta
                                               else max(br.radii[-1] * k, 0.02)))
         for s in range(sides):
             f = bm.faces.new((ring[s], ring[(s + 1) % sides], apex)); f.material_index = 0
+        return apex
 
 def card(bm, uvl, base, d, nrm, s, fold, cell=None):
     """cell (atlas cell dict from <tex>_Leaves_Cards.json): UVs span that cell instead of the whole texture; the card
@@ -3088,6 +3092,8 @@ def stub_axis(pts, radii, L):
         P.append(pts[i]); R.append(radii[i]); acc += s
     return P, R
 
+HEAD_SEG = {}  # (seed, skeleton index) -> the ring before a head's point on the last near level built (crown head_exact)
+
 def base_axis(pts, radii, ov):
     """Mesh-only axis of a child limb the base fix touched (the skeleton, cards and grandchildren stay put): ov["P"] puts
     the base on the parent's meshed axis (a limb floating off its branch), ov["rb"] narrows the base ring to rb and widens
@@ -3282,6 +3288,7 @@ def make_lod(name, seed, lod1, full_rings=frozenset(), base_over=None, base_roun
                 skip.add(bi)
     spans = []  # (skeleton index, first bark face, end) per meshed tube
     vspans = []  # (skeleton index, first vertex, end) per meshed tube (base fix)
+    HX = lv is not None and CFG["crown"].get("head_exact"); tips = []  # opt-in (header)
     meshed = {}  # skeleton index -> (pts, radii) of the axis actually meshed (LOD1: thinned; base fix: base_axis)
     cut = low_cut(branches)  # low_tips: bare ground limbs are not meshed
     for bi, b in enumerate(branches):
@@ -3321,10 +3328,13 @@ def make_lod(name, seed, lod1, full_rings=frozenset(), base_over=None, base_roun
         if getattr(b, "stub", None) is not None: b.pts, b.radii = stub_axis(b.pts, b.radii, b.stub)  # opt-in (mesh only)
         hc = CFG["crown"].get("head_cone")  # opt-in (header), mesh only
         if hc and any((b.pts[-1] - x.pts[-1]).length < 1e-3 for x in terminal_ends(branches)):
-            sl = (b.pts[-1] - b.pts[-2]).length; c = min(hc, 0.7 * sl); f = c / sl; b.cap_h = c
-            b.pts = list(b.pts[:-1]) + [b.pts[-1].lerp(b.pts[-2], f)]; b.radii = list(b.radii[:-1]) + [b.radii[-1] + (b.radii[-2] - b.radii[-1]) * f]
+            P2, R2 = HEAD_SEG[seed, bi] if HX else (b.pts[-2], b.radii[-2])  # head_exact: the shipped near level's own last segment
+            if lv is None: HEAD_SEG[seed, bi] = (P2.copy(), R2)
+            sl = (b.pts[-1] - P2).length; c = min(hc, 0.7 * sl); f = c / sl; b.cap_h = c; b.cap_d = (b.pts[-1] - P2) / sl if HX else None
+            b.pts = list(b.pts[:-1]) + [b.pts[-1].lerp(P2, f)]; b.radii = list(b.radii[:-1]) + [b.radii[-1] + (R2 - b.radii[-1]) * f]
         f0 = len(bm.faces); v0 = len(bm.verts)
-        tube(bm, b, sides, CFG.get("lobe", 0.16), CFG.get("caps", False), lv.get("phase", 0.0) if lv is not None else 0.0, far=lv is not None)  # lobe: trunk cross-section wobble (lumpy base)
+        apex = tube(bm, b, sides, CFG.get("lobe", 0.16), CFG.get("caps", False), lv.get("phase", 0.0) if lv is not None else 0.0, far=lv is not None)  # lobe: trunk cross-section wobble (lumpy base)
+        if HX and apex is not None: tips.append(apex)
         if getattr(b, "bflare", None) and getattr(b, "bflare_prof", None): flare_stretch(bm, v0, b.bflare_prof)  # along
         # (a stub keeps its whole axis here: its cards sit exactly where the meshed cane would have put them)
         spans.append((bi, f0, len(bm.faces))); meshed[bi] = carrier
@@ -3343,7 +3353,7 @@ def make_lod(name, seed, lod1, full_rings=frozenset(), base_over=None, base_roun
             return make_lod(name, seed, lod1, full_rings | add, base_over, base_round, lv)
     if CFG.get("base_clamp", True):
         base_cones.TARGET = (CFG["base_target_mm"] / 1000.0) if CFG.get("base_target_mm") is not None else BASE_TARGET0  # opt-in (header)
-        nclamp = base_cones.clamp(bm)
+        nclamp = base_cones.clamp(bm, tips=set(tips))
         if CFG.get("base_fix", True):  # limbs floating off their branch / flat-capped bases: fix the axis, mesh again
             bad = [c for c in base_cones.contacts(bm, k=1.0 / base_cones.SHIP_SCALE) if c["floating"] or c["flat_cap"]]
             new = base_fix(branches, meshed, vspans, bad, base_over) if bad and base_round < BASE_ROUNDS else base_over

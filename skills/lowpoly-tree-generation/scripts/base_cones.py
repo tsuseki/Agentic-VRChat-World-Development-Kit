@@ -79,7 +79,7 @@ def _centroid(vs): return sum((v.co for v in vs), Vector()) / len(vs)
 
 
 class _Tubes:
-    def __init__(self, bm):
+    def __init__(self, bm, tips=()):
         bm.verts.index_update(); bm.verts.ensure_lookup_table(); bm.faces.ensure_lookup_table()
         self.bm = bm; self.tubes = []; self.bad = []; self.others = []   # others: tubes without a base cone (surfaces only)
         for comp in _components(bm):
@@ -96,6 +96,7 @@ class _Tubes:
                 self.others.append(dict(comp=comp, faces=list({f for v in comp for f in v.link_faces}), bvh=None)); continue
             rad = lambda rg: sum((v.co - _centroid(rg)).length for v in rg) / len(rg)
             k = 0 if rad(chains[0][0]) >= rad(chains[1][0]) else 1
+            if apexes[k] in tips: k = 1 - k   # a base ring narrowed below the tip's (base_fix): the builder names the tips
             rings = chains[k]
             t = dict(comp=comp, apex=apexes[k], rings=rings, axis=[(_centroid(rg), rad(rg)) for rg in rings],
                      tri=[f for f in {f for v in comp for f in v.link_faces} if len(f.verts) == 3],
@@ -194,7 +195,7 @@ def _pick_parent(T, t, c, r0):
     return best
 
 
-def scan(bm, fix=False, k=1.0):
+def scan(bm, fix=False, k=1.0, tips=()):
     """Report on every child tube's base cone; fix=True also moves the offending vertices (bm in place).
     A child with a wider parent tube nearby: the cone must lie inside the other tubes (ring corners pulled toward the
     parent axis by at most 1.5 x the child radius, then the apex slid toward the ring centre). A child with no wider tube
@@ -203,7 +204,7 @@ def scan(bm, fix=False, k=1.0):
     (counted in `unfixed`). A child is flagged only while a cone sample is > TOL outside the other tubes AND its apex stands
     more than TOL off the ring plane.
     Returns dict(tubes, roots, children, flush, bad, flagged=[...], clamped=n, unfixed=n)."""
-    T = _Tubes(bm); tol, trig, tgt, eok = TOL * k, TRIGGER * k, TARGET * k, EDGE_OK * k
+    T = _Tubes(bm, tips); tol, trig, tgt, eok = TOL * k, TRIGGER * k, TARGET * k, EDGE_OK * k
     flagged = []; roots = flush = children = clamped = unfixed = 0
     for t in T.tubes:
         ap = t["apex"].co
@@ -281,20 +282,21 @@ def scan(bm, fix=False, k=1.0):
                 flagged=flagged, clamped=clamped, unfixed=unfixed)
 
 
-def settle(bm, k=1.0 / SHIP_SCALE, passes=6):
+def settle(bm, k=1.0 / SHIP_SCALE, passes=6, tips=()):
     """scan(fix=True) until a pass moves nothing (a later child's move can uncover an earlier one); returns
     (cones moved in total, last report)."""
     total = 0
     for _ in range(passes):
-        r = scan(bm, fix=True, k=k); total += r["clamped"]
+        r = scan(bm, fix=True, k=k, tips=tips); total += r["clamped"]
         if not r["clamped"]: break
     return total, r
 
 
-def clamp(bm, k=1.0 / SHIP_SCALE):
+def clamp(bm, k=1.0 / SHIP_SCALE, tips=()):
     """Builder hook: pull every offending base cone inside its parent tube (or close it flush); returns the number of
-    cone moves (0 = mesh untouched). k converts the shipped-scale tolerances to the builder's mesh units."""
-    return settle(bm, k)[0]
+    cone moves (0 = mesh untouched). k converts the shipped-scale tolerances to the builder's mesh units. tips: the tubes'
+    tip apexes (BMVerts), never taken for a base; without them a tube whose base ring is the narrower one gets its tip closed flat."""
+    return settle(bm, k, tips=tips)[0]
 
 
 def contacts(bm, k=1.0):
