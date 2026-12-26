@@ -110,6 +110,11 @@ Notes:
   whose imported corner normals point against their own face (they light from the wrong side, the
   winding is fine, so no diagnostic view turns magenta); `normal_flip_at` is the worst one and
   `normal_flip_min_dot` its dot, -1 = fully reversed.
+- **Far levels are models too.** Compare every level in an LOD file with LOD0, at the switch
+  distance and at 2x size from the worst direction: foliage and parts with no wood or body under
+  them, wood ends LOD0 covers that stand bare, reversed corner normals, light/dark steps on trunks.
+  Visible at 1x is a blocker, only at 2x a should-fix. Check both directions (part to wood, wood
+  end to part); a matching silhouette and triangle count prove neither.
 - **Open objects:** look into every shade, vase, bowl, cup, glass, pot, crate, bag and hollow
   sculpture from above and at eye height (`--focus` on the opening). A missing inner face shows
   the background through the object.

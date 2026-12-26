@@ -72,6 +72,7 @@ Distilled from the knowledge notes for this topic; grep .omp/knowledge/notes/ fo
 - **Prune a bare-twig crown to the stem, main axes per side and a tip fringe (`twig_prune.py`) until ~0.013–0.03 opaque per cell and crown sky ≥ 0.60** — unpruned twig fans (0.07–0.09 opaque, sky 0.34–0.40) read as brown leaves at 10–25 m.
 
 ## Far LODs
+- **Put far bark rings on LOD0's rings at the strongest bends, keep the tip ring on LOD0's tip, and check foliage-to-wood and wood-end-to-foliage gaps against LOD0 on every far level** — rings between the bends left 64–72 % of leaf strips off their stems (max 17 cm), thinned tips ended 34 cm short of their heads, and a one-way check passed bare limb spikes.
 - **Wind every far-LOD leaf face to agree with its own corner normals** — 4–61 grown cards per level had normals out of their back face and rendered black in Cycles store renders (dark pixels 4152 → 163), though Unity drew them lit.
 - **Treat a far crown paler than LOD0 as lost self-shadowing and prove it by comparing the sun lambert of LOD0's normal field at the far corners** — normals and AO were right; crown density and switch distance are the levers.
 - **Test points inside thin bark with the signed distance to the closest of the k nearest triangles, not the nearest sample** — near 2–3 cm canes 179 of 213 "inside" points were in the open and wind base slip read 3–10 % falsely.

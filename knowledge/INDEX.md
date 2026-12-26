@@ -7,7 +7,7 @@ One lesson per file in `notes/`. Each has front matter (`title`, `topic`, `tags`
 - [lighting-baking](#lighting-baking) (91)
 - [probes-reflection-and-light](#probes-reflection-and-light) (30)
 - [materials-textures-shaders](#materials-textures-shaders) (50)
-- [geometry-meshes-uvs](#geometry-meshes-uvs) (34)
+- [geometry-meshes-uvs](#geometry-meshes-uvs) (35)
 - [import-fbx-prefabs](#import-fbx-prefabs) (17)
 - [placement-layout-design](#placement-layout-design) (53)
 - [colliders-physics](#colliders-physics) (13)
@@ -211,6 +211,7 @@ One lesson per file in `notes/`. Each has front matter (`title`, `topic`, `tags`
 - [Alpha-cutout leaf cards need crown-proxy normals, and the shader must not flip them](notes/foliage-cards-need-crown-proxy-normals.md) — Give leaf-card vertices the normals of a smooth ellipsoid/hull fitted to the crown, import FBX normals (not Calculate), and disable the shader's back-face normal flip, or the canopy reads flat, speckled or black.
 - [Area-weighted lightmap unwraps starve tree bark because alpha-cut leaf cards count as full quads](notes/tree-lightmap-uv-transparency-trap.md) — An automatic lightmap unwrap sizes charts by 3D surface area and ignores transparency, so thousands of mostly see-through leaf quads take the lightmap and thin bark limbs get about one texel each; ship a hand-built lightmap UV in the FBX that gives bark its own budget.
 - [Bad textures" on a hand-built mesh is usually material tiling anisotropy; fix it in UV1](notes/fix-texture-stretch-via-effective-repeats-per-metre.md) — Measure effective repeats per metre per axis (mesh UV per metre x material tiling); fix anisotropy with a per-axis world box projection in UV1, leaving shared materials and UV2 untouched.
+- [Check far-LOD attachment against LOD0 in both directions](notes/tree-far-lod-attachment-check-both-directions.md) — Compare every far level with LOD0 for foliage without wood, wood ends without foliage, reversed corner normals and trunk light steps; triangle counts, silhouettes and a one-way gap check pass all four faults.
 - [Check wall-panel UV handedness against siblings and a text panel](notes/wall-panel-uv-handedness-sibling-check.md) — Deciding a panel's outward face by raycast fails silently on collider-less walls, mirroring some panels; assert sibling panels on the same wall share handedness and validate with a panel showing text.
 - [EditorUtility.CopySerialized into an existing Mesh asset keeps rendering the old geometry](notes/copyserialized-into-existing-mesh-renders-stale.md) — Rewriting a mesh asset in place with CopySerialized updates its CPU data but the renderer keeps drawing the old mesh; write a new asset instead.
 - [Far-LOD leaf cards render black in Cycles when their custom normals point out of the back face](notes/tree-far-lod-cards-black-from-back-facing-normals.md) — Grown or simplified far-LOD cards can carry crown-proxy normals that point out of their back face (4–61 faces per level); Unity with Cull Off and mesh normals on both sides draws them lit, but Blender Cycles shades by the side facing the camera and draws them black, so wind every leaf face to agree with its own corner normals.
