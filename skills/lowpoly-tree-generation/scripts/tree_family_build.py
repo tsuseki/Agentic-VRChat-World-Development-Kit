@@ -139,6 +139,8 @@
 #   crown (rosette) head_exact=True (opt-in, with head_cone; far levels only): the ring under that point and the point itself lie
 #       where the shipped near level has them, also when the ring thinning made the last segment longer, and the base clamp cannot take the
 #       point for a base and close it flat (it did on limbs with a narrowed base: heads floated 17-34 cm above bare stubs).
+#   min_ring=<k> (opt-in; 0.75 with crown head_exact; far levels): no two rings of a tube closer than k x the radius, and none
+#       behind the ring before it: the inner one is left out (a head ring set back past the thinned ring folded the tube over)
 #   crown (rosette) twist_flat=True (opt-in): the drawn `twist` turns the whole frond about its spine instead of growing toward the
 #       tip. One-segment fans: a twisted quad folds along its diagonal and breaks the painted blades. Off = identical builds.
 #   crown dead flat=<segs> (opt-in, with solid): the dry leaves are single folded sheets of that many segments, faces up.
@@ -3092,6 +3094,15 @@ def stub_axis(pts, radii, L):
         P.append(pts[i]); R.append(radii[i]); acc += s
     return P, R
 
+def ring_gaps(pts, radii, k):
+    """CFG min_ring: inner rings closer than k x the radius to a neighbour, or folded back, left out (the end rings stay)"""
+    ks = [0]
+    for i in range(1, len(pts)):
+        while len(ks) > 1 and ((pts[i] - pts[ks[-1]]).length < k * max(radii[i], radii[ks[-1]])
+                               or (pts[i] - pts[ks[-1]]).dot(pts[ks[-1]] - pts[ks[-2]]) < 0): ks.pop()
+        ks.append(i)
+    return [pts[i] for i in ks], [radii[i] for i in ks]
+
 HEAD_SEG = {}  # (seed, skeleton index) -> the ring before a head's point on the last near level built (crown head_exact)
 
 def base_axis(pts, radii, ov):
@@ -3332,6 +3343,8 @@ def make_lod(name, seed, lod1, full_rings=frozenset(), base_over=None, base_roun
             if lv is None: HEAD_SEG[seed, bi] = (P2.copy(), R2)
             sl = (b.pts[-1] - P2).length; c = min(hc, 0.7 * sl); f = c / sl; b.cap_h = c; b.cap_d = (b.pts[-1] - P2) / sl if HX else None
             b.pts = list(b.pts[:-1]) + [b.pts[-1].lerp(P2, f)]; b.radii = list(b.radii[:-1]) + [b.radii[-1] + (R2 - b.radii[-1]) * f]
+        mr = CFG.get("min_ring", 0.75 if CFG["crown"].get("head_exact") else 0) if lv is not None else 0
+        if mr: b.pts, b.radii = ring_gaps(b.pts, b.radii, mr)
         f0 = len(bm.faces); v0 = len(bm.verts)
         apex = tube(bm, b, sides, CFG.get("lobe", 0.16), CFG.get("caps", False), lv.get("phase", 0.0) if lv is not None else 0.0, far=lv is not None)  # lobe: trunk cross-section wobble (lumpy base)
         if HX and apex is not None: tips.append(apex)
