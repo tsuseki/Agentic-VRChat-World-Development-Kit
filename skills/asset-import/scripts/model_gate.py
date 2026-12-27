@@ -148,9 +148,12 @@ def world_bmesh(objs):
 
 
 def signed_volume(faces, sign):
+    # volume of a closed part is translation invariant: take it about the part's own corner so a small part far from the
+    # origin (an 8 mm bulb 4 m out) does not drown in float32 cancellation and read as inside-out
     vol = 0.0
+    o = faces[0].verts[0].co.copy()
     for f in faces:
-        vs = [v.co for v in f.verts]
+        vs = [v.co - o for v in f.verts]
         s = sign[f.index]
         for i in range(1, len(vs) - 1):
             vol += s * vs[0].dot(vs[i].cross(vs[i + 1])) / 6.0

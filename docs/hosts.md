@@ -3,7 +3,8 @@
 The kit is plain files: `.omp/AGENTS.md` (entry point), `.omp/skills/<name>/SKILL.md` (front matter
 `name`, `description`; the [Agent Skills](https://agentskills.io) format) and `.omp/agents/<name>.md`
 (front matter `name`, `description`, then the prompt). Clone it as `<workspace>/.omp/`, where
-`<workspace>` holds your Unity projects; every `.omp/...` path in the kit resolves from there.
+`<workspace>` holds your Unity projects; every `.omp/...` path in the kit resolves from there. The
+folder is named after oh-my-pi, the first host it ran in; no other host needs oh-my-pi installed.
 
 Every host needs four things: (1) read `.omp/AGENTS.md` at session start, (2) discover the skills,
 (3) register the agents as subagents where the host has them, (4) the Unity editor bridge connected
@@ -57,7 +58,7 @@ through the host's extra-skills setting.
   `rules.json`) and generated files under `<workspace>/.agents/awdk/`: `.omp/RULES.md` and each
   section of `.omp/AGENTS.md` as `always_on` rules (Antigravity truncates a rule file at 24,000 bytes,
   so `AGENTS.md` can't load whole) and each agent as a custom subagent (`subagent: true`,
-  `model: pro`; the kit's `model:`, `thinking-level:` and `tools:` lines are dropped, because an
+  `model: inherit`; the kit's `model:`, `thinking-level:` and `tools:` lines are dropped, because an
   unknown tool name can hang an Antigravity subagent). Re-run after kit updates that change
   `AGENTS.md`, `RULES.md` or an agent; skills load from the kit directly.
 - Open `<workspace>` itself as the workspace folder and trust it. Discovery walks up only to the

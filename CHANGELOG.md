@@ -2,6 +2,18 @@
 
 Semantic versioning, one git tag `vX.Y.Z` per release; the current version is in `VERSION`.
 
+## 0.13.2 — 2026-12-27
+
+- **The install guide says that oh-my-pi is not required.** `.omp` is only the folder's name; the kit
+  is wired into Claude Code, Codex, Gemini CLI, Antigravity and others by `install.py`.
+- **Fixed: the model gate read tiny closed parts far from the origin as inside-out** (an 8 mm bulb
+  4 m out), or missed ones that really were.
+- Model sidecars accept `"pivot": "host_pivot"` for a model fitted to another object's own pivot,
+  such as a light wrap modelled on a tree.
+- Tree generator, all opt-in: uneven frond gaps (`az_jit`), extra trunk rings and first-stem-only
+  trunk profiles, thinner side stems, and frond clearance that ignores the frond's own stem.
+- Antigravity: the kit's agents use the model you picked (`inherit`) instead of always `pro`.
+
 ## 0.13.1 — 2026-12-27
 
 - The documentation site's title, homepage heading, intro and search description now say what the kit

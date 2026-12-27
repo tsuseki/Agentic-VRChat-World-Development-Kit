@@ -95,6 +95,7 @@
 #   crown (rosette) unsqueeze=k (opt-in): each frond's width aspect = k / its cell's Cards.json `squeeze` (x young / dead
 #       `width`) instead of one crown `aspect`: atlases whose cells were fitted with very different squeezes (Cordyline
 #       tufts 0.12-0.26) each build at k x their drawn width.
+#   crown (rosette) az_jit=<deg> (opt-in): each frond turned up to this far off its place on the golden spiral (uneven gaps).
 #   crown (rosette) az_world=<deg> (opt-in): every head's first frond leaves at this azimuth from world +X (deg, CCW) instead of a random
 #       one; with spread=0 all its fronds share it (flat cards that must face one way: wall streaks, ledge blankets, curtains). Off = identical.
 #   crown (rosette) min_fronds=<n> (opt-in, default 3): fewest live fronds per head (1 = a single flat card: wall streaks, blankets).
@@ -124,6 +125,7 @@
 #       across a neighbouring branch or cane tip carries leaf wind weights there (tremble G, raised bend A) the bark
 #       lacks, so in the wind it slides out of it (TreeLODs wind pass-through base slip; Pandanus limbs, Cordyline
 #       canes). A clashing frond is turned 10 / 20 / 30 deg about its stem either way, else dropped. Prints STAT.
+#       clear_bark_own=False (opt-in): only the other stems' tubes count, not the frond's own (palm suckers beside a trunk).
 #   crown (rosette) solid=dict(at=(0, .42, .66, .875, 1), far=(0, .42, .875, 1), w={cell: (w0, ...)}, channel=0.12, thick=0.14,
 #       under=<cell>) (opt-in; agaves, aloes): thick succulent leaves instead of single cards. at = the rows (arc fractions),
 #       w = the painted leaf's width at each of them (share of the cell; the widest row must be in `far` too). The upper side
@@ -543,7 +545,8 @@
 #       foot_split: the first k segments are halved (k extra rings) so the foot-to-lean bend is not one kink
 #   stem_profile=dict(keys=[(f, mult), ...]) (opt-in): every stem's radius (after the r0 -> r1 taper) x mult at arc
 #       fraction f, smoothstep between keys: palm swellings (royal palm mid-trunk bulge, bottle palms). The flare
-#       still applies at the foot. No random draws: off = identical builds.
+#       still applies at the foot. No random draws: off = identical builds. rings=[f, ...] (opt-in): a ring is added at
+#       these fractions and kept on every level (a short collar between two regular rings); first=True (opt-in): only stem 0.
 #   stem_dome=<k> (opt-in, taper trees): depth-0 stems skip the end taper (by default a stem narrows to a 3 mm spear
 #       from ~0.9 of its length, so a whorl of thick limbs near the top leaves a cone and the limbs cross at a point)
 #       and end in a low dome k x the end radius high, inside the limbs (banyan: the limbs leave a broad drum top, as
@@ -1240,7 +1243,7 @@ def stem_layout_points(SL, cnt, seed):
     (m, default 1) = distance at which a stem reaches its full lean, `lean_min` (0.3) = lean share at the centre;
     opt-in `axis_out` (m): stems lean out from the centre segment x in [-axis_out, axis_out] (y = 0) instead of the
     centre point, so a strip fans to both sides along its whole length (no bare middle); off = identical builds.
-    opt-in `fixed`=[(x, y, az_deg[, length_m[, lean]]), ...] (build_skeleton): the last len(fixed) stems (the outermost
+    opt-in `fixed`=[(x, y, az_deg[, length_m[, lean[, radius share]]]), ...] (build_skeleton): the last len(fixed) stems (the outermost
     bases) stand on these bases instead and lean toward az (that long, and with that lean = tan of the angle off
     vertical, when given), every random draw still taken: e.g. one cane on each long face at each end of a clipped
     hedge section, so the outer sprays of butted sections meet at the joints whatever the seed (Park YHC2 / PHC2
@@ -1294,6 +1297,7 @@ def build_skeleton(seed):
             if k >= cnt - len(FX) and len(FX[k - (cnt - len(FX))]) > 4: le = FX[k - (cnt - len(FX))][4]
             d = Vector((math.cos(az) * le, math.sin(az) * le, 1.0))
         sc = 1.0 if k == 0 or cnt < 4 else rng.uniform(0.7, 1.0)
+        rs = FX[k - (cnt - len(FX))][5] if SL and k >= cnt - len(FX) and len(FX[k - (cnt - len(FX))]) > 5 else 1.0  # opt-in: a thinner stem (sucker)
         SC = CFG.get("stem_curve")
         if SC:  # opt-in: the stem follows a tilt profile (upright foot, lean, turned-up top), see the CFG notes
             lmid = math.atan(sum(lean) / 2.0)
@@ -1304,7 +1308,7 @@ def build_skeleton(seed):
             if SL and k >= cnt - len(FX) and len(FX[k - (cnt - len(FX))]) > 3: Ld = FX[k - (cnt - len(FX))][3]
             def mk_stem(dd):
                 tmp = []
-                b0 = grow(base, dd, Ld, r0 * sc, r1 * sc, CFG.get("stem_segs", 6), 0, tmp, gn, CFG.get("bend", 0.0),
+                b0 = grow(base, dd, Ld, r0 * sc * rs, r1 * sc * rs, CFG.get("stem_segs", 6), 0, tmp, gn, CFG.get("bend", 0.0),
                           seed + k, up_end=CFG.get("bend_end"), plane=SPN)  # bend_end: stem bend ramps to it (nodding tips)
                 return b0, tmp
             sb, tmp = mk_stem(d)
@@ -1327,8 +1331,15 @@ def build_skeleton(seed):
         if SL and SL.get("stub") and abs(base.x) >= SL["stub"]["x"] and parents[-1] is not None:
             parents[-1].stub = SL["stub"]["m"]  # opt-in stem_layout stub: bark meshed that far only
         SP = CFG.get("stem_profile")
-        if SP and parents[-1] is not None:  # opt-in: radius x a smoothstep profile over the arc fraction (palm swellings)
-            st = parents[-1]; seg = [(st.pts[i + 1] - st.pts[i]).length for i in range(len(st.pts) - 1)]
+        if SP and parents[-1] is not None and not (SP.get("first") and k > 0):  # opt-in: radius x a smoothstep profile over the arc fraction (palm swellings)
+            st = parents[-1]
+            for f in SP.get("rings", ()):  # opt-in: rings of the profile's own, kept by the ring thinning
+                x = [0.0]
+                for i in range(len(st.pts) - 1): x.append(x[-1] + (st.pts[i + 1] - st.pts[i]).length)
+                c = f * x[-1]; i = max(j for j in range(len(x) - 1) if x[j] <= c); t = (c - x[i]) / max(x[i + 1] - x[i], 1e-9)
+                if 1e-3 < t < 0.999: st.pts.insert(i + 1, st.pts[i].lerp(st.pts[i + 1], t)); st.radii.insert(i + 1, st.radii[i] + (st.radii[i + 1] - st.radii[i]) * t)
+                st.ring_keep = getattr(st, "ring_keep", []) + [st.pts[i + (t > 1e-3)].copy()]
+            seg = [(st.pts[i + 1] - st.pts[i]).length for i in range(len(st.pts) - 1)]
             tot = max(sum(seg), 1e-9); acc = 0.0; ks = sorted(SP["keys"])
             for i in range(len(st.pts)):
                 f = acc / tot; acc += seg[i] if i < len(seg) else 0.0
@@ -2814,7 +2825,11 @@ def rosette_crown(bm, uvl, branches, rng, fold, lod=None):
               if getattr(b2, "merged_into", None) is None for i in range(len(b2.pts) - 1)]
         BK = [np.array([tuple(s[0]) for s in sg]), np.array([tuple(s[1]) for s in sg]),
               np.array([s[2] for s in sg]), np.array([s[3] for s in sg]), float(C["clear_bark"])]
+    BK0 = BK
     for b in heads:
+        if BK0 is not None and C.get("clear_bark_own") is False:
+            o = [i for i, s in enumerate(sg) if not any(s[0] is q for q in b.pts)]
+            BK = [a[o] for a in BK0[:4]] + BK0[4:]
         Lb = blen(b); sc = (Lb / Lmax) ** C.get("stem_scale", 0.7)
         axis = point_at(b, 1.0)[2].lerp(UP, C.get("upright", 0.6)).normalized()
         e1 = axis.orthogonal().normalized(); e2 = axis.cross(e1)
@@ -2844,7 +2859,7 @@ def rosette_crown(bm, uvl, branches, rng, fold, lod=None):
         specs += [("young", 0.0)] * (hn(Y["n"]) if Y else 0) + [("dead", 1.0)] * nd
         for i, (kind, age) in enumerate(specs):
             if kind == "live" and n == 1 and C.get("age_rank"): age = 1.0 - rank[id(b)]
-            if spread >= 360: az = az0 + i * math.radians(137.508)
+            if spread >= 360: az = az0 + i * math.radians(137.508) + (math.radians(rng.uniform(-C["az_jit"], C["az_jit"])) if C.get("az_jit") else 0.0)
             else: az = az0 + math.radians(((i * 0.618034) % 1.0 - 0.5) * spread)
             rad = e1 * math.cos(az) + e2 * math.sin(az)
             S = {"live": C, "young": Y, "dead": D}[kind]
@@ -3331,6 +3346,7 @@ def make_lod(name, seed, lod1, full_rings=frozenset(), base_over=None, base_roun
                 thr = kf * max(p.z for p in b.pts)
                 k = next((i for i in range(len(b.pts) - 1) if (b.pts[i].z + b.pts[i + 1].z) / 2 > thr), None)
                 if k is not None: ks = sorted(set(ks) | {k})
+            if getattr(b, "ring_keep", None): ks = sorted(set(ks) | {i for i, p in enumerate(b.pts) if any((p - q).length < 1e-4 for q in b.ring_keep)})
             b.pts = [b.pts[k] for k in ks]; b.radii = [b.radii[k] for k in ks]
         if getattr(b, "collar", None): b.pts, b.radii = collar_axis(b, b.collar)  # opt-in collar (mesh only)
         if getattr(b, "bflare", None): b.pts, b.radii = base_flare_axis(b, b.bflare)  # opt-in flared socket (mesh only)

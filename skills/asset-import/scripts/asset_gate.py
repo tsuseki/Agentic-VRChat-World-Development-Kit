@@ -35,7 +35,7 @@ from pathlib import Path
 COLUMNS = ["model", "file", "sha256", "verdict", "score", "round", "date"]
 VERDICTS = ("SHIP IT", "MINOR FIXES", "NEEDS WORK")
 FRONTS = ("+Z", "-Z", "+X", "-X", "none")
-PIVOTS = ("base", "mount", "hang", "center", "island_origin")
+PIVOTS = ("base", "mount", "hang", "center", "island_origin", "host_pivot")
 MODEL_EXT = (".fbx", ".glb", ".gltf", ".obj")
 EXEMPT_CLASSES = ("box", "face-graphic")
 

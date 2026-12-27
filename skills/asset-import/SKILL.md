@@ -39,7 +39,7 @@ prefab, generated. `G` = `.omp/skills/asset-import/scripts`.
    | `real_size_m` | yes | `[w, d, h]` of the real object in metres: width across the front, depth, height. |
    | `joints` | yes, `[]` when it attaches to nothing | One entry per thing the model attaches to (rope to ring, strap to trunk, hook to beam, deck to trunk, lamp to chain): `name`, `point` (the contact point on the model's own surface), `attaches_to` (plain words), `max_gap_m` (default 0.002), `embed_m` (how far it may sit inside the other object, default 0.02). |
    | `size_factor` | no, 1.0 | File size ÷ real size: 1.0 for furniture and any file at real size, the world's k for a file modelled at ×k. |
-   | `pivot` | no, `base` | `base` (base centre), `mount` (mounting face), `hang` (hanging point) or `center`. |
+   | `pivot` | no, `base` | `base` (base centre), `mount` (mounting face), `hang` (hanging point), `center`, or `host_pivot` (the file's origin is the pivot of the object it is fitted to, e.g. a light wrap modelled in a tree's own frame: the file is dropped on that object's transform). |
    | `min_view_m`, `min_view_reason` | no, 0.5 | The closest a player can get, with the reason when above 0.5. |
    | `metal_parts` | no, false | `true` only when the model has real metal mixed with non-metal on one texture; it is what allows a metallic/smoothness map (texture specs). |
    | `texture_exceptions` | no | `{"<file>": "<reason>"}` for a map above 2048 that must stay readable (a print, a label), proven by the density check. |

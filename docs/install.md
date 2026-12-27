@@ -9,7 +9,9 @@ between services. Explain each step in plain words when they say they are new.
    project.
 2. **Put the kit there as `.omp`.** Install Git first when it is missing.
    `git clone https://github.com/tsuseki/Agentic-VRChat-World-Development-Kit.git <workspace>/.omp`
-   The folder name is fixed: every `.omp/...` path in the kit resolves from the workspace. If
+   **`.omp` is only a folder name; the user does not need oh-my-pi (omp).** Step 4 wires the kit
+   into whichever agent program they use. Don't rename the folder and don't offer to: every
+   `.omp/...` path in the kit resolves from the workspace. If
    `.omp` already holds the kit, `git -C .omp pull` instead.
 3. **Make the personal layer.** Copy `.omp/local.example/` to `.omp/local/` unless it exists. It is
    git-ignored; everything about this user and machine goes there.
