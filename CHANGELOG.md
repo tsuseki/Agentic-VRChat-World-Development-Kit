@@ -2,8 +2,40 @@
 
 Semantic versioning, one git tag `vX.Y.Z` per release; the current version is in `VERSION`.
 
-## Unreleased
+## 0.13.0 — 2026-12-27
 
+### Agents
+
+- **Every world agent now opens with a professional role**: two sentences with its trade, its
+  specialty and what it cares about (for example "You are a professional 3D game artist who builds
+  low-poly props for real-time VR").
+- The Opus and Sonnet agents move from 5.5 to 5.6.
+- **New agent host: Google Antigravity.** `install.py --host antigravity` writes its skills, agents
+  and rules; see `docs/hosts.md`.
+
+### Rules
+
+- **New hard rule 15: no project litter.** Temporary captures, reports and logs go only in
+  `<project>/_tmp/<task>/` and are deleted when the check is done. The pre-commit hook
+  (`prune_reviews.py`) sweeps what is left after 24 hours and protects ledgers, picks, evidence and
+  pictures made for the user.
+- **Rule 11: the bake gate looks at free video memory, not at how much is in use.** It keeps 4096 MiB
+  free by default (`--min-free-mib`), so idle apps can stay open; it also refuses while VRChat runs
+  or when the graphics card cannot be read.
+
+### Trees
+
+- Tree generator, all opt-in: solid succulent leaves, modelled 3D flowers (`tree_flowers.py`), cane
+  leaf strips, limbs with their own leaf pad, low limbs with bare tips, clipped-hedge layouts, and
+  named thin limbs that far levels keep.
+- Far levels: leaf cards are ranked by the crown they cover from the side, a fluted trunk keeps one
+  radius all round, and far tube rings no longer fold.
+- **Far LODs are checked for floating parts against LOD0 in both directions**, in the tree lessons and
+  the reviewer's checklist.
+
+### Fixes, tools and lessons
+
+- New note: a model re-exported over a placed one must keep the original's root axes.
 - **Preview pictures from Blender render about seven times faster.** `tool.py blender` now renders and
   denoises Cycles pictures on the graphics card; on a busy processor the denoising alone took 14 of 15
   seconds. It stays on the processor while a bake or VRChat is running.
