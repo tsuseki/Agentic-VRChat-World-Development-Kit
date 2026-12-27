@@ -2,6 +2,11 @@
 
 Semantic versioning, one git tag `vX.Y.Z` per release; the current version is in `VERSION`.
 
+## 0.13.3 — 2026-12-27
+
+- `AGENTS.md` now opens by saying that oh-my-pi is not required and that an agent that doesn't see the
+  kit's skills follows the install guide first.
+
 ## 0.13.2 — 2026-12-27
 
 - **The install guide says that oh-my-pi is not required.** `.omp` is only the folder's name; the kit
