@@ -13,8 +13,8 @@
 #   Cards:    <div class="grid cards" markdown> around a bullet list.
 #   Pictures open large on click (glightbox); add { .off-glb } to a picture to switch that off.
 
-site_name: Agentic VRChat World Development Kit
-site_description: A kit that lets AI coding agents build VRChat worlds, from a description to an upload-ready scene.
+site_name: Build VRChat Worlds with AI
+site_description: Describe the VRChat world you want and AI agents build it in Unity, from the first concept art to a scene ready to upload.
 # site_url is the ONLY place the site's address appears. Pages use relative links only, so the
 # built files also work under a sub-path; change this one line if the site moves.
 site_url: https://docs.tsuseki.si/

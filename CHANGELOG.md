@@ -2,6 +2,11 @@
 
 Semantic versioning, one git tag `vX.Y.Z` per release; the current version is in `VERSION`.
 
+## 0.13.1 — 2026-12-27
+
+- The documentation site's title, homepage heading, intro and search description now say what the kit
+  does ("Build VRChat Worlds with AI") instead of naming it.
+
 ## 0.13.0 — 2026-12-27
 
 ### Agents

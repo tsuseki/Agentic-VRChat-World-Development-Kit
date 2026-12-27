@@ -1,16 +1,15 @@
 ---
-title: Home
 hide:
   - navigation
   - toc
 ---
 
-# Agentic VRChat World Development Kit
+# Build VRChat worlds by talking to AI
 
-The kit lets an AI coding agent build a VRChat world in Unity from a conversation.
-You describe the world, pick the look, and press upload. The agents build everything in between,
+Describe the VRChat world you want, and AI agents build it for you in Unity.
+You pick the look and press upload. The agents make everything in between,
 and separate reviewer agents check every step before it counts as done.
-After the first setup you never type a command. You just talk to the agent.
+This free kit sets it all up. After that you never type a command, you just talk to the agent.
 
 <figure markdown="span">
   ![The pipeline: four phases A Concept, B Blueprint, C Build, D Finish, with the six review gates along them](assets/pipeline-overview.svg){ .diagram }
